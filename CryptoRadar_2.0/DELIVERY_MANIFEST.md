@@ -1,12 +1,12 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T12:15:36Z
+生成时间: 2026-12-07T12:16:51Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
-| AGENTS.md | 7547 | 2e9d5f9554c99be7 |
+| AGENTS.md | 8079 | 79363255dd8d83fd |
 | CHANGELOG.md | 8027 | 51eac848fb17c05d |
-| DELIVERY_MANIFEST.md | 36129 | 49960cb9ce4fb8d6 |
+| DELIVERY_MANIFEST.md | 36470 | 0b3c97b1099bbacc |
 | README.md | 3324 | 772174fbec731cd5 |
 | STATUS.md | 6131 | 37ba55bf90d38068 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
@@ -342,7 +342,7 @@
 | SPEC/label_spec.md | 4577 | c152f196a74fc10f |
 | SPEC/master_task.md | 32334 | d21d1e0c2cca7580 |
 | SPEC/parameter_freeze_matrix.csv | 2237 | cd2a1fd3f7054fbc |
-| SPEC/preregistration_v2_draft.md | 4098 | 4a21e5bc266adc5f |
+| SPEC/preregistration_v2_draft.md | 5888 | 97bda03c324a7b75 |
 | SPEC/baseline/original_four_dimension_baseline.md | 6226 | be2ed4e8fbe08151 |
 | SRC/DELIVERY_MANIFEST.md | 2427 | e051c57e4e8439c4 |
 | SRC/analysis/build_drift_expectations.py | 2968 | 28862a7c79e87d69 |

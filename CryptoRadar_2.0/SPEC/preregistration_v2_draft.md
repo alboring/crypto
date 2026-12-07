@@ -1,6 +1,8 @@
 # 新版预注册方案草案 (preregistration v2 DRAFT)
 
 状态：**草案，未生效**。生效条件：P0 修复全部验收通过（F1–F5）且本草案获批。
+（2026-12-07 更新：F1–F5 已全部修复并复验通过，落地对照见 §8；剩余生效条件仅为「项目负责人确认」，
+以及 §8 指出的 A-09 / A-11 两项未实现条款。）
 本草案不修改 v1.3 已登记结论，不改变任何现有 PASS 门槛。
 
 ## 0. 与 v1.3 的关系
@@ -67,3 +69,18 @@ EVAL 窗口不再是"一次性"（已被多次使用，A-06 已承认）。常�
 **滚动多窗口评价 + 实盘漂移监控 + 风险匹配基准 + 强制暴露地板**。
 任何新结论必须来自 EVAL 之外的新数据段；可用新数据段只能来自**未来实盘数据**，
 这正是漂移监控成为常设组件的根本原因。
+
+## 8. 落地对照表（2026-12-07 复验）
+
+| 条款 | 状态 | 证据 |
+|---|---|---|
+| A-07 窗口与隔离 | **已落地并复验** | `SRC/pipeline/pipeline_common.py:split_masks` 读取 `purge_after_val_days`、掩码用开区间；`SRC/audit/check_split_isolation.py` 9 组 symbol×horizon 的 TRAIN→VAL / VAL→OOS 标签出口跨界全 0 |
+| A-08 门控事前口径 | **已落地并复验** | `SRC/strategies/regime_gate.py:PointInTimeGate` 按决策日重建、只用出口日 ≤ 决策日的样本；`SRC/audit/check_gate_point_in_time.py` 前瞻违规 0、使用未来样本的重建 0（186 次重建） |
+| A-09 概率漂移建模 | **未实现** | 决策层尚未接入 point-in-time 滚动基准率特征 `base_rate_rolling_{N}d` |
+| A-10 评价协议 | **部分落地** | C0–C5、等暴露基准、暴露地板、Newey-West alpha 已在框架 v2 实现（`SRC/pipeline/run_framework.py`）；「四类任务分开判定」「跨窗口符号翻转 ≤ 1/3 且有效窗口 ≥ 5」尚未在准入表落地 |
+| A-11 报告自动生成 | **未实现** | `build_reports.py` 尚不存在；报告数字目前由脚本产出 JSON 后人工组织文本 |
+| CONF-01 / CONF-02 | **已修复** | `REPORTS/audit/conf_regime_support_fix.md` |
+| 门槛数值 | **未变** | A-01…A-06 全部保留；本轮未降低任何门槛 |
+
+**生效前建议补齐的两项**：A-09（滚动基准率）与 A-11（报告自动生成）。
+否则「已生效」会把未实现的条款变成纸面承诺 —— 这正是 v1.3 阶段出现过的治理问题（见 QUAR-01 / REPORT-01）。

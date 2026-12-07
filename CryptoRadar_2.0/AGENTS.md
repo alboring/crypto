@@ -29,6 +29,11 @@
 4. `SPEC/glossary.md` / `SPEC/label_spec.md` / `SPEC/data_dictionary.md` —— 口径
 5. `REPORTS/final_acceptance_report.md` —— 最终验收（逐条回答任务书 14 问）
 6. `REPORTS/framework_v2_report.md` —— 评价框架 v2 与门控版结果
+7. `SPEC/preregistration_v2_draft.md` —— v2 预注册草案（**未生效**；§8 有落地对照表）
+
+> **读文档的顺序原则**：`STATUS.md` 是**当前**结论；`REPORTS/` 与 `REPORTS/audit/` 下的多数文件是**时点记录**，
+> 其中的数字属于写就当时的状态，可能已被后续修复取代 —— 每份报告头部都写明日期，冲突时以 STATUS.md 与
+> `REPORTS/audit/conf_regime_support_fix.md` 为准。历史文件一律保留原样，更正只能新增勘误，不得改写。
 
 ## 3. 目录地图
 
