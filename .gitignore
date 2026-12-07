@@ -7,10 +7,8 @@ keystore.properties
 *.pem
 *.env
 .env*
-
 # ---- build toolchain (project-local JDK, 300MB, not project content) --------------
 /.toolchain/
-
 # ---- Gradle build outputs (regenerable) --------------------------------------------
 .gradle/
 .kotlin/
@@ -19,11 +17,9 @@ keystore.properties
 /captures/
 .externalNativeBuild/
 .cxx/
-
 # ---- research caches (regenerable) -------------------------------------------------
 /CryptoRadar_2.0/DATA/processed/
 /CryptoRadar_2.0/EXPERIMENTS/results/__pycache__/
-
 # ---- large binaries: keep the signed release APK, drop debug builds ----------------
 /CryptoRadar_2.0/RELEASE/apk/app-debug.apk
 *.apk
@@ -31,13 +27,16 @@ keystore.properties
 *.zip
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
-
 # ---- editor / OS --------------------------------------------------------------------
 .idea/
 *.iml
 .vscode/
 .DS_Store
 Thumbs.db
-
 # tool-local state (not project content)
 /.workbuddy/
+
+# Python bytecode caches (never commit)
+__pycache__/
+*.pyc
+*.pyo
