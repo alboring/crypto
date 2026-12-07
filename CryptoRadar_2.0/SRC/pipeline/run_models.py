@@ -30,6 +30,7 @@ from models import models as MD  # noqa: E402
 from pipeline.pipeline_common import (build_all, build_task_frame, factor_names,  # noqa: E402
                                       load_config, neff, split_masks, split_task_frame)
 
+RUN_ID = "run2"   # run after the ISO-01 / LEAK-01 fixes; see REPORTS/audit/
 REGISTRY = os.path.join(EXPERIMENTS, "experiment_registry.csv")
 MODEL_DIR = os.path.join(RESULTS, "models")
 SCREEN_DIR = os.path.join(RESULTS, "screening")
@@ -117,6 +118,7 @@ def main() -> int:
                                            "spec": spec, "model": model, "p_val": p_val})
                     except Exception as exc:  # noqa: BLE001
                         registry_rows.append({
+                    "run_id": RUN_ID,
                             "experiment_id": tag + "_" + spec["id"], "symbol": symbol,
                             "horizon": horizon, "task": task, "stage": "3_model",
                             "model_family": spec["family"], "model_id": spec["id"],
@@ -255,6 +257,7 @@ def main() -> int:
                     + " neff_oos=" + str(round(neff_oos["n_eff"], 1)) + " -> " + decision)
 
     write_json(os.path.join(RESULTS, "stage3_model_summary.json"), summary)
+    write_json(os.path.join(RESULTS, "stage3_model_summary_%s.json" % RUN_ID), summary)
     # The registry is APPEND-ONLY: re-running a stage must never drop rows recorded by
     # other stages (for example a voided OOS run). Rows with the same experiment_id are
     # replaced, every other row is preserved.
@@ -262,6 +265,12 @@ def main() -> int:
     if os.path.exists(REGISTRY):
         try:
             old_frame = pd.read_csv(REGISTRY)
+            if "run_id" not in old_frame.columns:
+                old_frame["run_id"] = "run1"
+            # A previous run's SELECTED row stays in the table but is marked superseded
+            # so the registry keeps the full history without two conflicting "current" picks.
+            stale = (old_frame["status"] == "SELECTED") & (old_frame["run_id"] != RUN_ID)
+            old_frame.loc[stale, "status"] = "SUPERSEDED"
             keep = old_frame[~old_frame["experiment_id"].isin(set(new_frame["experiment_id"]))]
             new_frame = pd.concat([keep, new_frame], ignore_index=True)
         except Exception as exc:  # noqa: BLE001

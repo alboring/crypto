@@ -25,6 +25,10 @@ def _binance_daily(symbol: str) -> pd.DataFrame:
     df = pd.read_csv(path, parse_dates=["open_time_utc", "close_time_utc"])
     df = df.set_index("open_time_utc").sort_index()
     df.index = df.index.tz_localize(None)
+    # A merged bulk archive can carry the same UTC day twice; keep the last row so the
+    # panel index stays unique (a duplicated index breaks every downstream mask).
+    if df.index.has_duplicates:
+        df = df[~df.index.duplicated(keep="last")]
     df["open_time_ms"] = df["open_time_ms"].astype("int64")
     df["close_time_ms"] = df["close_time_ms"].astype("int64")
     return df[["open", "high", "low", "close", "volume", "quote_volume", "trades",
@@ -36,6 +40,8 @@ def _binance_weekly(symbol: str) -> pd.DataFrame:
     df = pd.read_csv(path, parse_dates=["open_time_utc", "close_time_utc"])
     df = df.set_index("open_time_utc").sort_index()
     df.index = df.index.tz_localize(None)
+    if df.index.has_duplicates:
+        df = df[~df.index.duplicated(keep="last")]
     df["close_time_ms"] = df["close_time_ms"].astype("int64")
     df["open_time_ms"] = df["open_time_ms"].astype("int64")
     return df[["open", "high", "low", "close", "volume", "open_time_ms", "close_time_ms"]]

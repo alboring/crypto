@@ -1,0 +1,11 @@
+{
+  "note": "No user position inputs were supplied to this research run. Hold Risk is therefore computed with neutral defaults (no cost basis, no existing position, cash-only) and is kept strictly in the decision layer.",
+  "hold_risk_inputs": {
+    "cost_basis": null,
+    "current_position": null,
+    "cash_state": null,
+    "manual_overrides": []
+  },
+  "separation_rule": "user inputs never enter the prediction fields",
+  "generated_at_utc": "2026-12-07T06:21:03.625957+00:00"
+}

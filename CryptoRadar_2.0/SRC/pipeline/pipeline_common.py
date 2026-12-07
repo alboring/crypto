@@ -18,7 +18,7 @@ from features.factors import compute_factors  # noqa: E402
 from labels.labels import build_labels, effective_independent_events  # noqa: E402
 
 PROCESSED = os.path.join(ROOT, "DATA", "processed")
-CACHE_VERSION = "v1.4"
+CACHE_VERSION = "v1.6"
 
 
 def load_config() -> dict:
@@ -157,6 +157,11 @@ def build_task_frame(data: dict, symbol: str, horizon: int, task: str, cfg: dict
     frame["_baseline_bottom_score"] = joined["baseline_bottom_score"]
     frame["_baseline_top_score"] = joined["baseline_top_score"]
     frame = frame[frame["_y"].notna()]
+    # A model may only be fitted on rows where every feature is already observable.
+    # The first 200 trading days of a panel have no 200-day SMA, so they are warm-up
+    # rows (pre-registration: the warm-up region does not participate in fitting).
+    usable = frame[features].notna().all(axis=1) & frame["_data_quality_ok"].astype(bool)
+    frame = frame[usable]
     return frame, features
 
 

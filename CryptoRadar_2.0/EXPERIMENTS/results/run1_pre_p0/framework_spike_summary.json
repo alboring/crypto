@@ -1,0 +1,13 @@
+{
+  "windows": 10,
+  "elapsed_seconds": 7.2,
+  "alpha_vs_bh_positive_windows": 4,
+  "alpha_vs_vt_positive_windows": 1,
+  "alpha_vs_bh_t_significant_windows": 0,
+  "strategy_beats_bh_windows": 6,
+  "strategy_beats_vt_windows": 5,
+  "base_rate_30d_min": 0.27472527472527475,
+  "base_rate_30d_max": 0.6721311475409836,
+  "fourdim_rho_sign_flips": 2,
+  "total_constraint_violations": 0
+}

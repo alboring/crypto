@@ -111,15 +111,16 @@ def _calibration_confidence(cfg: dict, symbol: str):
 
 def build_signal_frames(cfg: dict, data: dict, split: str, date_range=None) -> dict:
     """Per-symbol daily decision-layer signal frame for one split window."""
-    masks = split_masks(data[cfg["symbols"][0]]["factors"].index, cfg)
-    mask = masks[split]
     out = {}
     regime_stats = {}
     for symbol in cfg["symbols"]:
         factors = data[symbol]["factors"]
         labels = data[symbol]["labels"]
+        # The split mask must be built on THIS symbol's index: the three symbols no
+        # longer share the same history length (BTC/ETH go back to 2017-08, SOL to 2020-08).
+        masks = split_masks(factors.index, cfg)
         if date_range is None:
-            days = factors.index[mask]
+            days = factors.index[masks[split]]
         else:
             start_ts, end_ts = date_range
             own = factors.index

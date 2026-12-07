@@ -1,0 +1,305 @@
+{
+  "factor_count_vs_brier": {
+    "spearman_rho": 0.6849831711656599,
+    "p_value": 0.001708523623028582,
+    "worst": [
+      {
+        "task": "BTC_30_bottom_opportunity",
+        "n_sel": 17,
+        "oos_brier": 0.4162115372725212,
+        "decision": "FAIL"
+      },
+      {
+        "task": "SOL_30_bottom_opportunity",
+        "n_sel": 16,
+        "oos_brier": 0.32397181522343094,
+        "decision": "FAIL"
+      },
+      {
+        "task": "BTC_30_top_risk",
+        "n_sel": 17,
+        "oos_brier": 0.30934528764745994,
+        "decision": "FAIL"
+      }
+    ]
+  },
+  "base_rate_drift": [
+    {
+      "symbol": "BTC",
+      "horizon": 7,
+      "OOS": 0.39858490566037735,
+      "TRAIN": 0.48112294288480156,
+      "VAL": 0.5537190082644629,
+      "oos_minus_train": -0.08253803722442421
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 30,
+      "OOS": 0.4463840399002494,
+      "TRAIN": 0.515972894482091,
+      "VAL": 0.581267217630854,
+      "oos_minus_train": -0.06958885458184166
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 90,
+      "OOS": 0.34017595307917886,
+      "TRAIN": 0.5605033881897387,
+      "VAL": 0.5730027548209367,
+      "oos_minus_train": -0.2203274351105598
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 7,
+      "OOS": 0.3938679245283019,
+      "TRAIN": 0.462729912875121,
+      "VAL": 0.5344352617079889,
+      "oos_minus_train": -0.06886198834681911
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 30,
+      "OOS": 0.44389027431421446,
+      "TRAIN": 0.45885769603097776,
+      "VAL": 0.509641873278237,
+      "oos_minus_train": -0.014967421716763296
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 90,
+      "OOS": 0.33724340175953077,
+      "TRAIN": 0.5169409486931268,
+      "VAL": 0.5482093663911846,
+      "oos_minus_train": -0.17969754693359602
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 7,
+      "OOS": 0.3891509433962264,
+      "TRAIN": 0.46853823814133594,
+      "VAL": 0.5151515151515151,
+      "oos_minus_train": -0.07938729474510953
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 30,
+      "OOS": 0.3740648379052369,
+      "TRAIN": 0.4617618586640852,
+      "VAL": 0.5757575757575758,
+      "oos_minus_train": -0.08769702075884828
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 90,
+      "OOS": 0.31671554252199413,
+      "TRAIN": 0.5043562439496612,
+      "VAL": 0.5371900826446281,
+      "oos_minus_train": -0.18764070142766703
+    }
+  ],
+  "baseline_score_label_rho": [
+    {
+      "symbol": "BTC",
+      "horizon": 7,
+      "split": "TRAIN",
+      "n": 1033,
+      "spearman": 0.0021
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 7,
+      "split": "VAL",
+      "n": 363,
+      "spearman": 0.0035
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 7,
+      "split": "OOS",
+      "n": 424,
+      "spearman": 0.1545
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 30,
+      "split": "TRAIN",
+      "n": 1033,
+      "spearman": -0.0578
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 30,
+      "split": "VAL",
+      "n": 363,
+      "spearman": 0.0655
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 30,
+      "split": "OOS",
+      "n": 401,
+      "spearman": 0.2977
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 90,
+      "split": "TRAIN",
+      "n": 1033,
+      "spearman": -0.3159
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 90,
+      "split": "VAL",
+      "n": 363,
+      "spearman": 0.2907
+    },
+    {
+      "symbol": "BTC",
+      "horizon": 90,
+      "split": "OOS",
+      "n": 341,
+      "spearman": 0.2614
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 7,
+      "split": "TRAIN",
+      "n": 1033,
+      "spearman": 0.0392
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 7,
+      "split": "VAL",
+      "n": 363,
+      "spearman": 0.0562
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 7,
+      "split": "OOS",
+      "n": 424,
+      "spearman": 0.1269
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 30,
+      "split": "TRAIN",
+      "n": 1033,
+      "spearman": -0.0224
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 30,
+      "split": "VAL",
+      "n": 363,
+      "spearman": 0.1111
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 30,
+      "split": "OOS",
+      "n": 401,
+      "spearman": 0.4049
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 90,
+      "split": "TRAIN",
+      "n": 1033,
+      "spearman": -0.0671
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 90,
+      "split": "VAL",
+      "n": 363,
+      "spearman": 0.5409
+    },
+    {
+      "symbol": "ETH",
+      "horizon": 90,
+      "split": "OOS",
+      "n": 341,
+      "spearman": 0.3282
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 7,
+      "split": "TRAIN",
+      "n": 1033,
+      "spearman": -0.0211
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 7,
+      "split": "VAL",
+      "n": 363,
+      "spearman": 0.0128
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 7,
+      "split": "OOS",
+      "n": 424,
+      "spearman": 0.1224
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 30,
+      "split": "TRAIN",
+      "n": 1033,
+      "spearman": -0.0644
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 30,
+      "split": "VAL",
+      "n": 363,
+      "spearman": 0.0823
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 30,
+      "split": "OOS",
+      "n": 401,
+      "spearman": 0.1379
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 90,
+      "split": "TRAIN",
+      "n": 1033,
+      "spearman": -0.271
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 90,
+      "split": "VAL",
+      "n": 363,
+      "spearman": 0.4701
+    },
+    {
+      "symbol": "SOL",
+      "horizon": 90,
+      "split": "OOS",
+      "n": 341,
+      "spearman": 0.1289
+    }
+  ],
+  "exposure_decomposition": {
+    "beta_to_buy_and_hold": 0.004301754464367057,
+    "daily_alpha": -8.46290653157015e-05,
+    "annualized_alpha": -0.030889608840231047,
+    "alpha_t_stat": -0.10719423359869125,
+    "avg_exposure_ratio": 0.032372447949851835,
+    "n_days": 307
+  },
+  "orders": {
+    "n_orders": 9,
+    "symbols": {
+      "SOL": 9
+    }
+  }
+}

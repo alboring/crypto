@@ -138,6 +138,8 @@ def select_best(candidates: list, X_val: pd.DataFrame, y_val, brier_fn, logloss_
     A candidate must also be the best in at least two of three validation sub-blocks
     to be considered stable.
     """
+    if not candidates:
+        raise ValueError("no candidate model could be fitted for this task")
     scored = []
     for cand in candidates:
         p = cand["model"].predict_proba(X_val)

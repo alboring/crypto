@@ -45,9 +45,10 @@ def label_exit_leakage(cfg, data, masks):
         calendar = data[symbol]["factors"].index
         position = {stamp: i for i, stamp in enumerate(calendar)}
         for horizon in cfg["horizons"]:
-            for split, limit in (("train", masks["val_start"]), ("val", masks["oos_start"])):
+            own = split_masks(data[symbol]["factors"].index, cfg)
+            for split, limit in (("train", own["val_start"]), ("val", own["oos_start"])):
                 count = 0
-                for stamp in data[symbol]["factors"].index[masks[split]]:
+                for stamp in data[symbol]["factors"].index[own[split]]:
                     i = position[stamp]
                     exit_index = i + 1 + int(horizon)
                     if exit_index < len(calendar) and calendar[exit_index] >= limit:
@@ -60,7 +61,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     cfg = load_config()
     data = build_all(cfg)
-    masks = split_masks(data[cfg["symbols"][0]]["factors"].index, cfg)
+    masks = split_masks(data[cfg["symbols"][0]]["factors"].index, cfg)  # boundaries only
     print("splits (fixed purge): TRAIN %s..%s | VAL %s..%s | OOS %s..%s" % (
         masks["train_start"].date(), masks["train_raw_end"].date(),
         masks["val_start"].date(), masks["val_raw_end"].date(),
@@ -147,7 +148,8 @@ def main():
     violations = 0
     for symbol in cfg["symbols"]:
         factors = data[symbol]["factors"]
-        days = factors.index[masks["oos"]]
+        own = split_masks(factors.index, cfg)
+        days = factors.index[own["oos"]]
         for stamp in days:
             info = gate.lookup(symbol, 30, str(factors.loc[stamp, "market_regime_v2"]),
                                float(factors.loc[stamp, "baseline_bottom_score"]), stamp)
