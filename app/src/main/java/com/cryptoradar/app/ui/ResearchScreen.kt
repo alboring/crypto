@@ -178,6 +178,12 @@ private fun DriftMonitorCard(
             color = RadarTextSecondary,
             fontSize = 11.sp,
         )
+        Text(
+            "regime 归属：研究快照的 market_regime_v2（研究快照日），非本机实时计算；" +
+                "因此 regime 条件是近似归属。",
+            color = RadarTextSecondary,
+            fontSize = 11.sp,
+        )
         Spacer(Modifier.height(6.dp))
         if (assessments.isEmpty()) {
             Text(

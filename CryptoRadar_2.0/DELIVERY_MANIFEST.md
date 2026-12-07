@@ -1,12 +1,12 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T14:59:35Z
+生成时间: 2026-12-07T15:04:32Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 9673 | 726bf672c2616797 |
 | CHANGELOG.md | 12748 | bcd759a4b63d15ae |
-| DELIVERY_MANIFEST.md | 57858 | 4727182605f67dec |
+| DELIVERY_MANIFEST.md | 58005 | fb861786de9f74a2 |
 | README.md | 3324 | 772174fbec731cd5 |
 | STATUS.md | 10365 | fb1e77b31271f1ef |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
@@ -495,7 +495,7 @@
 | RELEASE/conditional_statistics.json | 116700 | 2eaa935cb254d957 |
 | RELEASE/drift_expectations.json | 6648 | e20a060cdeddeda4 |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2253024 | c58bbd711703379f |
+| RELEASE/apk/app-release.apk | 2253024 | 63af3eac7c15f505 |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
