@@ -1,0 +1,295 @@
+experiment_id,symbol,horizon,task,stage,model_family,model_id,status,val_brier,val_log_loss,val_ece,val_block_wins,stable,n_features,timestamp_utc,seed,note,config_hash,data_snapshot
+OOS-v1,PORTFOLIO,all,strategy,7_oos,frozen_v1,OOS-v1,VOID,,,,,,,2026-12-07T06:10:12Z,20261207,Degenerate run: the frozen strategy produced zero orders across the OOS window (activation gate unreachable). Voided under amendment A-03; artifacts kept under EXPERIMENTS/results/oos_v1_void/. Not renamed and not reused.,,
+BTC_7_bottom_opportunity_M3_logistic_subset_k3,BTC,7,bottom_opportunity,3_model,M3,M3_logistic_subset_k3,EVALUATED,0.25571267691871535,0.7046353559596155,0.08499268124685021,1.0,False,4.0,2026-12-07T07:05:50.237604+00:00,20261207,,,
+BTC_7_bottom_opportunity_M3_logistic_subset_k5,BTC,7,bottom_opportunity,3_model,M3,M3_logistic_subset_k5,EVALUATED,0.26339581607301354,0.7203641055167616,0.10646196406187833,0.0,False,6.0,2026-12-07T07:05:50.237604+00:00,20261207,,,
+BTC_7_bottom_opportunity_M3_logistic_subset_k8,BTC,7,bottom_opportunity,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.2995979408641073,0.8003025950539702,0.2329719242784357,0.0,False,9.0,2026-12-07T07:05:50.237604+00:00,20261207,,,
+BTC_7_top_risk_M3_logistic_subset_k3,BTC,7,top_risk,3_model,M3,M3_logistic_subset_k3,EVALUATED,0.25156289489266026,0.6963005245898909,0.09743113446913207,1.0,False,4.0,2026-12-07T07:05:50.637622+00:00,20261207,,,
+BTC_7_top_risk_M3_logistic_subset_k5,BTC,7,top_risk,3_model,M3,M3_logistic_subset_k5,EVALUATED,0.25450568035893334,0.7022945110107742,0.11024210585052739,0.0,False,6.0,2026-12-07T07:05:50.637622+00:00,20261207,,,
+BTC_7_top_risk_M3_logistic_subset_k8,BTC,7,top_risk,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.31375197491459733,0.8308012276311589,0.27289811372711537,0.0,False,9.0,2026-12-07T07:05:50.637622+00:00,20261207,,,
+BTC_30_bottom_opportunity_M3_logistic_subset_k5,BTC,30,bottom_opportunity,3_model,M3,M3_logistic_subset_k5,EVALUATED,0.2477482675924158,0.6888590082483522,0.07953437976517991,1.0,False,6.0,2026-12-07T07:05:51.637632+00:00,20261207,,,
+BTC_30_bottom_opportunity_M3_logistic_subset_k8,BTC,30,bottom_opportunity,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.2503901620034163,0.6943358019233052,0.10365235750900878,0.0,False,9.0,2026-12-07T07:05:51.637632+00:00,20261207,,,
+BTC_30_top_risk_M3_logistic_subset_k5,BTC,30,top_risk,3_model,M3,M3_logistic_subset_k5,EVALUATED,0.24708265743335425,0.6876649215050836,0.10776730186251324,1.0,False,6.0,2026-12-07T07:05:52.795348+00:00,20261207,,,
+BTC_30_top_risk_M3_logistic_subset_k8,BTC,30,top_risk,3_model,M3,M3_logistic_subset_k8,SELECTED,0.24491655309928784,0.6832328474565065,0.09564301936843876,0.0,False,9.0,2026-12-07T07:05:52.795348+00:00,20261207,,,
+BTC_90_bottom_opportunity_M3_logistic_subset_k8,BTC,90,bottom_opportunity,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.24690040539366417,0.6875997381935761,0.1287887339912273,1.0,False,9.0,2026-12-07T07:05:54.140588+00:00,20261207,,,
+BTC_90_top_risk_M3_logistic_subset_k8,BTC,90,top_risk,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.2458090233528818,0.6844339780091357,0.09051414255807365,1.0,False,9.0,2026-12-07T07:05:55.358825+00:00,20261207,,,
+ETH_7_bottom_opportunity_M3_logistic_subset_k5,ETH,7,bottom_opportunity,3_model,M3,M3_logistic_subset_k5,EVALUATED,0.25210230831474617,0.698669590409231,0.09552638844494984,1.0,False,6.0,2026-12-07T07:05:56.522258+00:00,20261207,,,
+ETH_7_bottom_opportunity_M3_logistic_subset_k8,ETH,7,bottom_opportunity,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.2490801623225371,0.6922227836038289,0.07755795673186774,1.0,False,9.0,2026-12-07T07:05:56.522258+00:00,20261207,,,
+ETH_7_top_risk_M3_logistic_subset_k8,ETH,7,top_risk,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.24738053354492265,0.6883551720626069,0.07946746897137003,1.0,False,9.0,2026-12-07T07:05:57.758462+00:00,20261207,,,
+ETH_30_bottom_opportunity_M3_logistic_subset_k8,ETH,30,bottom_opportunity,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.29538650249758147,0.8277076898603453,0.2164315199945648,1.0,False,9.0,2026-12-07T07:05:58.946435+00:00,20261207,,,
+ETH_30_top_risk_M3_logistic_subset_k8,ETH,30,top_risk,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.29693661925665726,0.8350954650373059,0.2271135072281452,1.0,False,9.0,2026-12-07T07:06:00.122118+00:00,20261207,,,
+ETH_90_bottom_opportunity_M3_logistic_subset_k5,ETH,90,bottom_opportunity,3_model,M3,M3_logistic_subset_k5,SELECTED,0.22473636643083567,0.6386104311413363,0.11580013954746579,1.0,False,6.0,2026-12-07T07:06:01.358408+00:00,20261207,,,
+ETH_90_bottom_opportunity_M3_logistic_subset_k8,ETH,90,bottom_opportunity,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.2503461695269161,0.6950226266980079,0.211416103165437,1.0,False,9.0,2026-12-07T07:06:01.358408+00:00,20261207,,,
+ETH_90_top_risk_M3_logistic_subset_k5,ETH,90,top_risk,3_model,M3,M3_logistic_subset_k5,SELECTED,0.1835800434001565,0.542864080186184,0.16897103916193623,1.0,False,6.0,2026-12-07T07:06:02.612868+00:00,20261207,,,
+ETH_90_top_risk_M3_logistic_subset_k8,ETH,90,top_risk,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.221867335941916,0.6310827057201919,0.15197910241108092,0.0,False,9.0,2026-12-07T07:06:02.612868+00:00,20261207,,,
+SOL_7_bottom_opportunity_M3_logistic_subset_k8,SOL,7,bottom_opportunity,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.28039053954663024,0.7605627205591099,0.18308782523031802,0.0,False,9.0,2026-12-07T07:06:03.770377+00:00,20261207,,,
+SOL_7_top_risk_M3_logistic_subset_k8,SOL,7,top_risk,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.27566801165108556,0.7484451349497834,0.18342271020023662,0.0,False,9.0,2026-12-07T07:06:05.030872+00:00,20261207,,,
+SOL_30_bottom_opportunity_M3_logistic_subset_k5,SOL,30,bottom_opportunity,3_model,M3,M3_logistic_subset_k5,EVALUATED,0.2630344277739487,0.7200069861027871,0.15470652972493276,0.0,False,6.0,2026-12-07T07:06:06.212495+00:00,20261207,,,
+SOL_30_bottom_opportunity_M3_logistic_subset_k8,SOL,30,bottom_opportunity,3_model,M3,M3_logistic_subset_k8,SELECTED,0.2532809378763808,0.7045156838798967,0.11757721446404915,1.0,False,9.0,2026-12-07T07:06:06.212495+00:00,20261207,,,
+SOL_30_top_risk_M3_logistic_subset_k5,SOL,30,top_risk,3_model,M3,M3_logistic_subset_k5,EVALUATED,0.26152498855051537,0.7169457364151435,0.14784445784488676,0.0,False,6.0,2026-12-07T07:06:07.442798+00:00,20261207,,,
+SOL_30_top_risk_M3_logistic_subset_k8,SOL,30,top_risk,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.25890981520866463,0.7182069167269937,0.11903979651005689,1.0,False,9.0,2026-12-07T07:06:07.442798+00:00,20261207,,,
+SOL_90_bottom_opportunity_M3_logistic_subset_k5,SOL,90,bottom_opportunity,3_model,M3,M3_logistic_subset_k5,EVALUATED,0.44567123594186175,1.3476033360133648,0.42845695972911124,0.0,False,6.0,2026-12-07T07:06:08.794189+00:00,20261207,,,
+SOL_90_bottom_opportunity_M3_logistic_subset_k8,SOL,90,bottom_opportunity,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.45953629400022383,1.4960143026527393,0.43984995515059155,1.0,False,9.0,2026-12-07T07:06:08.794189+00:00,20261207,,,
+SOL_90_top_risk_M3_logistic_subset_k5,SOL,90,top_risk,3_model,M3,M3_logistic_subset_k5,EVALUATED,0.4453813145579761,1.3455647683769658,0.43447618176790515,0.0,False,6.0,2026-12-07T07:06:09.963838+00:00,20261207,,,
+SOL_90_top_risk_M3_logistic_subset_k8,SOL,90,top_risk,3_model,M3,M3_logistic_subset_k8,EVALUATED,0.4683105187799802,1.560959472523178,0.45401071482694155,1.0,False,9.0,2026-12-07T07:06:09.963838+00:00,20261207,,,
+BTC_7_bottom_opportunity_M2_logistic_full_C0.01,BTC,7,bottom_opportunity,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:51.862129+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_7_bottom_opportunity_M2_logistic_full_C0.1,BTC,7,bottom_opportunity,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:51.862129+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_7_bottom_opportunity_M2_logistic_full_C1.0,BTC,7,bottom_opportunity,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:51.862129+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_7_bottom_opportunity_M2_logistic_full_C10.0,BTC,7,bottom_opportunity,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:51.868185+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_7_bottom_opportunity_M0_unconditional,BTC,7,bottom_opportunity,3_model,M0,M0_unconditional,EVALUATED,0.24865716984226455,0.6904608312857206,0.03927978731080273,0.0,False,1.0,2026-12-07T07:49:52.122673+00:00,20261207,,,
+BTC_7_bottom_opportunity_M1_four_dimension,BTC,7,bottom_opportunity,3_model,M1,M1_four_dimension,SELECTED,0.2485030441213666,0.6901522297147982,0.03681738538677537,2.0,True,2.0,2026-12-07T07:49:52.122673+00:00,20261207,,,
+BTC_7_bottom_opportunity_M4_hgb_depth2,BTC,7,bottom_opportunity,3_model,M4,M4_hgb_depth2,EVALUATED,0.267578857969062,0.7396059329828664,0.16781850074107202,0.0,False,30.0,2026-12-07T07:49:52.122673+00:00,20261207,,,
+BTC_7_bottom_opportunity_M4_hgb_depth3,BTC,7,bottom_opportunity,3_model,M4,M4_hgb_depth3,EVALUATED,0.27874364267697593,0.7665238719409189,0.19947278609703886,1.0,False,30.0,2026-12-07T07:49:52.122673+00:00,20261207,,,
+BTC_7_top_risk_M2_logistic_full_C0.01,BTC,7,top_risk,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:52.225780+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_7_top_risk_M2_logistic_full_C0.1,BTC,7,top_risk,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:52.225780+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_7_top_risk_M2_logistic_full_C1.0,BTC,7,top_risk,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:52.225780+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_7_top_risk_M2_logistic_full_C10.0,BTC,7,top_risk,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:52.231918+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_7_top_risk_M0_unconditional,BTC,7,top_risk,3_model,M0,M0_unconditional,SELECTED,0.24478608232765087,0.6827055728288965,0.06179753453701797,2.0,True,1.0,2026-12-07T07:49:52.450003+00:00,20261207,,,
+BTC_7_top_risk_M1_four_dimension,BTC,7,top_risk,3_model,M1,M1_four_dimension,EVALUATED,0.2463522764832345,0.6858370280739858,0.06743197964531777,0.0,False,2.0,2026-12-07T07:49:52.450003+00:00,20261207,,,
+BTC_7_top_risk_M4_hgb_depth2,BTC,7,top_risk,3_model,M4,M4_hgb_depth2,EVALUATED,0.2790826188444156,0.7646602466798724,0.22309543374994958,0.0,False,30.0,2026-12-07T07:49:52.450003+00:00,20261207,,,
+BTC_7_top_risk_M4_hgb_depth3,BTC,7,top_risk,3_model,M4,M4_hgb_depth3,EVALUATED,0.2852897168428368,0.780957943209833,0.22135451620005636,1.0,False,30.0,2026-12-07T07:49:52.450003+00:00,20261207,,,
+BTC_30_bottom_opportunity_M2_logistic_full_C0.01,BTC,30,bottom_opportunity,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:52.565176+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_bottom_opportunity_M2_logistic_full_C0.1,BTC,30,bottom_opportunity,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:52.565176+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_bottom_opportunity_M2_logistic_full_C1.0,BTC,30,bottom_opportunity,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:52.571361+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_bottom_opportunity_M2_logistic_full_C10.0,BTC,30,bottom_opportunity,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:52.571361+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_bottom_opportunity_M3_logistic_subset_k3,BTC,30,bottom_opportunity,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:49:52.577828+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_bottom_opportunity_M0_unconditional,BTC,30,bottom_opportunity,3_model,M0,M0_unconditional,EVALUATED,0.2442890786208744,0.6816942517693189,0.02989045470271423,1.0,False,1.0,2026-12-07T07:49:52.807878+00:00,20261207,,,
+BTC_30_bottom_opportunity_M1_four_dimension,BTC,30,bottom_opportunity,3_model,M1,M1_four_dimension,SELECTED,0.24364300107340411,0.6803892209235145,0.02111852595593766,1.0,False,2.0,2026-12-07T07:49:52.807878+00:00,20261207,,,
+BTC_30_bottom_opportunity_M4_hgb_depth2,BTC,30,bottom_opportunity,3_model,M4,M4_hgb_depth2,EVALUATED,0.259623686941796,0.728492764186541,0.15519695737644063,0.0,False,30.0,2026-12-07T07:49:52.807878+00:00,20261207,,,
+BTC_30_bottom_opportunity_M4_hgb_depth3,BTC,30,bottom_opportunity,3_model,M4,M4_hgb_depth3,EVALUATED,0.2510647551173048,0.7363892452614155,0.15005862312146015,1.0,False,30.0,2026-12-07T07:49:52.807878+00:00,20261207,,,
+BTC_30_top_risk_M2_logistic_full_C0.01,BTC,30,top_risk,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:53.159227+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_top_risk_M2_logistic_full_C0.1,BTC,30,top_risk,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:53.165304+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_top_risk_M2_logistic_full_C1.0,BTC,30,top_risk,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:53.171368+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_top_risk_M2_logistic_full_C10.0,BTC,30,top_risk,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:53.177474+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_top_risk_M3_logistic_subset_k3,BTC,30,top_risk,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:49:53.177474+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_30_top_risk_M0_unconditional,BTC,30,top_risk,3_model,M0,M0_unconditional,SELECTED,0.2420954811246709,0.6772770618026567,0.033590684301960994,2.0,True,1.0,2026-12-07T07:49:53.880487+00:00,20261207,,,
+BTC_30_top_risk_M1_four_dimension,BTC,30,top_risk,3_model,M1,M1_four_dimension,EVALUATED,0.24488249675946708,0.6829405624877352,0.03919496534791455,0.0,False,2.0,2026-12-07T07:49:53.880487+00:00,20261207,,,
+BTC_30_top_risk_M4_hgb_depth2,BTC,30,top_risk,3_model,M4,M4_hgb_depth2,EVALUATED,0.24485403237914471,0.6999452638486166,0.16101147554432857,0.0,False,30.0,2026-12-07T07:49:53.880487+00:00,20261207,,,
+BTC_30_top_risk_M4_hgb_depth3,BTC,30,top_risk,3_model,M4,M4_hgb_depth3,EVALUATED,0.26231474392428156,0.7628447591268112,0.17607739869459466,1.0,False,30.0,2026-12-07T07:49:53.880487+00:00,20261207,,,
+BTC_90_bottom_opportunity_M2_logistic_full_C0.01,BTC,90,bottom_opportunity,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:54.116841+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_bottom_opportunity_M2_logistic_full_C0.1,BTC,90,bottom_opportunity,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:54.122892+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_bottom_opportunity_M2_logistic_full_C1.0,BTC,90,bottom_opportunity,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:54.128988+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_bottom_opportunity_M2_logistic_full_C10.0,BTC,90,bottom_opportunity,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:54.135349+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_bottom_opportunity_M3_logistic_subset_k3,BTC,90,bottom_opportunity,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:49:54.135349+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_bottom_opportunity_M3_logistic_subset_k5,BTC,90,bottom_opportunity,3_model,M3,M3_logistic_subset_k5,FAILED,,,,,,,2026-12-07T07:49:54.141086+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_bottom_opportunity_M0_unconditional,BTC,90,bottom_opportunity,3_model,M0,M0_unconditional,SELECTED,0.24497079932997212,0.6830683051923914,0.017326325098472206,2.0,True,1.0,2026-12-07T07:49:54.916815+00:00,20261207,,,
+BTC_90_bottom_opportunity_M1_four_dimension,BTC,90,bottom_opportunity,3_model,M1,M1_four_dimension,EVALUATED,0.2548136917314409,0.7039098292773678,0.09478798176843739,0.0,False,2.0,2026-12-07T07:49:54.916815+00:00,20261207,,,
+BTC_90_bottom_opportunity_M4_hgb_depth2,BTC,90,bottom_opportunity,3_model,M4,M4_hgb_depth2,EVALUATED,0.3024949495623949,0.8362763533499756,0.33010191563467906,0.0,False,30.0,2026-12-07T07:49:54.916815+00:00,20261207,,,
+BTC_90_bottom_opportunity_M4_hgb_depth3,BTC,90,bottom_opportunity,3_model,M4,M4_hgb_depth3,EVALUATED,0.3675982211290462,1.1689092451332184,0.37916461323413025,1.0,False,30.0,2026-12-07T07:49:54.916815+00:00,20261207,,,
+BTC_90_top_risk_M2_logistic_full_C0.01,BTC,90,top_risk,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:55.195617+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_top_risk_M2_logistic_full_C0.1,BTC,90,top_risk,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:55.201971+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_top_risk_M2_logistic_full_C1.0,BTC,90,top_risk,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:55.213673+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_top_risk_M2_logistic_full_C10.0,BTC,90,top_risk,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:55.225935+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_top_risk_M3_logistic_subset_k3,BTC,90,top_risk,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:49:55.231963+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_top_risk_M3_logistic_subset_k5,BTC,90,top_risk,3_model,M3,M3_logistic_subset_k5,FAILED,,,,,,,2026-12-07T07:49:55.231963+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+BTC_90_top_risk_M0_unconditional,BTC,90,top_risk,3_model,M0,M0_unconditional,EVALUATED,0.2447139440032476,0.6825611645691534,0.02128742088446578,1.0,False,1.0,2026-12-07T07:49:55.965188+00:00,20261207,,,
+BTC_90_top_risk_M1_four_dimension,BTC,90,top_risk,3_model,M1,M1_four_dimension,SELECTED,0.2446850593483547,0.6825011362266261,0.021310348890343556,1.0,False,2.0,2026-12-07T07:49:55.965188+00:00,20261207,,,
+BTC_90_top_risk_M4_hgb_depth2,BTC,90,top_risk,3_model,M4,M4_hgb_depth2,EVALUATED,0.2970284756617357,0.8233775417741132,0.30766805816514825,0.0,False,30.0,2026-12-07T07:49:55.965188+00:00,20261207,,,
+BTC_90_top_risk_M4_hgb_depth3,BTC,90,top_risk,3_model,M4,M4_hgb_depth3,EVALUATED,0.36957938038244514,1.2257492571596096,0.3825658044973152,1.0,False,30.0,2026-12-07T07:49:55.965188+00:00,20261207,,,
+ETH_7_bottom_opportunity_M2_logistic_full_C0.01,ETH,7,bottom_opportunity,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:56.207681+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_bottom_opportunity_M2_logistic_full_C0.1,ETH,7,bottom_opportunity,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:56.213739+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_bottom_opportunity_M2_logistic_full_C1.0,ETH,7,bottom_opportunity,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:56.220121+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_bottom_opportunity_M2_logistic_full_C10.0,ETH,7,bottom_opportunity,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:56.225882+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_bottom_opportunity_M3_logistic_subset_k3,ETH,7,bottom_opportunity,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:49:56.225882+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_bottom_opportunity_M0_unconditional,ETH,7,bottom_opportunity,3_model,M0,M0_unconditional,SELECTED,0.24949231340234482,0.6921317185618967,0.02604036580469804,1.0,False,1.0,2026-12-07T07:49:56.935273+00:00,20261207,,,
+ETH_7_bottom_opportunity_M1_four_dimension,ETH,7,bottom_opportunity,3_model,M1,M1_four_dimension,EVALUATED,0.24957682432283548,0.6923007668906992,0.025861525268995957,1.0,False,2.0,2026-12-07T07:49:56.935273+00:00,20261207,,,
+ETH_7_bottom_opportunity_M4_hgb_depth2,ETH,7,bottom_opportunity,3_model,M4,M4_hgb_depth2,EVALUATED,0.25659522264008733,0.7101557114400815,0.10286739055430262,1.0,False,30.0,2026-12-07T07:49:56.935273+00:00,20261207,,,
+ETH_7_bottom_opportunity_M4_hgb_depth3,ETH,7,bottom_opportunity,3_model,M4,M4_hgb_depth3,EVALUATED,0.2858396816885782,0.7868329687978364,0.15970260036545786,0.0,False,30.0,2026-12-07T07:49:56.935273+00:00,20261207,,,
+ETH_7_top_risk_M2_logistic_full_C0.01,ETH,7,top_risk,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:57.171321+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_top_risk_M2_logistic_full_C0.1,ETH,7,top_risk,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:57.177329+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_top_risk_M2_logistic_full_C1.0,ETH,7,top_risk,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:57.183371+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_top_risk_M2_logistic_full_C10.0,ETH,7,top_risk,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:57.189454+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_top_risk_M3_logistic_subset_k3,ETH,7,top_risk,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:49:57.195537+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_top_risk_M3_logistic_subset_k5,ETH,7,top_risk,3_model,M3,M3_logistic_subset_k5,FAILED,,,,,,,2026-12-07T07:49:57.195537+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_7_top_risk_M0_unconditional,ETH,7,top_risk,3_model,M0,M0_unconditional,SELECTED,0.2483724286012028,0.6898899083652167,0.020941449416936375,2.0,True,1.0,2026-12-07T07:49:57.977295+00:00,20261207,,,
+ETH_7_top_risk_M1_four_dimension,ETH,7,top_risk,3_model,M1,M1_four_dimension,EVALUATED,0.25003211337048226,0.6932323870455175,0.02605887628079251,0.0,False,2.0,2026-12-07T07:49:57.977295+00:00,20261207,,,
+ETH_7_top_risk_M4_hgb_depth2,ETH,7,top_risk,3_model,M4,M4_hgb_depth2,EVALUATED,0.2607071260404835,0.7179336741978403,0.11768284538831922,1.0,False,30.0,2026-12-07T07:49:57.977295+00:00,20261207,,,
+ETH_7_top_risk_M4_hgb_depth3,ETH,7,top_risk,3_model,M4,M4_hgb_depth3,EVALUATED,0.2911338831655367,0.7993556987993152,0.1802483689084514,0.0,False,30.0,2026-12-07T07:49:57.977295+00:00,20261207,,,
+ETH_30_bottom_opportunity_M2_logistic_full_C0.01,ETH,30,bottom_opportunity,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:58.158924+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_bottom_opportunity_M2_logistic_full_C0.1,ETH,30,bottom_opportunity,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:58.165004+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_bottom_opportunity_M2_logistic_full_C1.0,ETH,30,bottom_opportunity,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:58.177198+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_bottom_opportunity_M2_logistic_full_C10.0,ETH,30,bottom_opportunity,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:58.189459+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_bottom_opportunity_M3_logistic_subset_k3,ETH,30,bottom_opportunity,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:49:58.195510+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_bottom_opportunity_M3_logistic_subset_k5,ETH,30,bottom_opportunity,3_model,M3,M3_logistic_subset_k5,FAILED,,,,,,,2026-12-07T07:49:58.195510+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_bottom_opportunity_M0_unconditional,ETH,30,bottom_opportunity,3_model,M0,M0_unconditional,SELECTED,0.2507465644992768,0.6946462683014101,0.02897464787690085,1.0,False,1.0,2026-12-07T07:49:58.916713+00:00,20261207,,,
+ETH_30_bottom_opportunity_M1_four_dimension,ETH,30,bottom_opportunity,3_model,M1,M1_four_dimension,EVALUATED,0.25436157252623764,0.7019360681458494,0.0587151976902762,1.0,False,2.0,2026-12-07T07:49:58.916713+00:00,20261207,,,
+ETH_30_bottom_opportunity_M4_hgb_depth2,ETH,30,bottom_opportunity,3_model,M4,M4_hgb_depth2,EVALUATED,0.25683328268210637,0.7322967698693001,0.20149694056556502,1.0,False,30.0,2026-12-07T07:49:58.916713+00:00,20261207,,,
+ETH_30_bottom_opportunity_M4_hgb_depth3,ETH,30,bottom_opportunity,3_model,M4,M4_hgb_depth3,EVALUATED,0.2678198841473757,0.7704158452786842,0.17377823415923013,0.0,False,30.0,2026-12-07T07:49:58.916713+00:00,20261207,,,
+ETH_30_top_risk_M2_logistic_full_C0.01,ETH,30,top_risk,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:49:59.152988+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_top_risk_M2_logistic_full_C0.1,ETH,30,top_risk,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:49:59.159112+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_top_risk_M2_logistic_full_C1.0,ETH,30,top_risk,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:49:59.165547+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_top_risk_M2_logistic_full_C10.0,ETH,30,top_risk,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:49:59.171346+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_top_risk_M3_logistic_subset_k3,ETH,30,top_risk,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:49:59.177405+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_top_risk_M3_logistic_subset_k5,ETH,30,top_risk,3_model,M3,M3_logistic_subset_k5,FAILED,,,,,,,2026-12-07T07:49:59.183450+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_30_top_risk_M0_unconditional,ETH,30,top_risk,3_model,M0,M0_unconditional,EVALUATED,0.25113336274456727,0.6954253019271444,0.03501897292727019,0.0,False,1.0,2026-12-07T07:49:59.965120+00:00,20261207,,,
+ETH_30_top_risk_M1_four_dimension,ETH,30,top_risk,3_model,M1,M1_four_dimension,SELECTED,0.24910825323076916,0.6913391139816623,0.028773963246320252,1.0,False,2.0,2026-12-07T07:49:59.965120+00:00,20261207,,,
+ETH_30_top_risk_M4_hgb_depth2,ETH,30,top_risk,3_model,M4,M4_hgb_depth2,EVALUATED,0.25049771152874756,0.7218584685131626,0.19854676694075982,1.0,False,30.0,2026-12-07T07:49:59.965120+00:00,20261207,,,
+ETH_30_top_risk_M4_hgb_depth3,ETH,30,top_risk,3_model,M4,M4_hgb_depth3,EVALUATED,0.25799061715655064,0.7490726294075802,0.17393118135000307,1.0,False,30.0,2026-12-07T07:49:59.965120+00:00,20261207,,,
+ETH_90_bottom_opportunity_M2_logistic_full_C0.01,ETH,90,bottom_opportunity,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:50:00.268302+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_bottom_opportunity_M2_logistic_full_C0.1,ETH,90,bottom_opportunity,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:50:00.280432+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_bottom_opportunity_M2_logistic_full_C1.0,ETH,90,bottom_opportunity,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:50:00.298488+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_bottom_opportunity_M2_logistic_full_C10.0,ETH,90,bottom_opportunity,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:50:00.310608+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_bottom_opportunity_M3_logistic_subset_k3,ETH,90,bottom_opportunity,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:50:00.322726+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_bottom_opportunity_M0_unconditional,ETH,90,bottom_opportunity,3_model,M0,M0_unconditional,EVALUATED,0.25061440367949045,0.6945454192661652,0.054208363628963085,1.0,False,1.0,2026-12-07T07:50:01.219599+00:00,20261207,,,
+ETH_90_bottom_opportunity_M1_four_dimension,ETH,90,bottom_opportunity,3_model,M1,M1_four_dimension,EVALUATED,0.2688637417096995,0.7323821248915239,0.3106490169869045,0.0,False,2.0,2026-12-07T07:50:01.219599+00:00,20261207,,,
+ETH_90_bottom_opportunity_M4_hgb_depth2,ETH,90,bottom_opportunity,3_model,M4,M4_hgb_depth2,EVALUATED,0.24898646846884218,0.7616008116433179,0.19438373371402,0.0,False,30.0,2026-12-07T07:50:01.219599+00:00,20261207,,,
+ETH_90_bottom_opportunity_M4_hgb_depth3,ETH,90,bottom_opportunity,3_model,M4,M4_hgb_depth3,SELECTED,0.24220568424133906,0.7495026019665776,0.18422366835830994,2.0,True,30.0,2026-12-07T07:50:01.219599+00:00,20261207,,,
+ETH_90_top_risk_M2_logistic_full_C0.01,ETH,90,top_risk,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:50:01.474620+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_top_risk_M2_logistic_full_C0.1,ETH,90,top_risk,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:50:01.480273+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_top_risk_M2_logistic_full_C1.0,ETH,90,top_risk,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:50:01.486326+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_top_risk_M2_logistic_full_C10.0,ETH,90,top_risk,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:50:01.492379+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_top_risk_M3_logistic_subset_k3,ETH,90,top_risk,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:50:01.498438+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+ETH_90_top_risk_M0_unconditional,ETH,90,top_risk,3_model,M0,M0_unconditional,EVALUATED,0.25026151260865726,0.6938423450805082,0.05346831770911392,1.0,False,1.0,2026-12-07T07:50:02.207512+00:00,20261207,,,
+ETH_90_top_risk_M1_four_dimension,ETH,90,top_risk,3_model,M1,M1_four_dimension,EVALUATED,0.2612806195981558,0.7169245977032409,0.24671283553176643,0.0,False,2.0,2026-12-07T07:50:02.207512+00:00,20261207,,,
+ETH_90_top_risk_M4_hgb_depth2,ETH,90,top_risk,3_model,M4,M4_hgb_depth2,EVALUATED,0.25749761076581673,0.775839536987588,0.18805759964929214,0.0,False,30.0,2026-12-07T07:50:02.207512+00:00,20261207,,,
+ETH_90_top_risk_M4_hgb_depth3,ETH,90,top_risk,3_model,M4,M4_hgb_depth3,SELECTED,0.22863505903946726,0.7142053506165426,0.1792561565421551,2.0,True,30.0,2026-12-07T07:50:02.207512+00:00,20261207,,,
+SOL_7_bottom_opportunity_M2_logistic_full_C0.01,SOL,7,bottom_opportunity,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:50:02.486297+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_bottom_opportunity_M2_logistic_full_C0.1,SOL,7,bottom_opportunity,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:50:02.498553+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_bottom_opportunity_M2_logistic_full_C1.0,SOL,7,bottom_opportunity,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:50:02.504513+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_bottom_opportunity_M2_logistic_full_C10.0,SOL,7,bottom_opportunity,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:50:02.516612+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_bottom_opportunity_M3_logistic_subset_k3,SOL,7,bottom_opportunity,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:50:02.522673+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_bottom_opportunity_M3_logistic_subset_k5,SOL,7,bottom_opportunity,3_model,M3,M3_logistic_subset_k5,FAILED,,,,,,,2026-12-07T07:50:02.528786+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_bottom_opportunity_M0_unconditional,SOL,7,bottom_opportunity,3_model,M0,M0_unconditional,SELECTED,0.2500315417237859,0.693210264094249,0.01615890265990988,1.0,False,1.0,2026-12-07T07:50:03.261894+00:00,20261207,,,
+SOL_7_bottom_opportunity_M1_four_dimension,SOL,7,bottom_opportunity,3_model,M1,M1_four_dimension,EVALUATED,0.2502384381993441,0.6936247165475693,0.010878803069112966,1.0,False,2.0,2026-12-07T07:50:03.261894+00:00,20261207,,,
+SOL_7_bottom_opportunity_M4_hgb_depth2,SOL,7,bottom_opportunity,3_model,M4,M4_hgb_depth2,EVALUATED,0.27370537593676636,0.7535976292946918,0.16002498780034322,0.0,False,30.0,2026-12-07T07:50:03.261894+00:00,20261207,,,
+SOL_7_bottom_opportunity_M4_hgb_depth3,SOL,7,bottom_opportunity,3_model,M4,M4_hgb_depth3,EVALUATED,0.27832248452565633,0.7752718632642677,0.15494020157270644,1.0,False,30.0,2026-12-07T07:50:03.261894+00:00,20261207,,,
+SOL_7_top_risk_M2_logistic_full_C0.01,SOL,7,top_risk,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:50:03.498462+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_top_risk_M2_logistic_full_C0.1,SOL,7,top_risk,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:50:03.504452+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_top_risk_M2_logistic_full_C1.0,SOL,7,top_risk,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:50:03.516573+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_top_risk_M2_logistic_full_C10.0,SOL,7,top_risk,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:50:03.522627+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_top_risk_M3_logistic_subset_k3,SOL,7,top_risk,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:50:03.522627+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_top_risk_M3_logistic_subset_k5,SOL,7,top_risk,3_model,M3,M3_logistic_subset_k5,FAILED,,,,,,,2026-12-07T07:50:03.534722+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_7_top_risk_M0_unconditional,SOL,7,top_risk,3_model,M0,M0_unconditional,SELECTED,0.24976172938085542,0.692670624058705,0.02113386135609724,1.0,False,1.0,2026-12-07T07:50:04.304381+00:00,20261207,,,
+SOL_7_top_risk_M1_four_dimension,SOL,7,top_risk,3_model,M1,M1_four_dimension,EVALUATED,0.2578823422090048,0.7089753714266402,0.1212606456356965,1.0,False,2.0,2026-12-07T07:50:04.304381+00:00,20261207,,,
+SOL_7_top_risk_M4_hgb_depth2,SOL,7,top_risk,3_model,M4,M4_hgb_depth2,EVALUATED,0.2666666582498449,0.7336774163393569,0.11522928070272369,1.0,False,30.0,2026-12-07T07:50:04.304381+00:00,20261207,,,
+SOL_7_top_risk_M4_hgb_depth3,SOL,7,top_risk,3_model,M4,M4_hgb_depth3,EVALUATED,0.275606722318898,0.7562363810384929,0.15191210535124985,0.0,False,30.0,2026-12-07T07:50:04.304381+00:00,20261207,,,
+SOL_30_bottom_opportunity_M2_logistic_full_C0.01,SOL,30,bottom_opportunity,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:50:04.659888+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_bottom_opportunity_M2_logistic_full_C0.1,SOL,30,bottom_opportunity,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:50:04.667943+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_bottom_opportunity_M2_logistic_full_C1.0,SOL,30,bottom_opportunity,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:50:04.667943+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_bottom_opportunity_M2_logistic_full_C10.0,SOL,30,bottom_opportunity,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:50:04.674315+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_bottom_opportunity_M3_logistic_subset_k3,SOL,30,bottom_opportunity,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:50:04.680167+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_bottom_opportunity_M0_unconditional,SOL,30,bottom_opportunity,3_model,M0,M0_unconditional,SELECTED,0.24898128535322894,0.6911096194617458,0.06870586319881156,1.0,False,1.0,2026-12-07T07:50:05.377766+00:00,20261207,,,
+SOL_30_bottom_opportunity_M1_four_dimension,SOL,30,bottom_opportunity,3_model,M1,M1_four_dimension,EVALUATED,0.24928950752791562,0.6917254999558318,0.05900657144787437,1.0,False,2.0,2026-12-07T07:50:05.377766+00:00,20261207,,,
+SOL_30_bottom_opportunity_M4_hgb_depth2,SOL,30,bottom_opportunity,3_model,M4,M4_hgb_depth2,EVALUATED,0.38282798999849976,1.2881733431818134,0.37912523953860333,1.0,False,30.0,2026-12-07T07:50:05.377766+00:00,20261207,,,
+SOL_30_bottom_opportunity_M4_hgb_depth3,SOL,30,bottom_opportunity,3_model,M4,M4_hgb_depth3,EVALUATED,0.36813934706843604,1.2874286862308084,0.34681515025164034,0.0,False,30.0,2026-12-07T07:50:05.377766+00:00,20261207,,,
+SOL_30_top_risk_M2_logistic_full_C0.01,SOL,30,top_risk,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:50:05.655912+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_top_risk_M2_logistic_full_C0.1,SOL,30,top_risk,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:50:05.662372+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_top_risk_M2_logistic_full_C1.0,SOL,30,top_risk,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:50:05.668102+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_top_risk_M2_logistic_full_C10.0,SOL,30,top_risk,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:50:05.680249+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_top_risk_M3_logistic_subset_k3,SOL,30,top_risk,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:50:05.686260+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_30_top_risk_M0_unconditional,SOL,30,top_risk,3_model,M0,M0_unconditional,SELECTED,0.24847378482319715,0.6900943247330343,0.06810272577413429,1.0,False,1.0,2026-12-07T07:50:06.419859+00:00,20261207,,,
+SOL_30_top_risk_M1_four_dimension,SOL,30,top_risk,3_model,M1,M1_four_dimension,EVALUATED,0.27078225874673184,0.735032636829367,0.2144521479473672,1.0,False,2.0,2026-12-07T07:50:06.419859+00:00,20261207,,,
+SOL_30_top_risk_M4_hgb_depth2,SOL,30,top_risk,3_model,M4,M4_hgb_depth2,EVALUATED,0.3814343181776093,1.2782834877962015,0.39214383622872534,1.0,False,30.0,2026-12-07T07:50:06.419859+00:00,20261207,,,
+SOL_30_top_risk_M4_hgb_depth3,SOL,30,top_risk,3_model,M4,M4_hgb_depth3,EVALUATED,0.37004364223446107,1.3349148682764613,0.3461228998166519,0.0,False,30.0,2026-12-07T07:50:06.419859+00:00,20261207,,,
+SOL_90_bottom_opportunity_M2_logistic_full_C0.01,SOL,90,bottom_opportunity,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:50:06.741111+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_bottom_opportunity_M2_logistic_full_C0.1,SOL,90,bottom_opportunity,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:50:06.746828+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_bottom_opportunity_M2_logistic_full_C1.0,SOL,90,bottom_opportunity,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:50:06.753193+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_bottom_opportunity_M2_logistic_full_C10.0,SOL,90,bottom_opportunity,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:50:06.758906+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_bottom_opportunity_M3_logistic_subset_k3,SOL,90,bottom_opportunity,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:50:06.765091+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_bottom_opportunity_M0_unconditional,SOL,90,bottom_opportunity,3_model,M0,M0_unconditional,SELECTED,0.24993816249105513,0.6930622844670853,0.0363492054681992,3.0,True,1.0,2026-12-07T07:50:07.540871+00:00,20261207,,,
+SOL_90_bottom_opportunity_M1_four_dimension,SOL,90,bottom_opportunity,3_model,M1,M1_four_dimension,EVALUATED,0.274544227570443,0.743836870259821,0.28981501147915584,0.0,False,2.0,2026-12-07T07:50:07.540871+00:00,20261207,,,
+SOL_90_bottom_opportunity_M4_hgb_depth2,SOL,90,bottom_opportunity,3_model,M4,M4_hgb_depth2,EVALUATED,0.4480798490063961,1.229085523270046,0.4700122985874136,0.0,False,30.0,2026-12-07T07:50:07.540871+00:00,20261207,,,
+SOL_90_bottom_opportunity_M4_hgb_depth3,SOL,90,bottom_opportunity,3_model,M4,M4_hgb_depth3,EVALUATED,0.4767706459776783,1.5107396640453128,0.49519458358340307,0.0,False,30.0,2026-12-07T07:50:07.540871+00:00,20261207,,,
+SOL_90_top_risk_M2_logistic_full_C0.01,SOL,90,top_risk,3_model,M2,M2_logistic_full_C0.01,FAILED,,,,,,,2026-12-07T07:50:07.801136+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_top_risk_M2_logistic_full_C0.1,SOL,90,top_risk,3_model,M2,M2_logistic_full_C0.1,FAILED,,,,,,,2026-12-07T07:50:07.813388+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_top_risk_M2_logistic_full_C1.0,SOL,90,top_risk,3_model,M2,M2_logistic_full_C1.0,FAILED,,,,,,,2026-12-07T07:50:07.819836+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_top_risk_M2_logistic_full_C10.0,SOL,90,top_risk,3_model,M2,M2_logistic_full_C10.0,FAILED,,,,,,,2026-12-07T07:50:07.831622+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_top_risk_M3_logistic_subset_k3,SOL,90,top_risk,3_model,M3,M3_logistic_subset_k3,FAILED,,,,,,,2026-12-07T07:50:07.838017+00:00,20261207,"Input X contains NaN.
+LogisticRegression does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and",,
+SOL_90_top_risk_M0_unconditional,SOL,90,top_risk,3_model,M0,M0_unconditional,SELECTED,0.25014067364652975,0.6934766048408232,0.03903557215725223,3.0,True,1.0,2026-12-07T07:50:08.583213+00:00,20261207,,,
+SOL_90_top_risk_M1_four_dimension,SOL,90,top_risk,3_model,M1,M1_four_dimension,EVALUATED,0.2704581129701919,0.7354853265804701,0.1725944347847404,0.0,False,2.0,2026-12-07T07:50:08.583213+00:00,20261207,,,
+SOL_90_top_risk_M4_hgb_depth2,SOL,90,top_risk,3_model,M4,M4_hgb_depth2,EVALUATED,0.44433482468091223,1.2231139276540444,0.46809925217537257,0.0,False,30.0,2026-12-07T07:50:08.583213+00:00,20261207,,,
+SOL_90_top_risk_M4_hgb_depth3,SOL,90,top_risk,3_model,M4,M4_hgb_depth3,EVALUATED,0.45609912285704496,1.3316587312778885,0.4768325551431412,0.0,False,30.0,2026-12-07T07:50:08.583213+00:00,20261207,,,

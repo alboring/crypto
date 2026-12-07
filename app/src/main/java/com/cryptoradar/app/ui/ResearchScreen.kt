@@ -1,0 +1,555 @@
+package com.cryptoradar.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.cryptoradar.app.data.local.ResearchBundle
+import com.cryptoradar.app.data.local.ResearchHorizon
+import com.cryptoradar.app.data.local.ResearchSymbolEntry
+import com.cryptoradar.app.ui.theme.RadarAmber
+import com.cryptoradar.app.ui.theme.RadarBackground
+import com.cryptoradar.app.ui.theme.RadarCard
+import com.cryptoradar.app.ui.theme.RadarCardRaised
+import com.cryptoradar.app.ui.theme.RadarCrash
+import com.cryptoradar.app.ui.theme.RadarEmerald
+import com.cryptoradar.app.ui.theme.RadarOutline
+import com.cryptoradar.app.ui.theme.RadarTextPrimary
+import com.cryptoradar.app.ui.theme.RadarTextSecondary
+import org.json.JSONArray
+import org.json.JSONObject
+import kotlinx.coroutines.launch
+
+/** Tabular numerals for the research console; the app theme already uses tnum. */
+private val TnumStyle = TextStyle(fontFeatureSettings = "tnum")
+
+/**
+ * Read-only research view (CryptoRadar 2.0 MVP).
+ *
+ * It renders the frozen research bundle: admission decisions, independent
+ * 7/30/90 day predictions, confidence breakdown, data quality, decision and
+ * conflict history, and version tracking. It never emits a trading signal and
+ * it never changes model rules - the admission banner is part of the layout so
+ * a non-admitted model can never be read as a buy recommendation.
+ */
+@Composable
+fun ResearchScreen(
+    bundle: ResearchBundle?,
+    isAuditing: Boolean,
+    auditText: String?,
+    auditIsError: Boolean,
+    onResearchAudit: suspend (String) -> Pair<String, Boolean>,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    if (bundle == null) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(RadarBackground)
+                .padding(16.dp),
+        ) {
+            Text("研究快照不可用", color = RadarCrash, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "未找到 research_bundle.json 资产。请先运行 CryptoRadar_2.0 流水线生成研究快照。",
+                color = RadarTextSecondary,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        return
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(RadarBackground),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { AdmissionBanner(bundle) }
+        item { VersionCard(bundle) }
+        items(bundle.symbols.size) { index ->
+            SymbolResearchCard(bundle, bundle.symbols[index])
+        }
+        item { FrozenDecisionCard(bundle) }
+        item { AdmissionTableCard(bundle) }
+        item { OosCard(bundle) }
+        item { HistoryCard(bundle) }
+        item {
+            AiAuditCard(
+                isAuditing = isAuditing,
+                auditText = auditText,
+                auditIsError = auditIsError,
+                onAudit = {
+                    scope.launch {
+                        // The audit outcome is surfaced through the view model state.
+                        onResearchAudit(buildAuditSnapshot(bundle))
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AdmissionBanner(bundle: ResearchBundle) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = RadarCardRaised),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, RadarCrash.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                "研究观察状态：未准入 - 不产生买入信号",
+                color = RadarCrash,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                fontFamily = FontFamily.Monospace,
+                style = TnumStyle,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "准入 " + bundle.admitted + " / 拒绝 " + bundle.failed +
+                    " / 证据不足 " + bundle.insufficientEvidence +
+                    " ; 策略判定 " + (bundle.strategyDecision ?: "-"),
+                color = RadarTextPrimary,
+                fontSize = 12.sp,
+                fontFamily = FontFamily.Monospace,
+                style = TnumStyle,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                bundle.disclaimer,
+                color = RadarTextSecondary,
+                fontSize = 11.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun VersionCard(bundle: ResearchBundle) {
+    ResearchCard(title = "版本追踪") {
+        InfoLine("生成时间 (UTC)", bundle.generatedAtUtc)
+        InfoLine("规则版本", bundle.ruleVersion)
+        InfoLine("数据快照", bundle.dataSnapshotId)
+        InfoLine("数据快照 SHA", shortSha(bundle.versionDataSha))
+        InfoLine("研究配置 SHA", shortSha(bundle.versionConfigSha))
+        InfoLine("预注册 SHA", shortSha(bundle.versionPreregSha))
+        InfoLine("信号输出", if (bundle.signalsEnabled) "开启" else "关闭")
+        InfoLine("自动交易", if (bundle.autoTradingEnabled) "开启" else "关闭")
+    }
+}
+
+@Composable
+private fun SymbolResearchCard(bundle: ResearchBundle, entry: ResearchSymbolEntry) {
+    ResearchCard(title = entry.symbol + "  " + entry.date) {
+        InfoLine("市场状态", entry.marketRegime)
+        InfoLine("四维底部基线分", entry.baselineBottomScore.toString())
+        InfoLine("四维顶部基线分", entry.baselineTopScore.toString())
+        InfoLine("数据质量", if (entry.dataQualityOk) "合格" else "不合格（不产生信号）")
+        InfoLine("周期方向一致度", fmt(entry.horizonAgreement))
+        Spacer(Modifier.height(6.dp))
+        Text("Confidence 分解", color = RadarAmber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        InfoLine("数据完整度", fmt(entry.confidence.dataCompleteness))
+        InfoLine("概率校准置信度", fmt(entry.confidence.calibrationConfidence))
+        InfoLine("模型不确定性", fmt(entry.confidence.modelUncertainty))
+        InfoLine("模型确定性", fmt(entry.confidence.modelCertainty))
+        InfoLine("市场状态支持度", fmt(entry.confidence.regimeSupport))
+        InfoLine("综合置信度", fmt(entry.confidence.combined))
+        Spacer(Modifier.height(6.dp))
+        entry.horizons.forEach { horizon ->
+            HorizonRow(horizon)
+            Spacer(Modifier.height(4.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "历史条件概率（按当前 regime）",
+            color = RadarAmber,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        ConditionalBlock(bundle, entry)
+    }
+}
+
+@Composable
+private fun ConditionalBlock(bundle: ResearchBundle, entry: ResearchSymbolEntry) {
+    val regime = entry.marketRegimeV2.ifBlank { entry.marketRegime }
+    if (regime.isBlank()) {
+        Text("当前 regime 不可用", color = RadarTextSecondary, fontSize = 11.sp)
+        return
+    }
+    Text(
+        "regime = " + regime,
+        color = RadarTextSecondary,
+        fontSize = 11.sp,
+        fontFamily = FontFamily.Monospace,
+        style = TnumStyle,
+    )
+    val cells = bundle.conditional.filter { it.symbol == entry.symbol && it.regime == regime }
+    if (cells.isEmpty()) {
+        Text(
+            "该 regime 下历史样本不足，条件概率不可用",
+            color = RadarTextSecondary,
+            fontSize = 11.sp,
+        )
+        return
+    }
+    listOf(7, 30).forEach { horizon ->
+        val bottom = cells.filter { it.horizonDays == horizon && it.side == "bottom" }
+            .sortedBy { it.bucket }
+        if (bottom.isEmpty()) return@forEach
+        Text(
+            horizon.toString() + " 天 · 底部四维分 → 未来净收益为正的历史概率",
+            color = RadarTextSecondary,
+            fontSize = 10.sp,
+        )
+        bottom.forEach { cell ->
+            Text(
+                "  " + cell.bucket + "：" + percentText(cell.rate) +
+                    "  n_eff " + cell.nEff.toInt() +
+                    "  95%CI " + ciText(cell),
+                color = RadarTextPrimary,
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                style = TnumStyle,
+            )
+        }
+    }
+    val top = cells.filter { it.side == "top" && it.horizonDays == 7 }.sortedBy { it.bucket }
+    if (top.isNotEmpty()) {
+        Text(
+            "7 天 · 顶部四维分 → 未来净收益为负的历史概率",
+            color = RadarTextSecondary,
+            fontSize = 10.sp,
+        )
+        top.forEach { cell ->
+            Text(
+                "  " + cell.bucket + "：" + percentText(cell.rate) +
+                    "  n_eff " + cell.nEff.toInt() +
+                    "  95%CI " + ciText(cell),
+                color = RadarTextPrimary,
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                style = TnumStyle,
+            )
+        }
+    }
+    Text(
+        "条件概率来自历史样本，不是预测保证；n_eff 为重叠标签折算后的独立事件数，样本越少越不可信。",
+        color = RadarTextSecondary,
+        fontSize = 10.sp,
+    )
+}
+
+private fun percentText(value: Double?): String {
+    if (value == null || !value.isFinite()) return "-"
+    return String.format(java.util.Locale.US, "%.0f%%", value * 100.0)
+}
+
+private fun ciText(cell: com.cryptoradar.app.data.local.ResearchConditionalCell): String {
+    val lo = cell.ciLo
+    val hi = cell.ciHi
+    if (lo == null || hi == null) return "-"
+    return String.format(java.util.Locale.US, "%.0f%%~%.0f%%", lo * 100.0, hi * 100.0)
+}
+
+@Composable
+private fun HorizonRow(horizon: ResearchHorizon) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(RadarCard, RoundedCornerShape(8.dp))
+            .padding(10.dp),
+    ) {
+        Text(
+            horizon.horizonDays.toString() + " 天预测",
+            color = RadarTextPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            style = TnumStyle,
+        )
+        Spacer(Modifier.height(4.dp))
+        InfoLine("P_positive", fmt(horizon.pPositive))
+        InfoLine("P_negative", fmt(horizon.pNegative))
+        InfoLine("预期净收益", fmt(horizon.expectedReturn))
+        InfoLine("预期回撤", fmt(horizon.expectedDrawdown))
+        InfoLine("尾部风险", fmt(horizon.tailRisk))
+        InfoLine("概率口径", horizon.probabilityLabel ?: "-")
+        InfoLine("模型", horizon.model ?: "-")
+        InfoLine("准入判定", horizon.decision ?: "-")
+        InfoLine("OOS Brier / 基准", fmt(horizon.oosBrier) + " / " + fmt(horizon.oosBrierBaseline))
+        InfoLine("OOS 有效独立事件", fmt(horizon.neffOos))
+    }
+}
+
+@Composable
+private fun FrozenDecisionCard(bundle: ResearchBundle) {
+    ResearchCard(title = "冻结决策层（研究用，非交易指令）") {
+        InfoLine("分批方案", bundle.frozenBatchPlan ?: "-")
+        InfoLine("仓位权重", bundle.frozenPositionWeights ?: "-")
+        InfoLine("风险预算", bundle.frozenRiskBudget ?: "-")
+    }
+}
+
+@Composable
+private fun AdmissionTableCard(bundle: ResearchBundle) {
+    ResearchCard(title = "准入结果总览（18 个独立任务）") {
+        bundle.tasks.forEach { task ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .width(4.dp)
+                        .height(28.dp)
+                        .background(decisionColor(task.decision), RoundedCornerShape(2.dp)),
+                )
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        task.task,
+                        color = RadarTextPrimary,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        style = TnumStyle,
+                    )
+                    Text(
+                        "模型 " + (task.model ?: "-") + " | OOS Brier " + fmt(task.oosBrier) +
+                            " vs 基准 " + fmt(task.m0Brier) + " | ECE " + fmt(task.oosEce),
+                        color = RadarTextSecondary,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        style = TnumStyle,
+                    )
+                }
+                Text(
+                    task.decision,
+                    color = decisionColor(task.decision),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.End,
+                )
+            }
+            HorizontalDivider(color = RadarOutline)
+        }
+    }
+}
+
+@Composable
+private fun OosCard(bundle: ResearchBundle) {
+    ResearchCard(title = "样本外结果（一次性正式评估）") {
+        bundle.strategyRows.forEach { row ->
+            InfoLine(
+                row.name,
+                "收益 " + fmt(row.totalReturn) + " | 回撤 " + fmt(row.maxDrawdown) +
+                    " | Sharpe " + fmt(row.sharpe) + " | 成交 " + row.nOrders +
+                    " | 违规 " + row.constraintViolations,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text("成本敏感性", color = RadarAmber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        bundle.costSensitivity.forEach { line -> InfoLine("情景", line) }
+    }
+}
+
+@Composable
+private fun HistoryCard(bundle: ResearchBundle) {
+    ResearchCard(title = "信号与决策历史（最近记录）") {
+        bundle.history.takeLast(12).forEach { row ->
+            InfoLine(
+                row.date + " " + row.symbol,
+                "P_pos30 " + fmt(row.pPositive30) + " | 基线 " + row.baselineBottomScore +
+                    "/" + row.baselineTopScore + " | " + row.marketRegime,
+            )
+        }
+        if (bundle.decisions.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text("决策记录", color = RadarAmber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            bundle.decisions.takeLast(6).forEach { row ->
+                InfoLine(
+                    row.date + " " + row.symbol + " " + row.side,
+                    row.status + " | " + row.reason + " | " + fmt(row.notional),
+                )
+            }
+        }
+        if (bundle.conflicts.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text("冲突处理", color = RadarAmber, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            bundle.conflicts.takeLast(4).forEach { row ->
+                InfoLine(row.date + " " + row.symbol, row.type + " -> " + row.resolution)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiAuditCard(
+    isAuditing: Boolean,
+    auditText: String?,
+    auditIsError: Boolean,
+    onAudit: () -> Unit,
+) {
+    ResearchCard(title = "AI 只读审计（可选）") {
+        Text(
+            "AI 只能读取本快照、解释指标、检查数据异常与逻辑冲突，并提出待研究假设。" +
+                "它不能修改预测、不能修改用户仓位、不能修改模型权重与阈值，也不能下单。",
+            color = RadarTextSecondary,
+            fontSize = 11.sp,
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = onAudit,
+            enabled = !isAuditing,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = RadarCardRaised,
+                contentColor = RadarEmerald,
+            ),
+            shape = RoundedCornerShape(8.dp),
+        ) {
+            Text(if (isAuditing) "审计中..." else "生成只读审计")
+        }
+        if (!auditText.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                auditText,
+                color = if (auditIsError) RadarCrash else RadarTextPrimary,
+                fontSize = 11.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResearchCard(title: String, content: @Composable () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = RadarCard),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                title,
+                color = RadarTextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(Modifier.height(6.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+    ) {
+        Text(
+            label,
+            color = RadarTextSecondary,
+            fontSize = 11.sp,
+            modifier = Modifier.width(112.dp),
+        )
+        Text(
+            value,
+            color = RadarTextPrimary,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            style = TnumStyle,
+        )
+    }
+}
+
+private fun decisionColor(decision: String?): androidx.compose.ui.graphics.Color = when (decision) {
+    "PASS" -> RadarEmerald
+    "FAIL" -> RadarCrash
+    else -> RadarAmber
+}
+
+private fun fmt(value: Double?): String {
+    if (value == null || !value.isFinite()) return "-"
+    return String.format(java.util.Locale.US, "%.4f", value)
+}
+
+private fun shortSha(sha: String?): String {
+    if (sha.isNullOrBlank()) return "-"
+    return sha.take(16) + "..."
+}
+
+private fun buildAuditSnapshot(bundle: ResearchBundle): String {
+    val symbols = JSONArray()
+    bundle.symbols.forEach { entry ->
+        val obj = JSONObject()
+        obj.put("symbol", entry.symbol)
+        obj.put("date", entry.date)
+        obj.put("market_regime", entry.marketRegime)
+        obj.put("baseline_bottom_score", entry.baselineBottomScore)
+        obj.put("baseline_top_score", entry.baselineTopScore)
+        val horizons = JSONArray()
+        entry.horizons.forEach { horizon ->
+            val h = JSONObject()
+            h.put("horizon_days", horizon.horizonDays)
+            h.put("p_positive", horizon.pPositive ?: JSONObject.NULL)
+            h.put("p_negative", horizon.pNegative ?: JSONObject.NULL)
+            h.put("expected_return", horizon.expectedReturn ?: JSONObject.NULL)
+            h.put("expected_drawdown", horizon.expectedDrawdown ?: JSONObject.NULL)
+            h.put("tail_risk", horizon.tailRisk ?: JSONObject.NULL)
+            h.put("probability_label", horizon.probabilityLabel)
+            h.put("model", horizon.model)
+            h.put("admission_decision", horizon.decision)
+            horizons.put(h)
+        }
+        obj.put("horizons", horizons)
+        symbols.put(obj)
+    }
+    val admission = JSONObject()
+    admission.put("admitted", bundle.admitted)
+    admission.put("failed", bundle.failed)
+    admission.put("insufficient_evidence", bundle.insufficientEvidence)
+    admission.put("strategy_decision", bundle.strategyDecision)
+    val root = JSONObject()
+    root.put("research_status", bundle.researchStatus)
+    root.put("rule_version", bundle.ruleVersion)
+    root.put("data_snapshot_id", bundle.dataSnapshotId)
+    root.put("admission", admission)
+    root.put("symbols", symbols)
+    root.put("audit_scope", "read_only_explanation_no_trading_actions")
+    return root.toString()
+}

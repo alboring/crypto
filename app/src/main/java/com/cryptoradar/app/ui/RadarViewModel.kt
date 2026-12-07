@@ -1,0 +1,955 @@
+package com.cryptoradar.app.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.cryptoradar.app.R
+import com.cryptoradar.app.data.local.AlertHistoryRecord
+import com.cryptoradar.app.data.local.AlertHistoryType
+import com.cryptoradar.app.data.local.CryptoRadarSettings
+import com.cryptoradar.app.data.local.SettingsRepository
+import com.cryptoradar.app.data.local.SettingsSanitizer
+import com.cryptoradar.app.data.local.room.RoomSignalSnapshotRepository
+import com.cryptoradar.app.data.local.room.SignalHistorySummary
+import com.cryptoradar.app.data.local.room.SignalSnapshotEntity
+import com.cryptoradar.app.data.remote.OkxStreamEvent
+import com.cryptoradar.app.data.remote.OkxWebSocketClient
+import com.cryptoradar.app.data.repository.AiContextBuilder
+import com.cryptoradar.app.data.repository.CryptoRadarRepository
+import com.cryptoradar.app.data.repository.DeepSeekCallResult
+import com.cryptoradar.app.data.repository.DeepSeekRepository
+import com.cryptoradar.app.data.repository.FearGreedReading
+import com.cryptoradar.app.data.repository.MessageProvider
+import com.cryptoradar.app.data.repository.SpotPairValidation
+import com.cryptoradar.app.data.repository.SymbolScanOutcome
+import com.cryptoradar.app.domain.engine.BottomScoreCalculator
+import com.cryptoradar.app.domain.engine.FlashCrashDetector
+import com.cryptoradar.app.domain.engine.TopScoreCalculator
+import com.cryptoradar.app.domain.model.CandlePoint
+import com.cryptoradar.app.domain.model.AiAuditRequestContext
+import com.cryptoradar.app.domain.model.AiScoreMode
+import com.cryptoradar.app.domain.model.AiSuggestedTier
+import com.cryptoradar.app.domain.model.BatchCalculatorMode
+import com.cryptoradar.app.domain.model.FlashCrashAlert
+import com.cryptoradar.app.domain.model.SymbolMarketState
+import com.cryptoradar.app.domain.model.WebSocketConnectionState
+import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONObject
+
+private const val UI_SAMPLE_MILLIS = 250L
+private const val STALE_CHECK_INTERVAL_MILLIS = 10_000L
+private const val STALE_TICK_MILLIS = 45_000L
+
+/** Full SMA/RSI rescoring is capped at 1/s per symbol unless the price moved enough to matter. */
+private const val RESCORE_INTERVAL_MILLIS = 1_000L
+private const val RESCORE_PRICE_MOVE_FRACTION = 0.002
+
+data class RadarUiState(
+    val settings: CryptoRadarSettings = CryptoRadarSettings(),
+    val isScanning: Boolean = false,
+    val fearGreed: FearGreedReading? = null,
+    val markets: List<SymbolMarketState> = emptyList(),
+    val connectionState: WebSocketConnectionState = WebSocketConnectionState.DISCONNECTED,
+    val errorMessage: String? = null,
+    val subscriptionError: String? = null,
+    val lastScannedAtMillis: Long? = null,
+    val isAddingSymbol: Boolean = false,
+    val addSymbolError: String? = null,
+    val isDeepSeekTesting: Boolean = false,
+    val deepSeekTestMessage: String? = null,
+    val deepSeekTestIsError: Boolean = false,
+    /** Read-only research audit state (CryptoRadar 2.0 MVP). */
+    val isResearchAuditing: Boolean = false,
+    val researchAuditText: String? = null,
+    val researchAuditIsError: Boolean = false,
+    /** Symbols whose WebSocket stream has not delivered a frame within [STALE_TICK_MILLIS]. */
+    val staleSymbols: Set<String> = emptySet(),
+    val nowMillis: Long = 0L,
+    val signalHistorySummary: SignalHistorySummary = SignalHistorySummary(),
+)
+
+class RadarViewModel(
+    private val settingsRepository: SettingsRepository,
+    private val repository: CryptoRadarRepository,
+    private val deepSeekRepository: DeepSeekRepository,
+    private val webSocketClient: OkxWebSocketClient,
+    private val messages: MessageProvider,
+    private val signalSnapshotRepository: RoomSignalSnapshotRepository,
+) : ViewModel() {
+
+    private data class SymbolRuntime(
+        val market: SymbolMarketState,
+        val weeklyCandles: List<CandlePoint> = emptyList(),
+        val fearGreed: FearGreedReading? = null,
+        val lastScoredPrice: Double? = null,
+        val lastScoredAtMillis: Long = 0L,
+    )
+
+    private data class ScanSnapshot(
+        val isScanning: Boolean = false,
+        val fearGreed: FearGreedReading? = null,
+        val errorMessage: String? = null,
+        val subscriptionError: String? = null,
+        val lastScannedAtMillis: Long? = null,
+        val isAddingSymbol: Boolean = false,
+        val addSymbolError: String? = null,
+        val isDeepSeekTesting: Boolean = false,
+        val deepSeekTestMessage: String? = null,
+        val deepSeekTestIsError: Boolean = false,
+        val isResearchAuditing: Boolean = false,
+        val researchAuditText: String? = null,
+        val researchAuditIsError: Boolean = false,
+    )
+
+    private val scanSnapshot = MutableStateFlow(ScanSnapshot())
+    private val marketSnapshot = MutableStateFlow<Map<String, SymbolMarketState>>(emptyMap())
+    private val runtimeLock = Mutex()
+    private val runtimeBySymbol = mutableMapOf<String, SymbolRuntime>()
+    private val lastNotifiedCrash = mutableMapOf<String, Long>()
+    private var scanJob: Job? = null
+
+    @Volatile
+    private var monitoredSymbols = CryptoRadarSettings.DEFAULT_SYMBOLS.toSet()
+
+    @Volatile
+    private var flashCrashThresholdFraction =
+        CryptoRadarSettings.DEFAULT_FLASH_CRASH_THRESHOLD_PERCENT / 100.0
+
+    private val mutableFlashCrashEvents = MutableSharedFlow<FlashCrashAlert>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val flashCrashEvents: SharedFlow<FlashCrashAlert> = mutableFlashCrashEvents.asSharedFlow()
+
+    private val clockTicker = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(STALE_CHECK_INTERVAL_MILLIS)
+        }
+    }
+
+    @OptIn(FlowPreview::class)
+    private val baseUiState: Flow<RadarUiState> = combine(
+        settingsRepository.settingsFlow,
+        scanSnapshot,
+        marketSnapshot,
+        webSocketClient.state,
+        clockTicker,
+    ) { settings, snapshot, markets, connectionState, nowMillis ->
+        val ordered = settings.monitoredSymbols.map { symbol ->
+            markets[symbol] ?: SymbolMarketState(symbol = symbol)
+        }
+        RadarUiState(
+            settings = settings,
+            isScanning = snapshot.isScanning,
+            fearGreed = snapshot.fearGreed,
+            markets = ordered,
+            connectionState = connectionState,
+            errorMessage = snapshot.errorMessage,
+            subscriptionError = snapshot.subscriptionError,
+            lastScannedAtMillis = snapshot.lastScannedAtMillis,
+            isAddingSymbol = snapshot.isAddingSymbol,
+            addSymbolError = snapshot.addSymbolError,
+            isDeepSeekTesting = snapshot.isDeepSeekTesting,
+            deepSeekTestMessage = snapshot.deepSeekTestMessage,
+            deepSeekTestIsError = snapshot.deepSeekTestIsError,
+            isResearchAuditing = snapshot.isResearchAuditing,
+            researchAuditText = snapshot.researchAuditText,
+            researchAuditIsError = snapshot.researchAuditIsError,
+            staleSymbols = ordered.asSequence()
+                .filter { it.lastTickReceivedAtMillis != null }
+                .filter { nowMillis - it.lastTickReceivedAtMillis!! > STALE_TICK_MILLIS }
+                .map { it.symbol }
+                .toSet(),
+            nowMillis = nowMillis,
+        )
+    }
+
+    @OptIn(FlowPreview::class)
+    val uiState: StateFlow<RadarUiState> = combine(
+        baseUiState.sample(UI_SAMPLE_MILLIS),
+        signalSnapshotRepository.observeSummary(),
+    ) { base, historySummary -> base.copy(signalHistorySummary = historySummary) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = RadarUiState(),
+        )
+
+    init {
+        viewModelScope.launch(Dispatchers.Default) {
+            settingsRepository.settingsFlow.collect { settings ->
+                monitoredSymbols = settings.monitoredSymbols.toSet()
+                flashCrashThresholdFraction = settings.flashCrashThresholdPercent / 100.0
+                runtimeLock.withLock {
+                    runtimeBySymbol.keys.retainAll(monitoredSymbols)
+                    lastNotifiedCrash.keys.retainAll(monitoredSymbols)
+                    publishRuntimeLocked()
+                }
+            }
+        }
+        viewModelScope.launch(Dispatchers.Default) {
+            settingsRepository.settingsFlow
+                .map { it.restBaseUrl }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect {
+                    scanNow(forceRestart = true)
+                }
+        }
+        viewModelScope.launch(Dispatchers.Default) {
+            webSocketClient.events.collect { event -> handleStreamEvent(event) }
+        }
+        scanNow()
+    }
+
+    fun scanNow(forceRestart: Boolean = false) {
+        if (!forceRestart && scanJob?.isActive == true) return
+        scanJob?.cancel()
+        scanJob = viewModelScope.launch {
+            scanSnapshot.value = scanSnapshot.value.copy(
+                isScanning = true,
+                errorMessage = null,
+            )
+            try {
+                val batch = repository.scanAllMonitored()
+                runtimeLock.withLock {
+                    applyOutcomesLocked(
+                        outcomes = batch.outcomes,
+                        fearGreed = batch.fearGreed,
+                        preferFreshRest = forceRestart,
+                    )
+                }
+                recordQualifiedSignals(
+                    outcomes = batch.outcomes,
+                    bottomThreshold = batch.settings.alertScoreThreshold,
+                    topThreshold = batch.settings.topAlertThreshold,
+                )
+                scanSnapshot.value = scanSnapshot.value.copy(
+                    fearGreed = batch.fearGreed ?: scanSnapshot.value.fearGreed,
+                    lastScannedAtMillis = batch.scannedAtEpochMillis,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                scanSnapshot.value = scanSnapshot.value.copy(
+                    errorMessage = t.message ?: messages.get(R.string.error_scan_failed),
+                )
+            } finally {
+                scanSnapshot.value = scanSnapshot.value.copy(isScanning = false)
+            }
+        }
+    }
+
+    fun addSymbol(rawSymbol: String, onAdded: () -> Unit) {
+        if (scanSnapshot.value.isAddingSymbol) return
+        val normalized = SettingsSanitizer.normalizeSymbol(rawSymbol)
+        if (normalized.isEmpty()) {
+            scanSnapshot.value = scanSnapshot.value.copy(
+                addSymbolError = messages.get(R.string.error_symbol_format),
+            )
+            return
+        }
+        if (normalized in monitoredSymbols) {
+            scanSnapshot.value = scanSnapshot.value.copy(
+                addSymbolError = messages.get(R.string.error_symbol_already_monitored, normalized),
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            scanSnapshot.value = scanSnapshot.value.copy(
+                isAddingSymbol = true,
+                addSymbolError = null,
+            )
+            when (val validation = repository.validateSpotPair(normalized)) {
+                is SpotPairValidation.Valid -> {
+                    settingsRepository.addMonitoredSymbol(validation.symbol)
+                    scanSnapshot.value = scanSnapshot.value.copy(isAddingSymbol = false)
+                    onAdded()
+                    refreshSingleSymbol(validation.symbol)
+                }
+                is SpotPairValidation.Invalid -> {
+                    scanSnapshot.value = scanSnapshot.value.copy(
+                        isAddingSymbol = false,
+                        addSymbolError = validation.message,
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearAddSymbolError() {
+        if (scanSnapshot.value.addSymbolError != null) {
+            scanSnapshot.value = scanSnapshot.value.copy(addSymbolError = null)
+        }
+    }
+
+    fun removeSymbol(symbol: String) {
+        viewModelScope.launch {
+            settingsRepository.removeMonitoredSymbol(symbol)
+            runtimeLock.withLock {
+                runtimeBySymbol.remove(symbol)
+                lastNotifiedCrash.remove(symbol)
+                publishRuntimeLocked()
+            }
+        }
+    }
+
+    fun updateAlertScoreThreshold(threshold: Int) {
+        viewModelScope.launch { settingsRepository.updateAlertScoreThreshold(threshold) }
+    }
+
+    fun updateTopAlertThreshold(threshold: Int) {
+        viewModelScope.launch { settingsRepository.updateTopAlertThreshold(threshold) }
+    }
+
+    fun updateFlashCrashThreshold(thresholdPercent: Double) {
+        viewModelScope.launch { settingsRepository.updateFlashCrashThresholdPercent(thresholdPercent) }
+    }
+
+    fun updateBackgroundScanInterval(minutes: Int) {
+        viewModelScope.launch { settingsRepository.updateBackgroundScanIntervalMinutes(minutes) }
+    }
+
+    fun updateTradingDiscipline(text: String) {
+        viewModelScope.launch { settingsRepository.updateTradingDiscipline(text) }
+    }
+
+    fun updateBatchStrategy(firstDiscountPercent: Int, stepDeclinePercent: Int, tierCount: Int) {
+        viewModelScope.launch {
+            settingsRepository.updateBatchStrategy(firstDiscountPercent, stepDeclinePercent, tierCount)
+            runtimeLock.withLock {
+                runtimeBySymbol.replaceAll { _, runtime ->
+                    runtime.copy(market = runtime.market.copy(
+                        appliedAiSuggestedTiers = null,
+                        appliedAiTierMode = null,
+                    ))
+                }
+                publishRuntimeLocked()
+            }
+        }
+    }
+
+    fun applyAiSuggestedTiers(
+        symbol: String,
+        mode: BatchCalculatorMode?,
+        tiers: List<AiSuggestedTier>?,
+    ) {
+        val normalized = tiers?.takeIf { suggestions ->
+            suggestions.size in 2..6 && suggestions.all {
+                it.discount.isFinite() && it.discount in -80.0..95.0 &&
+                    it.weight.isFinite() && it.weight > 0.0
+            } && suggestions.sumOf { it.weight }.isFinite() && suggestions.sumOf { it.weight } > 0.0
+        }
+        viewModelScope.launch {
+            runtimeLock.withLock {
+                val runtime = runtimeBySymbol[symbol] ?: return@withLock
+                runtimeBySymbol[symbol] = runtime.copy(
+                    market = runtime.market.copy(
+                        appliedAiSuggestedTiers = normalized,
+                        appliedAiTierMode = mode.takeIf { normalized != null },
+                    ),
+                )
+                publishRuntimeLocked()
+            }
+        }
+    }
+
+    fun updateNetworkEndpoints(restBaseUrl: String, wssBaseUrl: String) {
+        viewModelScope.launch {
+            settingsRepository.updateRestBaseUrl(restBaseUrl)
+            settingsRepository.updateWssBaseUrl(wssBaseUrl)
+        }
+    }
+
+    fun updateDeepSeekSettings(baseUrl: String, apiKey: String, model: String) {
+        viewModelScope.launch {
+            settingsRepository.updateDeepSeekSettings(baseUrl, apiKey, model)
+        }
+    }
+
+    fun testDeepSeekConnection(baseUrl: String, apiKey: String, model: String) {
+        if (scanSnapshot.value.isDeepSeekTesting) return
+        scanSnapshot.value = scanSnapshot.value.copy(
+            isDeepSeekTesting = true,
+            deepSeekTestMessage = null,
+            deepSeekTestIsError = false,
+        )
+        viewModelScope.launch {
+            val result = deepSeekRepository.testConnection(baseUrl, apiKey, model)
+            scanSnapshot.value = when (result) {
+                is DeepSeekCallResult.Success -> scanSnapshot.value.copy(
+                    isDeepSeekTesting = false,
+                    deepSeekTestMessage = messages.get(R.string.msg_deepseek_test_success),
+                    deepSeekTestIsError = false,
+                )
+                is DeepSeekCallResult.Failure -> scanSnapshot.value.copy(
+                    isDeepSeekTesting = false,
+                    deepSeekTestMessage = messages.get(R.string.msg_deepseek_test_failed, result.message),
+                    deepSeekTestIsError = true,
+                )
+            }
+        }
+    }
+
+    fun clearDeepSeekTestStatus() {
+        if (scanSnapshot.value.deepSeekTestMessage != null) {
+            scanSnapshot.value = scanSnapshot.value.copy(deepSeekTestMessage = null)
+        }
+    }
+
+    fun requestDeepSeekAudit(symbol: String, requestContext: AiAuditRequestContext) {
+        viewModelScope.launch {
+            val settings = try {
+                settingsRepository.currentSettings()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                runtimeLock.withLock {
+                    val current = runtimeBySymbol[symbol] ?: return@withLock
+                    runtimeBySymbol[symbol] = current.copy(
+                        market = current.market.copy(aiAuditError = "读取本地设置失败，请重试"),
+                    )
+                    publishRuntimeLocked()
+                }
+                return@launch
+            }
+            if (settings.deepseekApiKey.isBlank()) {
+                runtimeLock.withLock {
+                    val current = runtimeBySymbol[symbol] ?: return@withLock
+                    runtimeBySymbol[symbol] = current.copy(
+                        market = current.market.copy(aiAuditError = messages.get(R.string.msg_deepseek_key_missing)),
+                    )
+                    publishRuntimeLocked()
+                }
+                return@launch
+            }
+            val runtime = runtimeLock.withLock {
+                val current = runtimeBySymbol[symbol] ?: return@withLock null
+                if (current.market.isAiAuditing) return@withLock null
+                runtimeBySymbol[symbol] = current.copy(
+                    market = current.market.copy(
+                        isAiAuditing = true,
+                        aiAuditResult = null,
+                        aiAuditError = null,
+                        aiAuditCalculatorMode = requestContext.batchPlan?.mode ?: BatchCalculatorMode.ENTRY,
+                    ),
+                )
+                publishRuntimeLocked()
+                current
+            }
+            if (runtime == null) {
+                runtimeLock.withLock {
+                    val current = runtimeBySymbol[symbol] ?: SymbolRuntime(
+                        market = SymbolMarketState(symbol = symbol),
+                    )
+                    runtimeBySymbol[symbol] = current.copy(
+                        market = current.market.copy(
+                            isAiAuditing = false,
+                            aiAuditError = "当前币种尚无行情快照，请等待市场数据后重试",
+                        ),
+                    )
+                    publishRuntimeLocked()
+                }
+                return@launch
+            }
+
+            try {
+                val nowMillis = System.currentTimeMillis()
+                val recentAlerts = settingsRepository.recentAlertHistory(
+                    symbol = symbol,
+                    sinceTimestampMillis = nowMillis - ALERT_HISTORY_WINDOW_MILLIS,
+                )
+                val selectedScore = if (requestContext.scoreMode == AiScoreMode.BOTTOM) {
+                    runtime.market.score?.totalScore
+                } else {
+                    runtime.market.topScore?.totalScore
+                } ?: 0
+                val hasRecentFlashCrash = recentAlerts.any {
+                    it.type == AlertHistoryType.FLASH_CRASH &&
+                        nowMillis - it.timestampMillis <= FLASH_CRASH_REASONER_WINDOW_MILLIS
+                }
+                val useReasoner = selectedScore >= REASONER_SCORE_THRESHOLD || hasRecentFlashCrash
+                val snapshot = AiContextBuilder.build(
+                    market = runtime.market,
+                    requestContext = requestContext,
+                    recentAlerts = recentAlerts,
+                )
+                runtimeLock.withLock {
+                    runtimeBySymbol[symbol]?.let { current ->
+                        runtimeBySymbol[symbol] = current.copy(
+                            market = current.market.copy(aiAuditUsesReasoner = useReasoner),
+                        )
+                        publishRuntimeLocked()
+                    }
+                }
+                val result = deepSeekRepository.audit(
+                    baseUrl = settings.deepseekBaseUrl,
+                    apiKey = settings.deepseekApiKey,
+                    model = if (useReasoner) REASONER_MODEL else CHAT_MODEL,
+                    discipline = settings.tradingDiscipline,
+                    snapshot = snapshot,
+                )
+                runtimeLock.withLock {
+                    val current = runtimeBySymbol[symbol] ?: return@withLock
+                    val updatedMarket = when (result) {
+                        is DeepSeekCallResult.Success -> current.market.copy(
+                            isAiAuditing = false,
+                            aiAuditResult = result.audit,
+                            aiAuditError = null,
+                            aiAuditUsesReasoner = useReasoner,
+                            aiAuditCalculatorMode = requestContext.batchPlan?.mode ?: BatchCalculatorMode.ENTRY,
+                        )
+                        is DeepSeekCallResult.Failure -> current.market.copy(
+                            isAiAuditing = false,
+                            aiAuditError = result.message,
+                            aiAuditUsesReasoner = useReasoner,
+                            aiAuditCalculatorMode = requestContext.batchPlan?.mode ?: BatchCalculatorMode.ENTRY,
+                        )
+                    }
+                    runtimeBySymbol[symbol] = current.copy(market = updatedMarket)
+                    publishRuntimeLocked()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                runtimeLock.withLock {
+                    val current = runtimeBySymbol[symbol] ?: return@withLock
+                    runtimeBySymbol[symbol] = current.copy(
+                        market = current.market.copy(
+                            isAiAuditing = false,
+                            aiAuditError = e.message?.take(180)?.ifBlank { null }
+                                ?: "本地状态读取失败，请重试",
+                        ),
+                    )
+                    publishRuntimeLocked()
+                }
+            }
+        }
+    }
+
+    fun resetNetworkEndpoints() {
+        updateNetworkEndpoints(
+            restBaseUrl = CryptoRadarSettings.DEFAULT_REST_BASE_URL,
+            wssBaseUrl = CryptoRadarSettings.DEFAULT_WSS_BASE_URL,
+        )
+    }
+
+    private suspend fun refreshSingleSymbol(symbol: String) {
+        try {
+            val outcome = repository.scanSymbol(symbol)
+            runtimeLock.withLock {
+                applyOutcomesLocked(
+                    outcomes = listOf(outcome),
+                    fearGreed = scanSnapshot.value.fearGreed,
+                )
+            }
+            val settings = settingsRepository.currentSettings()
+            recordQualifiedSignals(
+                outcomes = listOf(outcome),
+                bottomThreshold = settings.alertScoreThreshold,
+                topThreshold = settings.topAlertThreshold,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            runtimeLock.withLock {
+                val current = runtimeBySymbol[symbol]
+                if (current != null) {
+                    runtimeBySymbol[symbol] = current.copy(
+                        market = current.market.copy(
+                            errorMessage = t.message ?: messages.get(R.string.error_kline_load_failed),
+                        ),
+                    )
+                    publishRuntimeLocked()
+                }
+            }
+        }
+    }
+
+    private suspend fun recordQualifiedSignals(
+        outcomes: List<SymbolScanOutcome>,
+        bottomThreshold: Int,
+        topThreshold: Int,
+    ) {
+        outcomes.filterIsInstance<SymbolScanOutcome.Success>().forEach { outcome ->
+            val bottom = outcome.result
+            if (bottom.totalScore >= bottomThreshold) {
+                signalSnapshotRepository.recordIfDue(
+                    symbol = outcome.symbol,
+                    mode = SignalSnapshotEntity.MODE_BOTTOM,
+                    score = bottom.totalScore,
+                    triggerPrice = bottom.mayerDimension.latestPrice,
+                    indicatorsJson = JSONObject()
+                        .put("mayer_multiple", bottom.mayerDimension.mayerMultiple)
+                        .put("daily_rsi14", bottom.rsiDimension.dailyRsi14)
+                        .put("weekly_rsi14", bottom.rsiDimension.weeklyRsi14)
+                        .put("funding_rate", bottom.fundingDimension.fundingRate)
+                        .put("fear_greed", bottom.fearGreedDimension.indexValue ?: JSONObject.NULL)
+                        .toString(),
+                )
+            }
+            val top = outcome.topScoreResult
+            if (top.totalScore >= topThreshold) {
+                signalSnapshotRepository.recordIfDue(
+                    symbol = outcome.symbol,
+                    mode = SignalSnapshotEntity.MODE_TOP,
+                    score = top.totalScore,
+                    triggerPrice = top.mayerDimension.latestPrice,
+                    indicatorsJson = JSONObject()
+                        .put("mayer_multiple", top.mayerDimension.mayerMultiple)
+                        .put("daily_rsi14", top.rsiDimension.dailyRsi14)
+                        .put("weekly_rsi14", top.rsiDimension.weeklyRsi14)
+                        .put("funding_rate", top.fundingDimension.fundingRate)
+                        .put("fear_greed", top.fearGreedDimension.indexValue ?: JSONObject.NULL)
+                        .toString(),
+                )
+            }
+        }
+    }
+
+    private fun applyOutcomesLocked(
+        outcomes: List<SymbolScanOutcome>,
+        fearGreed: FearGreedReading?,
+        preferFreshRest: Boolean = false,
+    ) {
+        val wsConnected = webSocketClient.state.value == WebSocketConnectionState.CONNECTED
+        outcomes.forEach { outcome ->
+            when (outcome) {
+                is SymbolScanOutcome.Success -> {
+                    val previous = runtimeBySymbol[outcome.symbol]
+                    val previousMarket = previous?.market
+                    val outcomeFearGreed = outcome.result.fearGreedDimension.let { fng ->
+                        fng.indexValue?.let { FearGreedReading(it, fng.classification) }
+                    }
+                    val effectiveFearGreed = fearGreed
+                        ?: outcomeFearGreed
+                        ?: previous?.fearGreed
+                        ?: scanSnapshot.value.fearGreed
+                    val useLiveWsMarket = !preferFreshRest && wsConnected && previousMarket?.lastTickerAtMillis != null
+                    val baseline = SymbolRuntime(
+                        market = SymbolMarketState(
+                            symbol = outcome.symbol,
+                            latestPrice = if (useLiveWsMarket) {
+                                previousMarket.latestPrice ?: outcome.result.mayerDimension.latestPrice
+                            } else {
+                                outcome.result.mayerDimension.latestPrice
+                            },
+                            change24hPercent = if (useLiveWsMarket) previousMarket.change24hPercent else null,
+                            fundingRate = if (useLiveWsMarket) {
+                                previousMarket.fundingRate ?: outcome.result.fundingDimension.fundingRate
+                            } else {
+                                outcome.result.fundingDimension.fundingRate
+                            },
+                            isFundingFallbackZero = if (useLiveWsMarket) {
+                                previousMarket.isFundingFallbackZero
+                            } else {
+                                outcome.result.fundingDimension.isFallbackZero
+                            },
+                            score = outcome.result,
+                            topScore = outcome.topScoreResult,
+                            dailyCandles = outcome.dailyCandles,
+                            flashCrash = previousMarket?.flashCrash,
+                            lastTickerAtMillis = if (useLiveWsMarket) previousMarket.lastTickerAtMillis else null,
+                            lastTickReceivedAtMillis = if (useLiveWsMarket) {
+                                previousMarket.lastTickReceivedAtMillis
+                            } else {
+                                null
+                            },
+                            isAiAuditing = previousMarket?.isAiAuditing ?: false,
+                            aiAuditResult = previousMarket?.aiAuditResult,
+                            aiAuditUsesReasoner = previousMarket?.aiAuditUsesReasoner ?: false,
+                            aiAuditCalculatorMode = previousMarket?.aiAuditCalculatorMode,
+                            aiAuditError = previousMarket?.aiAuditError,
+                            appliedAiSuggestedTiers = previousMarket?.appliedAiSuggestedTiers,
+                            appliedAiTierMode = previousMarket?.appliedAiTierMode,
+                        ),
+                        weeklyCandles = outcome.weeklyCandles,
+                        fearGreed = effectiveFearGreed,
+                    )
+                    // REST data is authoritative: always rescore instead of waiting for the throttle.
+                    runtimeBySymbol[outcome.symbol] = recalculate(baseline, force = true)
+                }
+                is SymbolScanOutcome.Failure -> {
+                    val previous = runtimeBySymbol[outcome.symbol]
+                    runtimeBySymbol[outcome.symbol] = SymbolRuntime(
+                        market = (previous?.market ?: SymbolMarketState(outcome.symbol)).copy(
+                            errorMessage = outcome.message,
+                        ),
+                        weeklyCandles = previous?.weeklyCandles.orEmpty(),
+                        fearGreed = previous?.fearGreed,
+                        lastScoredPrice = previous?.lastScoredPrice,
+                        lastScoredAtMillis = previous?.lastScoredAtMillis ?: 0L,
+                    )
+                }
+            }
+        }
+        publishRuntimeLocked()
+    }
+
+    private suspend fun handleStreamEvent(event: OkxStreamEvent) {
+        if (event is OkxStreamEvent.SubscriptionError) {
+            val detail = listOf(event.code, event.message)
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+                .ifBlank { "未知错误" }
+            scanSnapshot.value = scanSnapshot.value.copy(
+                subscriptionError = messages.get(R.string.subscription_error, detail),
+            )
+            return
+        }
+
+        val symbol = when (event) {
+            is OkxStreamEvent.Ticker -> event.symbol
+            is OkxStreamEvent.FundingRate -> event.symbol
+            is OkxStreamEvent.Candle1m -> event.symbol
+            is OkxStreamEvent.SubscriptionError -> return
+        }
+        if (symbol !in monitoredSymbols) return
+
+        // Data is flowing again, so any earlier rejection notice is stale.
+        if (scanSnapshot.value.subscriptionError != null) {
+            scanSnapshot.value = scanSnapshot.value.copy(subscriptionError = null)
+        }
+
+        val receivedAt = System.currentTimeMillis()
+        runtimeLock.withLock {
+            val current = runtimeBySymbol[symbol]
+                ?: SymbolRuntime(market = SymbolMarketState(symbol = symbol))
+            val updated = when (event) {
+                is OkxStreamEvent.Ticker -> {
+                    val changePercent = (event.lastPrice - event.open24h) / event.open24h * 100.0
+                    recalculate(
+                        current.copy(
+                            market = current.market.copy(
+                                latestPrice = event.lastPrice,
+                                change24hPercent = changePercent,
+                                lastTickerAtMillis = event.timestampMillis,
+                                lastTickReceivedAtMillis = receivedAt,
+                                errorMessage = null,
+                            ),
+                        ),
+                    )
+                }
+                is OkxStreamEvent.FundingRate -> recalculate(
+                    current.copy(
+                        market = current.market.copy(
+                            fundingRate = event.rate,
+                            isFundingFallbackZero = false,
+                            lastTickReceivedAtMillis = receivedAt,
+                        ),
+                    ),
+                    // Funding feeds the score directly, so bypass the throttle.
+                    force = true,
+                )
+                is OkxStreamEvent.Candle1m -> {
+                    val alert = FlashCrashDetector.detect(
+                        symbol = symbol,
+                        candle = event.candle,
+                        thresholdFraction = flashCrashThresholdFraction,
+                    )
+                    if (alert != null && lastNotifiedCrash[symbol] != event.candle.timestampMillis) {
+                        lastNotifiedCrash[symbol] = event.candle.timestampMillis
+                        mutableFlashCrashEvents.tryEmit(alert)
+                        viewModelScope.launch(Dispatchers.IO) {
+                            runCatching {
+                                settingsRepository.recordAlertHistory(
+                                    AlertHistoryRecord(
+                                        symbol = symbol,
+                                        type = AlertHistoryType.FLASH_CRASH,
+                                        timestampMillis = alert.candleTimestampMillis,
+                                        detail = "1m 跌幅 ${String.format(java.util.Locale.US, "%.2f", alert.dropPercent)}%",
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                    current.copy(
+                        market = current.market.copy(
+                            flashCrash = alert,
+                            lastTickReceivedAtMillis = receivedAt,
+                        ),
+                    )
+                }
+                is OkxStreamEvent.SubscriptionError -> current
+            }
+            runtimeBySymbol[symbol] = updated
+            publishRuntimeLocked()
+        }
+    }
+
+    /**
+     * Recomputes the four-dimensional score. Ticks arrive several times per second per symbol, so
+     * unless [force] is set the full 250-candle SMA/RSI pass runs at most once per second and only
+     * when the price actually moved enough to change the outcome.
+     */
+    private fun recalculate(runtime: SymbolRuntime, force: Boolean = false): SymbolRuntime {
+        val market = runtime.market
+        if (market.dailyCandles.isEmpty()) return runtime
+        val latestPrice = market.latestPrice ?: market.dailyCandles.last().close
+        if (latestPrice <= 0.0 || !latestPrice.isFinite()) return runtime
+
+        val updatedDaily = market.dailyCandles.withLatestClose(latestPrice)
+        val now = System.currentTimeMillis()
+        val lastScoredPrice = runtime.lastScoredPrice
+        val priceMovedEnough = lastScoredPrice == null ||
+            abs(latestPrice - lastScoredPrice) / lastScoredPrice >= RESCORE_PRICE_MOVE_FRACTION
+        val intervalElapsed = now - runtime.lastScoredAtMillis >= RESCORE_INTERVAL_MILLIS
+        val shouldRescore = force || market.score == null || (intervalElapsed && priceMovedEnough)
+
+        if (!shouldRescore) {
+            return runtime.copy(
+                market = market.copy(latestPrice = latestPrice, dailyCandles = updatedDaily),
+            )
+        }
+
+        val fallbackFearGreed = market.score?.fearGreedDimension
+        val result = BottomScoreCalculator.calculate(
+            symbol = market.symbol,
+            dailyCandles = updatedDaily,
+            weeklyCandles = runtime.weeklyCandles,
+            fundingRate = market.fundingRate ?: 0.0,
+            isFundingFallbackZero = market.isFundingFallbackZero,
+            fearGreedIndex = runtime.fearGreed?.value ?: fallbackFearGreed?.indexValue,
+            fearGreedClassification = runtime.fearGreed?.classification
+                ?: fallbackFearGreed?.classification,
+            calculatedAtEpochMillis = now,
+        )
+        val topScore = TopScoreCalculator.calculate(
+            symbol = market.symbol,
+            dailyCandles = updatedDaily,
+            weeklyCandles = runtime.weeklyCandles,
+            fundingRate = market.fundingRate ?: 0.0,
+            isFundingFallbackZero = market.isFundingFallbackZero,
+            fearGreedIndex = runtime.fearGreed?.value ?: fallbackFearGreed?.indexValue,
+            fearGreedClassification = runtime.fearGreed?.classification
+                ?: fallbackFearGreed?.classification,
+            calculatedAtEpochMillis = now,
+            latestPrice = latestPrice,
+        )
+        return runtime.copy(
+            market = market.copy(
+                latestPrice = latestPrice,
+                dailyCandles = updatedDaily,
+                score = result,
+                topScore = topScore,
+            ),
+            lastScoredPrice = latestPrice,
+            lastScoredAtMillis = now,
+        )
+    }
+
+    private fun List<CandlePoint>.withLatestClose(price: Double): List<CandlePoint> {
+        if (isEmpty()) return this
+        val lastIndex = lastIndex
+        if (this[lastIndex].close == price) return this
+        return toMutableList().apply {
+            this[lastIndex] = this[lastIndex].copy(close = price)
+        }
+    }
+
+    /**
+     * Read-only research audit (CryptoRadar 2.0 MVP).
+     *
+     * The AI receives the frozen research snapshot and may only explain it,
+     * detect data or logic conflicts and propose hypotheses to research. It can
+     * never change predictions, user positions, model weights, thresholds or
+     * strategy configuration, and it can never place an order.
+     */
+    suspend fun requestResearchAudit(snapshotJson: String): Pair<String, Boolean> {
+        scanSnapshot.value = scanSnapshot.value.copy(
+            isResearchAuditing = true,
+            researchAuditText = null,
+            researchAuditIsError = false,
+        )
+        val settings = settingsRepository.settingsFlow.first()
+        val result = deepSeekRepository.researchAudit(
+            baseUrl = settings.deepseekBaseUrl,
+            apiKey = settings.deepseekApiKey,
+            model = CHAT_MODEL,
+            discipline = settings.tradingDiscipline,
+            snapshotJson = snapshotJson,
+        )
+        return when (result) {
+            is DeepSeekCallResult.Success -> {
+                val text = result.audit?.let { audit ->
+                    audit.disciplineCheck + "\n\n" + audit.counterEvidence
+                } ?: result.text
+                scanSnapshot.value = scanSnapshot.value.copy(
+                    isResearchAuditing = false,
+                    researchAuditText = text,
+                    researchAuditIsError = false,
+                )
+                text to false
+            }
+
+            is DeepSeekCallResult.Failure -> {
+                scanSnapshot.value = scanSnapshot.value.copy(
+                    isResearchAuditing = false,
+                    researchAuditText = result.message,
+                    researchAuditIsError = true,
+                )
+                result.message to true
+            }
+        }
+    }
+
+    private fun publishRuntimeLocked() {
+        val next = runtimeBySymbol.mapValues { it.value.market }
+        if (next != marketSnapshot.value) marketSnapshot.value = next
+    }
+
+    companion object {
+        fun factory(
+            settingsRepository: SettingsRepository,
+            repository: CryptoRadarRepository,
+            deepSeekRepository: DeepSeekRepository,
+            webSocketClient: OkxWebSocketClient,
+            messages: MessageProvider,
+            signalSnapshotRepository: RoomSignalSnapshotRepository,
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return RadarViewModel(
+                    settingsRepository = settingsRepository,
+                    repository = repository,
+                    deepSeekRepository = deepSeekRepository,
+                    webSocketClient = webSocketClient,
+                    messages = messages,
+                    signalSnapshotRepository = signalSnapshotRepository,
+                ) as T
+            }
+        }
+    }
+}
+
+private const val ALERT_HISTORY_WINDOW_MILLIS = 7L * 24L * 60L * 60L * 1_000L
+private const val FLASH_CRASH_REASONER_WINDOW_MILLIS = 60L * 60L * 1_000L
+private const val REASONER_SCORE_THRESHOLD = 80
+private const val CHAT_MODEL = "deepseek-chat"
+private const val REASONER_MODEL = "deepseek-reasoner"

@@ -1,0 +1,23 @@
+{
+  "generated_at_utc": "2026-12-07T07:48:19.162559+00:00",
+  "coverage": {
+    "BTC": {
+      "kline_months": 41,
+      "kline_rows": 1233,
+      "funding_months": 12,
+      "funding_rows": 1098
+    },
+    "ETH": {
+      "kline_months": 41,
+      "kline_rows": 1233,
+      "funding_months": 12,
+      "funding_rows": 1098
+    },
+    "SOL": {
+      "kline_months": 5,
+      "kline_rows": 143,
+      "funding_months": 4,
+      "funding_rows": 328
+    }
+  }
+}

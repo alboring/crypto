@@ -1,0 +1,203 @@
+{
+  "generated_at_utc": "2026-12-07T06:22:56.762418+00:00",
+  "data_snapshot_manifest_sha256": "7d910db1f4e9d0137e58440a8a3b6d04e74eef4afd1f501025adc1915e3ea4fa",
+  "research_config_sha256": "0522afb0a6118bba16265df60ac60aa60c2aeb8a1f47f95b2aa087853011d374",
+  "production_config_sha256": "985c99bb7cad940d50cf0d21f7dc90e0aa27ceddbd677da41d394f71ccde5aa1",
+  "prereg_sha256": "bc41714ed3bf5c61bedde2aa39524648bd90fda38eebdfb7b19491b73beddc11",
+  "label_spec_sha256": "c152f196a74fc10ff92190d62146026265ae4efe52eeb3d7b2a63d992bbf8b08",
+  "baseline_frozen_sha256": "be2ed4e8fbe0815197a054e410d272f1dd26ca3129d5a00936dc5f966fee324f",
+  "frozen_decision_layer": {
+    "batch_plan": "B4",
+    "position_weights": {
+      "id": "g11",
+      "w_E": 0.5,
+      "w_R": 0.25,
+      "w_Q": 0.25,
+      "w_V": 0.5,
+      "w_H": 0.25
+    },
+    "risk_budget": {
+      "max_single_position": 0.25,
+      "max_total_position": 0.6,
+      "min_cash_reserve": 0.1,
+      "max_single_add": 0.1,
+      "max_portfolio_drawdown": 0.25
+    },
+    "activation_thresholds": {
+      "activate_p": 0.6,
+      "activate_confidence": 0.05
+    },
+    "cost_model": {
+      "fee_per_side": 0.001,
+      "slippage_per_side": 0.0005,
+      "round_trip_label_rate": 0.003,
+      "optimistic_round_trip": 0.001,
+      "pessimistic_round_trip": 0.006,
+      "min_order_usdt": 10.0,
+      "quantity_decimals": 8,
+      "price_source_note": "assumed_conservative_not_real_fill_replay"
+    }
+  },
+  "model_registry": {
+    "BTC_7_bottom_opportunity": {
+      "model": "M0_unconditional",
+      "decision": "FAIL",
+      "features": [],
+      "calibration": "isotonic"
+    },
+    "BTC_7_top_risk": {
+      "model": "M0_unconditional",
+      "decision": "FAIL",
+      "features": [],
+      "calibration": "isotonic"
+    },
+    "BTC_30_bottom_opportunity": {
+      "model": "M1_four_dimension",
+      "decision": "FAIL",
+      "features": [
+        "baseline_bottom_score"
+      ],
+      "calibration": "isotonic"
+    },
+    "BTC_30_top_risk": {
+      "model": "M3_logistic_subset_k8",
+      "decision": "FAIL",
+      "features": [
+        "drawdown_from_200d_high_pct",
+        "drawdown_from_365d_high_pct",
+        "fng_value",
+        "rsi_daily14",
+        "rsi_weekly14",
+        "mayer_multiple",
+        "btc_mom_30d",
+        "mom_30d"
+      ],
+      "calibration": "isotonic"
+    },
+    "BTC_90_bottom_opportunity": {
+      "model": "M0_unconditional",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "features": [],
+      "calibration": null
+    },
+    "BTC_90_top_risk": {
+      "model": "M3_logistic_subset_k5",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "features": [
+        "drawdown_from_200d_high_pct",
+        "drawdown_from_365d_high_pct",
+        "fng_value",
+        "sma200",
+        "volume_ratio_5_30"
+      ],
+      "calibration": null
+    },
+    "ETH_7_bottom_opportunity": {
+      "model": "M3_logistic_subset_k3",
+      "decision": "FAIL",
+      "features": [
+        "fng_value",
+        "rsi_daily14",
+        "rsi_weekly14"
+      ],
+      "calibration": "isotonic"
+    },
+    "ETH_7_top_risk": {
+      "model": "M3_logistic_subset_k3",
+      "decision": "FAIL",
+      "features": [
+        "drawdown_from_365d_high_pct",
+        "fng_value",
+        "rsi_daily14"
+      ],
+      "calibration": "isotonic"
+    },
+    "ETH_30_bottom_opportunity": {
+      "model": "M1_four_dimension",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "features": [
+        "baseline_bottom_score"
+      ],
+      "calibration": null
+    },
+    "ETH_30_top_risk": {
+      "model": "M0_unconditional",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "features": [],
+      "calibration": null
+    },
+    "ETH_90_bottom_opportunity": {
+      "model": "M3_logistic_subset_k5",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "features": [
+        "fng_value",
+        "intraday_range_pct",
+        "rsi_weekly14",
+        "sma200",
+        "sma50_over_sma200"
+      ],
+      "calibration": null
+    },
+    "ETH_90_top_risk": {
+      "model": "M3_logistic_subset_k5",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "features": [
+        "fng_value",
+        "intraday_range_pct",
+        "rsi_weekly14",
+        "sma200",
+        "mayer_multiple"
+      ],
+      "calibration": null
+    },
+    "SOL_7_bottom_opportunity": {
+      "model": "M1_four_dimension",
+      "decision": "FAIL",
+      "features": [
+        "baseline_bottom_score"
+      ],
+      "calibration": "platt"
+    },
+    "SOL_7_top_risk": {
+      "model": "M0_unconditional",
+      "decision": "FAIL",
+      "features": [],
+      "calibration": "isotonic"
+    },
+    "SOL_30_bottom_opportunity": {
+      "model": "M3_logistic_subset_k8",
+      "decision": "FAIL",
+      "features": [
+        "drawdown_from_200d_high_pct",
+        "drawdown_from_365d_high_pct",
+        "fng_value",
+        "intraday_range_pct",
+        "rsi_daily14",
+        "rsi_weekly14",
+        "mom_30d",
+        "mayer_multiple"
+      ],
+      "calibration": "isotonic"
+    },
+    "SOL_30_top_risk": {
+      "model": "M0_unconditional",
+      "decision": "FAIL",
+      "features": [],
+      "calibration": "isotonic"
+    },
+    "SOL_90_bottom_opportunity": {
+      "model": "M0_unconditional",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "features": [],
+      "calibration": null
+    },
+    "SOL_90_top_risk": {
+      "model": "M0_unconditional",
+      "decision": "INSUFFICIENT_EVIDENCE",
+      "features": [],
+      "calibration": null
+    }
+  },
+  "strategy_decision": "FAIL",
+  "seed": 20261207
+}

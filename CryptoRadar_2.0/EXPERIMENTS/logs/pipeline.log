@@ -1,0 +1,186 @@
+[2026-12-07T06:04:29Z] cached factors/labels for BTC
+[2026-12-07T06:04:29Z] cached factors/labels for ETH
+[2026-12-07T06:04:29Z] cached factors/labels for SOL
+[2026-12-07T06:05:09Z] BTC_7_bottom_opportunity: model=M0_unconditional oos_brier=0.26378 vs M0=0.24653 neff_oos=92.8 -> FAIL
+[2026-12-07T06:05:09Z] BTC_7_top_risk: model=M0_unconditional oos_brier=0.27517 vs M0=0.25042 neff_oos=86.7 -> FAIL
+[2026-12-07T06:05:10Z] BTC_30_bottom_opportunity: model=M1_four_dimension oos_brier=0.41621 vs M0=0.25197 neff_oos=27.1 -> FAIL
+[2026-12-07T06:05:11Z] BTC_30_top_risk: model=M3_logistic_subset_k8 oos_brier=0.30935 vs M0=0.25303 neff_oos=25.4 -> FAIL
+[2026-12-07T06:05:13Z] BTC_90_bottom_opportunity: model=M0_unconditional oos_brier=0.273 vs M0=0.273 neff_oos=10.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:05:14Z] BTC_90_top_risk: model=M3_logistic_subset_k5 oos_brier=0.22975 vs M0=0.27654 neff_oos=10.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:05:15Z] ETH_7_bottom_opportunity: model=M3_logistic_subset_k3 oos_brier=0.24584 vs M0=0.24348 neff_oos=84.6 -> FAIL
+[2026-12-07T06:05:16Z] ETH_7_top_risk: model=M3_logistic_subset_k3 oos_brier=0.26678 vs M0=0.24745 neff_oos=84.0 -> FAIL
+[2026-12-07T06:05:17Z] ETH_30_bottom_opportunity: model=M1_four_dimension oos_brier=0.24397 vs M0=0.24708 neff_oos=20.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:05:18Z] ETH_30_top_risk: model=M0_unconditional oos_brier=0.24781 vs M0=0.24781 neff_oos=20.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:05:20Z] ETH_90_bottom_opportunity: model=M3_logistic_subset_k5 oos_brier=0.1625 vs M0=0.2558 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:05:21Z] ETH_90_top_risk: model=M3_logistic_subset_k5 oos_brier=0.17432 vs M0=0.2565 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:05:22Z] SOL_7_bottom_opportunity: model=M1_four_dimension oos_brier=0.25824 vs M0=0.24401 neff_oos=120.1 -> FAIL
+[2026-12-07T06:05:23Z] SOL_7_top_risk: model=M0_unconditional oos_brier=0.25575 vs M0=0.24584 neff_oos=124.2 -> FAIL
+[2026-12-07T06:05:24Z] SOL_30_bottom_opportunity: model=M3_logistic_subset_k8 oos_brier=0.32397 vs M0=0.24183 neff_oos=26.3 -> FAIL
+[2026-12-07T06:05:25Z] SOL_30_top_risk: model=M0_unconditional oos_brier=0.27555 vs M0=0.24253 neff_oos=25.5 -> FAIL
+[2026-12-07T06:05:27Z] SOL_90_bottom_opportunity: model=M0_unconditional oos_brier=0.25162 vs M0=0.25162 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:05:28Z] SOL_90_top_risk: model=M0_unconditional oos_brier=0.25271 vs M0=0.25271 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:05:28Z] stage3 complete: 18 tasks, 198 registry rows
+[2026-12-07T06:05:58Z] plan selection: best=B0
+[2026-12-07T06:06:10Z] weight selection: best=g01
+[2026-12-07T06:08:01Z] risk budget selection: best={'max_single_position': 0.25, 'max_total_position': 0.6, 'min_cash_reserve': 0.1, 'max_single_add': 0.1, 'max_portfolio_drawdown': 0.25}
+[2026-12-07T06:08:01Z] stage4/5 selection written
+[2026-12-07T06:08:37Z] OOS: running frozen configuration (plan=B0, weights=g01)
+[2026-12-07T06:10:12Z] OOS: running frozen configuration (plan=B0, weights=g01)
+[2026-12-07T06:11:38Z] OOS done. strategy=FAIL gates={"models_admitted": 0, "underlying_model_admitted": false, "sharpe_beats_buy_and_hold": false, "drawdown_not_worse_than_buy_and_hold": true, "pessimistic_cost_excess_positive": true, "zero_constraint_violations": true, "oos_neff_available": true}
+[2026-12-07T06:12:44Z] activation selection: {"activate_p": 0.6, "activate_confidence": 0.05} (eligible=9)
+[2026-12-07T06:12:51Z] plan selection: best=B4
+[2026-12-07T06:13:04Z] weight selection: best=g11
+[2026-12-07T06:14:57Z] risk budget selection: best={'max_single_position': 0.25, 'max_total_position': 0.6, 'min_cash_reserve': 0.1, 'max_single_add': 0.1, 'max_portfolio_drawdown': 0.25}
+[2026-12-07T06:14:57Z] stage4/5 selection written
+[2026-12-07T06:15:10Z] OOS: running frozen configuration (plan=B4, weights=g11)
+[2026-12-07T06:16:35Z] OOS done. strategy=FAIL gates={"models_admitted": 0, "underlying_model_admitted": false, "sharpe_beats_buy_and_hold": true, "drawdown_not_worse_than_buy_and_hold": true, "pessimistic_cost_excess_positive": true, "zero_constraint_violations": true, "oos_neff_available": true}
+[2026-12-07T06:16:51Z] panel BTC: rows=2288 funding_missing=0 fng_missing=0 baseline=FAIL
+[2026-12-07T06:16:51Z] panel ETH: rows=2288 funding_missing=0 fng_missing=0 baseline=FAIL
+[2026-12-07T06:16:51Z] panel SOL: rows=2288 funding_missing=12 fng_missing=0 baseline=FAIL
+[2026-12-07T06:16:58Z] panel BTC: rows=2288 funding_missing=0 fng_missing=0 baseline=FAIL
+[2026-12-07T06:16:59Z] panel ETH: rows=2288 funding_missing=0 fng_missing=0 baseline=FAIL
+[2026-12-07T06:16:59Z] panel SOL: rows=2288 funding_missing=12 fng_missing=0 baseline=FAIL
+[2026-12-07T06:16:59Z] stage1 audit written
+[2026-12-07T06:17:43Z] panel BTC: rows=2288 funding_missing=0 fng_missing=0 baseline=PASS
+[2026-12-07T06:17:43Z] panel ETH: rows=2288 funding_missing=0 fng_missing=0 baseline=PASS
+[2026-12-07T06:17:43Z] panel SOL: rows=2288 funding_missing=12 fng_missing=0 baseline=PASS
+[2026-12-07T06:17:43Z] stage1 audit written
+[2026-12-07T06:17:54Z] cached factors/labels for BTC
+[2026-12-07T06:17:55Z] cached factors/labels for ETH
+[2026-12-07T06:17:55Z] cached factors/labels for SOL
+[2026-12-07T06:17:55Z] BTC_7_bottom_opportunity: model=M0_unconditional oos_brier=0.26378 vs M0=0.24653 neff_oos=92.8 -> FAIL
+[2026-12-07T06:17:55Z] BTC_7_top_risk: model=M0_unconditional oos_brier=0.27517 vs M0=0.25042 neff_oos=86.7 -> FAIL
+[2026-12-07T06:17:56Z] BTC_30_bottom_opportunity: model=M1_four_dimension oos_brier=0.41621 vs M0=0.25197 neff_oos=27.1 -> FAIL
+[2026-12-07T06:17:58Z] BTC_30_top_risk: model=M3_logistic_subset_k8 oos_brier=0.30935 vs M0=0.25303 neff_oos=25.4 -> FAIL
+[2026-12-07T06:17:59Z] BTC_90_bottom_opportunity: model=M0_unconditional oos_brier=0.273 vs M0=0.273 neff_oos=10.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:18:00Z] BTC_90_top_risk: model=M3_logistic_subset_k5 oos_brier=0.22975 vs M0=0.27654 neff_oos=10.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:18:01Z] ETH_7_bottom_opportunity: model=M3_logistic_subset_k3 oos_brier=0.24584 vs M0=0.24348 neff_oos=84.6 -> FAIL
+[2026-12-07T06:18:02Z] ETH_7_top_risk: model=M3_logistic_subset_k3 oos_brier=0.26678 vs M0=0.24745 neff_oos=84.0 -> FAIL
+[2026-12-07T06:18:03Z] ETH_30_bottom_opportunity: model=M1_four_dimension oos_brier=0.24397 vs M0=0.24708 neff_oos=20.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:18:04Z] ETH_30_top_risk: model=M0_unconditional oos_brier=0.24781 vs M0=0.24781 neff_oos=20.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:18:05Z] ETH_90_bottom_opportunity: model=M3_logistic_subset_k5 oos_brier=0.1625 vs M0=0.2558 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:18:05Z] ETH_90_top_risk: model=M3_logistic_subset_k5 oos_brier=0.17432 vs M0=0.2565 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:18:06Z] SOL_7_bottom_opportunity: model=M1_four_dimension oos_brier=0.25824 vs M0=0.24401 neff_oos=120.1 -> FAIL
+[2026-12-07T06:18:07Z] SOL_7_top_risk: model=M0_unconditional oos_brier=0.25575 vs M0=0.24584 neff_oos=124.2 -> FAIL
+[2026-12-07T06:18:08Z] SOL_30_bottom_opportunity: model=M3_logistic_subset_k8 oos_brier=0.32397 vs M0=0.24183 neff_oos=26.3 -> FAIL
+[2026-12-07T06:18:08Z] SOL_30_top_risk: model=M0_unconditional oos_brier=0.27555 vs M0=0.24253 neff_oos=25.5 -> FAIL
+[2026-12-07T06:18:09Z] SOL_90_bottom_opportunity: model=M0_unconditional oos_brier=0.25162 vs M0=0.25162 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:18:10Z] SOL_90_top_risk: model=M0_unconditional oos_brier=0.25271 vs M0=0.25271 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T06:18:10Z] stage3 complete: 18 tasks, 198 registry rows
+[2026-12-07T06:18:25Z] activation selection: {"activate_p": 0.6, "activate_confidence": 0.05} (eligible=9)
+[2026-12-07T06:18:30Z] plan selection: best=B4
+[2026-12-07T06:18:40Z] weight selection: best=g11
+[2026-12-07T06:20:01Z] risk budget selection: best={'max_single_position': 0.25, 'max_total_position': 0.6, 'min_cash_reserve': 0.1, 'max_single_add': 0.1, 'max_portfolio_drawdown': 0.25}
+[2026-12-07T06:20:01Z] stage4/5 selection written
+[2026-12-07T06:20:05Z] OOS: running frozen configuration (plan=B4, weights=g11)
+[2026-12-07T06:21:03Z] OOS done. strategy=FAIL gates={"models_admitted": 0, "underlying_model_admitted": false, "sharpe_beats_buy_and_hold": true, "drawdown_not_worse_than_buy_and_hold": true, "pessimistic_cost_excess_positive": true, "zero_constraint_violations": true, "oos_neff_available": true}
+[2026-12-07T06:22:56Z] stage8 release artifacts written
+[2026-12-07T07:05:49Z] cached factors/labels for BTC
+[2026-12-07T07:05:49Z] cached factors/labels for ETH
+[2026-12-07T07:05:49Z] cached factors/labels for SOL
+[2026-12-07T07:05:50Z] BTC_7_bottom_opportunity: model=M0_unconditional oos_brier=0.26378 vs M0=0.24653 neff_oos=92.8 -> FAIL
+[2026-12-07T07:05:50Z] BTC_7_top_risk: model=M0_unconditional oos_brier=0.27517 vs M0=0.25042 neff_oos=86.7 -> FAIL
+[2026-12-07T07:05:51Z] BTC_30_bottom_opportunity: model=M1_four_dimension oos_brier=0.41621 vs M0=0.25197 neff_oos=27.1 -> FAIL
+[2026-12-07T07:05:52Z] BTC_30_top_risk: model=M3_logistic_subset_k8 oos_brier=0.30935 vs M0=0.25303 neff_oos=25.4 -> FAIL
+[2026-12-07T07:05:54Z] BTC_90_bottom_opportunity: model=M0_unconditional oos_brier=0.273 vs M0=0.273 neff_oos=10.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:05:55Z] BTC_90_top_risk: model=M3_logistic_subset_k5 oos_brier=0.22975 vs M0=0.27654 neff_oos=10.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:05:56Z] ETH_7_bottom_opportunity: model=M3_logistic_subset_k3 oos_brier=0.24584 vs M0=0.24348 neff_oos=84.6 -> FAIL
+[2026-12-07T07:05:57Z] ETH_7_top_risk: model=M3_logistic_subset_k3 oos_brier=0.26678 vs M0=0.24745 neff_oos=84.0 -> FAIL
+[2026-12-07T07:05:58Z] ETH_30_bottom_opportunity: model=M1_four_dimension oos_brier=0.24397 vs M0=0.24708 neff_oos=20.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:06:00Z] ETH_30_top_risk: model=M0_unconditional oos_brier=0.24781 vs M0=0.24781 neff_oos=20.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:06:01Z] ETH_90_bottom_opportunity: model=M3_logistic_subset_k5 oos_brier=0.1625 vs M0=0.2558 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:06:02Z] ETH_90_top_risk: model=M3_logistic_subset_k5 oos_brier=0.17432 vs M0=0.2565 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:06:03Z] SOL_7_bottom_opportunity: model=M1_four_dimension oos_brier=0.25824 vs M0=0.24401 neff_oos=120.1 -> FAIL
+[2026-12-07T07:06:05Z] SOL_7_top_risk: model=M0_unconditional oos_brier=0.25575 vs M0=0.24584 neff_oos=124.2 -> FAIL
+[2026-12-07T07:06:06Z] SOL_30_bottom_opportunity: model=M3_logistic_subset_k8 oos_brier=0.32397 vs M0=0.24183 neff_oos=26.3 -> FAIL
+[2026-12-07T07:06:07Z] SOL_30_top_risk: model=M0_unconditional oos_brier=0.27555 vs M0=0.24253 neff_oos=25.5 -> FAIL
+[2026-12-07T07:06:08Z] SOL_90_bottom_opportunity: model=M0_unconditional oos_brier=0.25162 vs M0=0.25162 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:06:09Z] SOL_90_top_risk: model=M0_unconditional oos_brier=0.25271 vs M0=0.25271 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:06:10Z] stage3 complete: 18 tasks, 198 registry rows
+[2026-12-07T07:09:10Z] W1 2021-12-01..2022-05-31 regime=range_normal strat=-0.004 bh=-0.613 vt=-0.698 alpha_bh_t=0.20
+[2026-12-07T07:09:10Z] W2 2022-06-01..2022-11-30 regime=bear_normal strat=-0.004 bh=-0.449 vt=-0.438 alpha_bh_t=0.00
+[2026-12-07T07:09:10Z] W3 2022-12-01..2023-05-31 regime=bull_low strat=0.008 bh=0.537 vt=2.172 alpha_bh_t=-0.68
+[2026-12-07T07:09:11Z] W4 2023-06-01..2023-11-30 regime=bull_low strat=0.000 bh=0.799 vt=0.700 alpha_bh_t=0.00
+[2026-12-07T07:09:12Z] W5 2023-12-01..2024-05-31 regime=bull_normal strat=0.000 bh=1.104 vt=0.714 alpha_bh_t=0.00
+[2026-12-07T07:09:13Z] W6 2024-06-01..2024-11-30 regime=range_normal strat=0.000 bh=0.273 vt=0.109 alpha_bh_t=0.00
+[2026-12-07T07:09:14Z] W7 2024-12-01..2025-05-31 regime=bull_normal strat=0.000 bh=-0.193 vt=0.196 alpha_bh_t=0.00
+[2026-12-07T07:09:14Z] W8 2025-06-01..2025-11-30 regime=bull_low strat=0.000 bh=-0.040 vt=-0.138 alpha_bh_t=0.00
+[2026-12-07T07:09:15Z] W9 2025-12-01..2026-05-31 regime=bear_normal strat=-0.004 bh=-0.259 vt=-0.140 alpha_bh_t=0.33
+[2026-12-07T07:09:16Z] W10 2026-06-01..2026-12-06 regime=range_normal strat=0.001 bh=-0.294 vt=-0.640 alpha_bh_t=1.18
+[2026-12-07T07:14:35Z] conditional statistics rows=702 actionable=253
+[2026-12-07T07:15:06Z] cached factors/labels for BTC
+[2026-12-07T07:15:07Z] cached factors/labels for ETH
+[2026-12-07T07:15:07Z] cached factors/labels for SOL
+[2026-12-07T07:15:07Z] conditional statistics rows=702 actionable=259
+[2026-12-07T07:15:54Z] conditional statistics rows=702 actionable=259
+[2026-12-07T07:17:23Z] W1 range_normal exposure=0.0035 orders=4 degenerate=True alpha_eq_t=0.20
+[2026-12-07T07:17:24Z] W2 bear_normal exposure=0.0093 orders=3 degenerate=True alpha_eq_t=0.00
+[2026-12-07T07:17:26Z] W3 bull_normal exposure=0.0124 orders=1 degenerate=True alpha_eq_t=-0.68
+[2026-12-07T07:17:48Z] W1 range_normal exposure=0.0035 orders=4 degenerate=True alpha_eq_t=0.20
+[2026-12-07T07:17:51Z] W2 bear_normal exposure=0.0093 orders=3 degenerate=True alpha_eq_t=0.00
+[2026-12-07T07:17:54Z] W3 bull_normal exposure=0.0124 orders=1 degenerate=True alpha_eq_t=-0.68
+[2026-12-07T07:18:16Z] W1 range_normal exposure=0.0035 orders=4 degenerate=True alpha_eq_t=0.20
+[2026-12-07T07:18:18Z] W2 bear_normal exposure=0.0093 orders=3 degenerate=True alpha_eq_t=0.00
+[2026-12-07T07:18:20Z] W3 bull_normal exposure=0.0124 orders=1 degenerate=True alpha_eq_t=-0.68
+[2026-12-07T07:18:22Z] W4 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:18:23Z] W5 bull_high exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:18:25Z] W6 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:18:26Z] W7 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:18:28Z] W8 bull_low exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:18:30Z] W9 bear_high exposure=0.0280 orders=4 degenerate=False alpha_eq_t=0.33
+[2026-12-07T07:18:31Z] W10 bear_low exposure=0.0099 orders=5 degenerate=True alpha_eq_t=1.18
+[2026-12-07T07:34:10Z] conditional statistics rows=819 actionable=340
+[2026-12-07T07:35:39Z] conditional statistics rows=927 actionable=340
+[2026-12-07T07:40:32Z] cached factors/labels for BTC
+[2026-12-07T07:40:32Z] cached factors/labels for ETH
+[2026-12-07T07:40:32Z] cached factors/labels for SOL
+[2026-12-07T07:40:33Z] conditional statistics rows=1179 actionable=368
+[2026-12-07T07:40:53Z] cached factors/labels for BTC
+[2026-12-07T07:40:53Z] cached factors/labels for ETH
+[2026-12-07T07:40:53Z] cached factors/labels for SOL
+[2026-12-07T07:40:54Z] BTC_7_bottom_opportunity: model=M1_four_dimension oos_brier=0.2632 vs M0=0.25314 neff_oos=92.8 -> FAIL
+[2026-12-07T07:40:54Z] BTC_7_top_risk: model=M0_unconditional oos_brier=0.27517 vs M0=0.25675 neff_oos=86.7 -> FAIL
+[2026-12-07T07:40:55Z] BTC_30_bottom_opportunity: model=M1_four_dimension oos_brier=0.41621 vs M0=0.25815 neff_oos=27.1 -> FAIL
+[2026-12-07T07:40:56Z] BTC_30_top_risk: model=M0_unconditional oos_brier=0.26685 vs M0=0.25883 neff_oos=25.4 -> FAIL
+[2026-12-07T07:40:57Z] BTC_90_bottom_opportunity: model=M0_unconditional oos_brier=0.28703 vs M0=0.28703 neff_oos=10.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:40:58Z] BTC_90_top_risk: model=M1_four_dimension oos_brier=0.28934 vs M0=0.2893 neff_oos=10.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:40:59Z] ETH_7_bottom_opportunity: model=M0_unconditional oos_brier=0.2585 vs M0=0.25185 neff_oos=84.6 -> FAIL
+[2026-12-07T07:41:00Z] ETH_7_top_risk: model=M0_unconditional oos_brier=0.25936 vs M0=0.25453 neff_oos=84.0 -> FAIL
+[2026-12-07T07:41:01Z] ETH_30_bottom_opportunity: model=M0_unconditional oos_brier=0.25582 vs M0=0.25582 neff_oos=20.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:41:02Z] ETH_30_top_risk: model=M1_four_dimension oos_brier=0.25225 vs M0=0.25634 neff_oos=20.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:41:04Z] ETH_90_bottom_opportunity: model=M4_hgb_depth3 oos_brier=0.17811 vs M0=0.29383 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:49:52Z] BTC_7_bottom_opportunity: model=M1_four_dimension oos_brier=0.2632 vs M0=0.25314 neff_oos=92.8 -> FAIL
+[2026-12-07T07:49:52Z] BTC_7_top_risk: model=M0_unconditional oos_brier=0.27517 vs M0=0.25675 neff_oos=86.7 -> FAIL
+[2026-12-07T07:49:52Z] BTC_30_bottom_opportunity: model=M1_four_dimension oos_brier=0.41621 vs M0=0.25815 neff_oos=27.1 -> FAIL
+[2026-12-07T07:49:53Z] BTC_30_top_risk: model=M0_unconditional oos_brier=0.26685 vs M0=0.25883 neff_oos=25.4 -> FAIL
+[2026-12-07T07:49:54Z] BTC_90_bottom_opportunity: model=M0_unconditional oos_brier=0.28703 vs M0=0.28703 neff_oos=10.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:49:55Z] BTC_90_top_risk: model=M1_four_dimension oos_brier=0.28934 vs M0=0.2893 neff_oos=10.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:49:56Z] ETH_7_bottom_opportunity: model=M0_unconditional oos_brier=0.2585 vs M0=0.25185 neff_oos=84.6 -> FAIL
+[2026-12-07T07:49:58Z] ETH_7_top_risk: model=M0_unconditional oos_brier=0.25936 vs M0=0.25453 neff_oos=84.0 -> FAIL
+[2026-12-07T07:49:58Z] ETH_30_bottom_opportunity: model=M0_unconditional oos_brier=0.25582 vs M0=0.25582 neff_oos=20.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:49:59Z] ETH_30_top_risk: model=M1_four_dimension oos_brier=0.25225 vs M0=0.25634 neff_oos=20.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:50:01Z] ETH_90_bottom_opportunity: model=M4_hgb_depth3 oos_brier=0.17811 vs M0=0.29383 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:50:02Z] ETH_90_top_risk: model=M4_hgb_depth3 oos_brier=0.18713 vs M0=0.2949 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:50:03Z] SOL_7_bottom_opportunity: model=M0_unconditional oos_brier=0.25359 vs M0=0.24978 neff_oos=120.1 -> FAIL
+[2026-12-07T07:50:04Z] SOL_7_top_risk: model=M0_unconditional oos_brier=0.25575 vs M0=0.251 neff_oos=124.2 -> FAIL
+[2026-12-07T07:50:05Z] SOL_30_bottom_opportunity: model=M0_unconditional oos_brier=0.27482 vs M0=0.25183 neff_oos=26.3 -> FAIL
+[2026-12-07T07:50:06Z] SOL_30_top_risk: model=M0_unconditional oos_brier=0.27555 vs M0=0.25268 neff_oos=25.5 -> FAIL
+[2026-12-07T07:50:07Z] SOL_90_bottom_opportunity: model=M0_unconditional oos_brier=0.28237 vs M0=0.28237 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:50:08Z] SOL_90_top_risk: model=M0_unconditional oos_brier=0.28375 vs M0=0.28375 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T07:50:08Z] stage3 complete: 18 tasks, 167 registry rows
+[2026-12-07T07:50:11Z] conditional statistics rows=1179 actionable=368
+[2026-12-07T07:50:28Z] activation selection: {"activate_p": 0.55, "activate_confidence": 0.5} (eligible=0)
+[2026-12-07T07:50:36Z] plan selection: best=B0
+[2026-12-07T07:50:53Z] weight selection: best=g01
+[2026-12-07T07:53:06Z] risk budget selection: best={'max_single_position': 0.25, 'max_total_position': 0.6, 'min_cash_reserve': 0.1, 'max_single_add': 0.1, 'max_portfolio_drawdown': 0.25}
+[2026-12-07T07:53:06Z] stage4/5 selection written
+[2026-12-07T07:53:09Z] W1 range_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:53:09Z] W2 bear_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:53:10Z] W3 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:53:11Z] W4 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:53:12Z] W5 bull_high exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:53:13Z] W6 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:53:15Z] W7 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:53:16Z] W8 bull_low exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:53:17Z] W9 bear_high exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T07:53:18Z] W10 bear_low exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-

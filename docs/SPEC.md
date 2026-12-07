@@ -1,0 +1,230 @@
+# PROJECT_SPEC / AGENTS.md — CryptoRadar (Android Native APK)
+
+> **Document Purpose**: Single Source of Truth (SSOT) for AI coding and auditing agents. Any code modification, bug fix, or final acceptance audit MUST strictly conform to the architectural invariants, API contracts, and mathematical formulas defined below.
+
+---
+
+## 1. Project Identity & Hard Invariants (架构红线)
+
+- **App Name**: `CryptoRadar`
+- **Package Name**: `com.cryptoradar.app`
+- **Tech Stack**: Kotlin, Jetpack Compose (Material 3, Dark Finance Theme), `minSdk = 26`, `targetSdk = 34+`.
+- **Zero-Backend & Keyless Core**: Core market monitoring runs locally on Android without a backend or user key and uses public OKX / Alternative.me feeds. No third-party charting libraries (charts MUST be drawn via native Jetpack Compose `Canvas`).
+- **Read-Only Boundary**: NO private exchange API keys, wallet connections, or order placement endpoints. DeepSeek is an explicitly optional direct-provider feature requiring a user-supplied API Key; it stays silent while the key is empty.
+- **Deliverable**: Standalone signed `app-release.apk` with R8/ProGuard enabled (`isMinifyEnabled = true`).
+
+---
+
+## 2. Data Contracts & Network Specifications (接口与解析契约)
+
+### 2.1 Dynamic Base URLs (持久化配置)
+- Stored in `Jetpack DataStore Preferences`.
+- **Default REST Base URL**: `https://www.okx.com`
+- **Default WebSocket URL**: `wss://ws.okx.com:8443/ws/v5/public`
+- **Invariant**: Changing URLs in the Settings screen MUST take effect immediately without restarting the app (implement via a dynamic OkHttp `Interceptor` that reads the latest host from DataStore per request, and reconnects WebSocket on URL change).
+
+### 2.2 Public REST Endpoints
+1. **Daily Candles (for 200D SMA, Daily RSI-14, and 90D Canvas Chart)**:
+   - `GET /api/v5/market/candles?instId={SYMBOL}-USDT&bar=1D&limit=250`
+2. **Weekly Candles (for Weekly RSI-14)**:
+   - `GET /api/v5/market/candles?instId={SYMBOL}-USDT&bar=1W&limit=50`
+   - **CRITICAL PARSING RULE**: OKX returns `data` as a reverse-chronological 2D array of strings: `[ts, open, high, low, close, vol, ...]`. Index `[0]` is timestamp (ms), index `[4]` is `close`. You MUST parse `[4]` to `Double` and **sort ascending by timestamp `[0]`** before computing SMA or RSI.
+3. **Perpetual Swap Funding Rate**:
+   - `GET /api/v5/public/funding-rate?instId={SYMBOL}-USDT-SWAP`
+   - Parse `data[0].fundingRate` as `Double` (Note: OKX returns decimal ratios, e.g., `"-0.0003"` equals `-0.03%`).
+4. **Crypto Fear & Greed Index**:
+   - `GET https://api.alternative.me/fng/?limit=1`
+   - Parse `data[0].value` as `Int` (`0–100`).
+
+### 2.3 Mandatory Edge-Case Fallbacks (防崩溃兜底)
+- **New Listings (< 200 Daily Candles)**: Compute SMA using all available candles (`available.average()`) and flag `isPartialSma = true`. Never throw `IndexOutOfBoundsException`.
+- **Spot-Only Coins (No `-SWAP` Contract)**: Catch HTTP/API errors on `/funding-rate` gracefully and fallback `fundingRate = 0.0`.
+- **Network / Rate-Limit Errors**: Catch all `IOException` / `HttpException` (HTTP 429) and empty `data: []` responses cleanly; never crash the UI or background worker.
+
+### 2.4 Foreground WebSocket Engine (`OkHttp`)
+- **Subscriptions**: Subscribe to `tickers` (`{SYMBOL}-USDT`), `funding-rate` (`{SYMBOL}-USDT-SWAP`), and `candle1m` (`{SYMBOL}-USDT`) for all monitored symbols (Default watchlist: `BTC`, `ETH`, `SOL`).
+- **Keep-Alive**: Send plain text `"ping"` every `20s`.
+- **Resilience**: Exponential backoff reconnection (`1s -> 2s -> 4s -> max 30s`) + `ConnectivityManager.NetworkCallback` auto-reconnect on Wi-Fi/Cellular switch.
+- **Lifecycle Awareness**: Disconnect on `Lifecycle.Event.ON_STOP` to save battery; reconnect immediately on `Lifecycle.Event.ON_START`.
+- **UI Throttling**: Ingest ticks at full speed in background coroutines (recalculating Mayer Multiple & Total Score in real time), but throttle UI `StateFlow` emissions via `.sample(250L)` (max 4 FPS) to prevent overheating/jank.
+
+### 2.5 Optional DeepSeek Risk Audit
+- Store `deepseekBaseUrl` (`https://api.deepseek.com`), `deepseekApiKey` (empty by default), and `deepseekModel` (`deepseek-chat` by default, or `deepseek-reasoner`) in local DataStore Preferences. The API Key is password-masked and the DataStore directory is excluded from backup/device transfer.
+- Connect directly to `{deepseekBaseUrl}/chat/completions` over HTTPS using the app's shared OkHttp connection pool with `readTimeout = 45s`. Remove inherited BODY logging and automatic retry from this client so the key/prompt are not logged and paid POST requests are not replayed.
+- Construct and parse request/response bodies with Android `org.json.JSONObject`; do not add Gson/Moshi or reflection-based request DTOs. Keep new audit snapshot/result classes in `app/proguard-rules.pro`.
+- Only the expanded-card audit button or a real alert that has passed its score threshold and independent 12-hour cooldown may call DeepSeek. An empty key means there are no AI calls; ordinary background scans and forced test notifications do not call DeepSeek. API failures never change scores or block normal alerts.
+- Foreground audits use `AiContextBuilder` to send compact JSON containing symbol, selected bottom/top mode and score, live indicators, the calculator's active tier prices/discounts/weights/amounts, and that symbol's locally stored alerts from the prior seven days.
+- Inject the saved `tradingDiscipline` into the audit system message as the highest-priority trading constraint. Keep the app-wide 1x spot-only/no-order hard boundary. Request `response_format: {"type":"json_object"}` and parse `discipline_check`, `counter_evidence`, and optional `suggested_tiers` with `org.json`; malformed JSON becomes a visible audit error without crashing the card.
+- Route ordinary audits to `deepseek-chat`. Route the selected score at or above 80, or a locally recorded flash-crash alert within the prior hour, to `deepseek-reasoner` and show the `R1 深度推演` badge. The worker makes its existing alert-only request after threshold and cooldown checks, uses the same structured response and personal discipline, and appends the first sentence of the discipline verdict to notification expanded text.
+- Store a bounded seven-day alert-event list in DataStore Preferences, recording foreground flash-crash events and bottom/top notifications successfully posted by the worker. DataStore remains the source of truth for settings and alert events. A Room copy of legacy events may be imported idempotently for local history continuity; never clear or replace the DataStore records. Applying valid AI tiers sets a per-symbol, per-calculator-mode override and recalculates the plan; AI never changes scores or places orders.
+
+### 2.6 Room Signal Snapshots & Backtest
+- `SignalSnapshotEntity` is stored in the local Room database with symbol, mode, score, trigger price, compact indicator JSON, creation time, nullable 7-day/30-day prices, and backtest status. Preserve the exported schema and use explicit Room migrations; never use destructive migration fallback.
+- Record a bottom or top snapshot when its corresponding configured score threshold is met during foreground REST scanning or the periodic worker. A Room transaction enforces at most one snapshot per symbol+mode in any 24-hour period; bottom and top remain independent.
+- The periodic worker looks up due target prices at `createdAt + 7 days` and `createdAt + 30 days` through public OKX `/api/v5/market/history-candles` daily candles. Update only missing horizons. Network/API failures return `Result.retry()` and use WorkManager backoff. Snapshot/backfill work must run even when notification permission is off.
+- Idempotently copy existing DataStore alert events into Room without deleting the original bounded seven-day JSON. A schema migration adds the signal table and leaves the legacy event table intact.
+- Strategy history summarizes score-80+ snapshots. A bottom signal wins when the later close is higher than its trigger price; a top signal wins when the later close is lower. Show completed-horizon win rate and average winner/loser return ratio separately for 7 and 30 days.
+
+---
+
+## 3. Quantitative Models & Business Logic (核心算法—禁止篡改权重)
+
+### 3.1 Four-Dimensional Bottom Resonance Score (`BottomScoreCalculator`, Max = 100 pts)
+Calculated per coin:
+1. **Mayer Multiple (Max 30 pts)**: `Ratio = LatestPrice / SMA_200D`
+   - `Ratio < 0.65` → **30 pts**
+   - `0.65 <= Ratio < 0.80` → **20 pts**
+   - `0.80 <= Ratio < 0.90` → **10 pts**
+   - Otherwise → **0 pts**
+2. **Dual-Timeframe Wilder RSI(14) (Max 25 pts)**:
+   - `Daily RSI < 30` AND `Weekly RSI < 38` → **25 pts**
+   - `Daily RSI < 30` only → **15 pts**
+   - Otherwise → **0 pts**
+3. **Perpetual Funding Rate (Max 25 pts)** *(compare raw decimal values)*:
+   - `fundingRate < -0.0003` (`< -0.03%`) → **25 pts**
+   - `-0.0003 <= fundingRate < -0.0001` (`-0.03% to -0.01%`) → **15 pts**
+   - `-0.0001 <= fundingRate < 0.0` (`< 0%`) → **5 pts**
+   - Otherwise → **0 pts**
+4. **Fear & Greed Index (Max 20 pts)**:
+   - `FNG <= 12` → **20 pts**
+   - `13 <= FNG <= 20` → **12 pts**
+   - `21 <= FNG <= 30` → **5 pts**
+   - Otherwise → **0 pts**
+
+- **Zone Classification**:
+  - `Score >= 75`: `"高赔率底部共振区"` (Emerald Green highlight)
+  - `50 <= Score <= 74`: `"左侧观察区"` (Amber/Yellow)
+  - `Score < 50`: `"常规波动区"` (Neutral Gray)
+
+### 3.1.2 Four-Dimensional Top Overheat Score (`TopScoreCalculator`, Max = 100 pts)
+Uses post-ETF calibrated Mayer thresholds, and the same current price, daily/weekly Wilder RSI(14), OKX decimal funding rate, and Fear & Greed reading as the bottom score.
+1. **Mayer Multiple (Max 30 pts)**: `Ratio = LatestPrice / SMA_200D`
+   - `Ratio >= 1.80` → **30 pts**
+   - `1.55 <= Ratio < 1.80` → **20 pts**
+   - `1.35 <= Ratio < 1.55` → **10 pts**
+   - Otherwise → **0 pts**
+   - When `isPartialSma = true` (fewer than 200 daily candles), this dimension is capped at **10 pts**.
+2. **Dual-Timeframe Wilder RSI(14) (Max 25 pts)**:
+   - Daily RSI `> 75` AND weekly RSI `> 78` → **25 pts**
+   - Only daily RSI `> 75` or only weekly RSI `> 75` → **15 pts**
+   - Otherwise → **0 pts**
+3. **Perpetual Funding Rate (Max 25 pts)** *(compare raw decimal values)*:
+   - `fundingRate >= 0.0005` (`+0.05%`) → **25 pts**
+   - `0.0002 <= fundingRate < 0.0005` → **15 pts**
+   - `0.0001 <= fundingRate < 0.0002` → **5 pts**
+   - Otherwise → **0 pts**
+4. **Fear & Greed Index (Max 20 pts)**:
+   - `FNG >= 85` → **20 pts**
+   - `75 <= FNG <= 84` → **12 pts**
+   - `68 <= FNG <= 74` → **5 pts**
+   - Otherwise → **0 pts**
+
+- **Zone Classification**:
+  - `Score >= 70`: `"高危过热止盈区"` (Coral Red)
+  - `50 <= Score <= 69`: `"右侧派发观察区"` (Amber)
+  - `Score < 50`: `"常规波动区"` (Neutral Gray)
+
+### 3.2 1-Minute Flash Crash Detector
+- Triggered when `(candle1m.open - candle1m.low) / candle1m.open >= spikeThreshold` (User configurable `1.0%–5.0%`, default `2.5%`).
+- Displays `"⚡ 1m急跌插针"` badge on the coin card and triggers device vibration.
+
+### 3.3 Batch Entry / Distribution Calculator (分批抄底 / 分批止盈计算器)
+- Inputs: `Total_USDT` (default `1000.0`, must safely handle empty/zero/`"."` inputs without `NumberFormatException` or division by zero) and current `P0`.
+- Allocations:
+  - **Tier 1 (15%)**: Buy at `P0`
+  - **Tier 2 (20%)**: Buy at `P0 * 0.95` (-5%)
+  - **Tier 3 (30%)**: Buy at `P0 * 0.90` (-10%)
+  - **Tier 4 (35%)**: Buy at `P0 * 0.85` (-15%)
+- Outputs: Order price & USDT amount per tier, total coins acquired, blended average entry price (`Total_USDT / Total_Coins`), overall discount vs `P0`, and one-tap copy summary.
+- The same BottomSheet also has a three-tier **distribution mode**. Input may be coin quantity or current position value in USDT (converted at `P0`); reject empty, zero, non-finite, and invalid input safely.
+- Distribution tiers sell **30% at `P0`**, **40% at `P0 * 1.08`**, and **30% at `P0 * 1.15`**. Show the filled-position weighted average sell price and total expected USDT proceeds, plus a one-tap copy summary. Fees and slippage are excluded.
+- The dashboard calculator is embedded at the bottom of expanded coin details. Its settings sheet provides conservative/balanced/aggressive presets and controls for first-order discount (`0–10%`), step decline (`1–10%`), and tier count (`2–6`). Defaults keep the existing four-tier 15/20/30/35 allocations and 0/5/10/15% drawdowns. For non-default tier counts, use increasing normalized weights; the distribution tiers remain fixed.
+
+---
+
+## 4. UI & Background Worker Architecture
+
+- **Navigation**: Bottom bar switching between **Radar Dashboard (`雷达看板`)** and **Settings (`参数设置`)**.
+- **Visual system**: Fixed deep-gray palette: background `#0B0E14`, cards `#131722`, sheets/dialogs `#1C2230`. Cards use zero elevation and a 1 dp `Color.White.copy(alpha = 0.06f)` border. Use only `#00C087` for entry, `#F6465D` for exit, and `#F0B90B` for high-risk emphasis. All Material typography uses `fontFeatureSettings = "tnum"`.
+- **Dashboard**:
+  - Content order: all-market `MarketRadarRow`, market radar overview, primary bottom/top score ring, two-column four-factor grid with bottom/top tabs, native `Canvas` 90D close line + 200D SMA dashed line and current calculator tier overlays, optional AI diagnostic, and embedded batch calculator. Radar items sort by the selected mode's score and select the matching symbol. The calculator exposes only its input and result table; a top-right settings control opens the strategy sheet.
+  - Coin summary: Symbol, live price, 24h %, live funding rate, a circular gauge for the primary score, compact bottom/top labels, and flash-crash state. The expanded details include the content order above and the existing delete gestures.
+  - Use haptic feedback for threshold slider ticks, bottom/top tab changes, and plan-copy actions. Animate the score-ring value with `AnimatedContent`.
+- **Background Worker (`BottomMonitorWorker` via `WorkManager`)**:
+  - Scheduled via `enqueueUniquePeriodicWork` at the DataStore-configured interval (**15–60 minutes**, default **15**) with `NetworkType.CONNECTED`; update the unique job when the interval changes.
+  - Fetches REST data for all watchlist coins and computes both scores. The bottom alert uses `alertScoreThreshold`; the top alert uses the separate `topAlertThreshold` (default `70`) and an `IMPORTANCE_HIGH` notification (`PendingIntent.FLAG_IMMUTABLE`).
+  - **Independent anti-spam cooldowns**: Persist separate bottom and `lastTopAlertTimestamp_{SYMBOL}` values in DataStore; each alert type suppresses repeats for that symbol for **12 hours** without blocking the other type.
+  - **Optional AI alert hint**: Only symbols due for a real bottom/top notification may be sent once to `deepseek-chat`, and only when the user configured a key. Add the first sentence to `BigTextStyle`; a failed AI request leaves the original alert intact.
+  - **Settings Test Button**: `"立即触发一次测试报警"` checks both scores and bypasses both 12-hour cooldowns without recording normal alert timestamps.
+  - **Signal backtest**: Every worker invocation also records qualified snapshots and fills due 7/30-day closes. The Settings history card shows high-score count, completed-horizon win rates, and mean win/loss return ratios.
+- **Settings**: First layer contains only bottom/top score thresholds (`50–95`), flash-crash threshold, and scan interval. The second layer persists a multi-line trading-discipline note in DataStore (up to 1200 characters). A bottom `高级与网络诊断` entry opens a separate sheet containing OKX endpoints, DeepSeek settings, connectivity checks, and the worker test-alert control.
+
+---
+
+## 5. Final Audit & Acceptance Protocol (验收 Agent 执行指令)
+
+When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` file before drawing conclusions, inspect against Sections 1–4, and **directly patch any defects** found:
+1. **Dynamic URL Check**: Verify `DataStore` URL updates actually alter Retrofit/OkHttp requests and WebSocket connections at runtime without app restart.
+2. **State & Worker Wiring**: Verify `BottomMonitorWorker` is registered on app startup and reads the exact same `DataStore` keys (watchlist, thresholds) written by the UI.
+3. **Math & Parsing Precision**: Verify OKX array ascending sort, Wilder RSI-14 formula accuracy, funding rate decimal scaling (`-0.0003` vs `-0.03`), and DCA calculator zero-input safety.
+4. **Android 13/14+ & Release Safety**: Verify `POST_NOTIFICATIONS` runtime permission flow, `FLAG_IMMUTABLE` on `PendingIntent`, `ON_STOP`/`ON_START` WebSocket lifecycle binding, `sample(250L)` UI throttling, `usesCleartextTraffic="false"`, and complete `proguard-rules.pro` (`-keep` on all DTOs/models/Retrofit interfaces).
+5. **Final Output**: Provide a concise audit table mapping each requirement to `[PASS]` or `[FIXED]` with exact file names.
+
+---
+
+## 6. CryptoRadar 2.0 研究快照页（只读 MVP）
+
+> 本节与 `D:\crypto\CryptoRadar_2.0\` 的研究产物对应。App 只**展示**研究结论，
+> 不改变任何模型规则、不产生买入信号、不具备自动交易能力。
+
+### 6.1 定位与边界
+
+- 入口：底部导航新增「研究快照」标签页（`RadarDestination.RESEARCH`）。
+- 数据源：内置资产 `app/src/main/assets/research_bundle.json`，由研究流水线
+  `SRC/pipeline/run_app_bundle.py` 生成（46 KB），只读、冻结、带版本哈希。
+- 解析：`ResearchBundleLoader` 使用 `org.json` 手动解析，**不引入反射式 DTO**，
+  不新增网络依赖。
+- 硬边界：
+  - 不输出买入/加仓/减仓建议；所有任务显示准入判定；
+  - 顶部固定显示「研究观察状态：未准入 - 不产生买入信号」横幅；
+  - 未完成校准的概率标注为「原始模型分数（未校准）」；
+  - Confidence 必须四分量拆开展示（数据完整度 / 概率校准置信度 / 模型不确定性 / 市场状态支持度）；
+  - 展示数据快照 SHA、研究配置 SHA、预注册 SHA、规则版本；
+  - 不新增任何下单、撮合或交易接口。
+
+### 6.2 页面内容
+
+1. **准入横幅**：准入/拒绝/证据不足计数、策略判定、免责声明。
+2. **版本追踪**：生成时间、规则版本、数据快照与配置哈希、信号与自动交易开关状态。
+3. **币种卡片**（BTC/ETH/SOL）：市场状态、四维底部分/顶部分、数据质量、
+   周期方向一致度、Confidence 四分量、7/30/90 天独立预测
+   （P_positive、P_negative、预期净收益、预期回撤、尾部风险、概率口径、模型、准入判定、
+   OOS Brier 与基准对比、OOS 有效独立事件）。
+4. **冻结决策层**：分批方案、仓位权重、风险预算（标注为研究用，非交易指令）。
+5. **准入结果总览**：18 个任务的模型、OOS Brier vs 基准、ECE 与判定。
+6. **样本外结果**：策略与三个基准的收益/回撤/Sharpe/成交/违规数、成本敏感性三情景。
+7. **信号与决策历史**：最近预测记录、决策记录、冲突处理记录。
+8. **AI 只读审计**：可选按钮，调用 `DeepSeekRepository.researchAudit`。
+
+### 6.3 AI 权限（与 §2.5 一致）
+
+- 系统提示固定声明：允许读取快照、解释指标、查数据异常与逻辑冲突、总结历史表现、
+  提出待研究假设；禁止下单、修改预测、修改用户仓位与持仓成本、修改模型权重/阈值/策略配置、
+  把未准入模型描述为可用买入信号。
+- 用户个人交易纪律仍作为最高优先级约束注入系统提示。
+- 请求使用 `response_format: json_object`，解析 `discipline_check` 与 `counter_evidence`；
+  格式异常显示为可见错误，不崩溃。
+- AI 输出**仅以文本展示**，不写回任何预测、仓位或配置。
+
+### 6.4 变更清单
+
+| 文件 | 变更 |
+|---|---|
+| `data/local/ResearchBundle.kt` | 新增：只读研究数据包模型与 org.json 加载器 |
+| `ui/ResearchScreen.kt` | 新增：只读研究快照 Compose 页面 |
+| `ui/CryptoRadarApp.kt` | 新增 RESEARCH 导航目标与导航项 |
+| `ui/RadarViewModel.kt` | 新增研究审计状态与 `requestResearchAudit`（仅新增，不改动既有评分与告警逻辑） |
+| `data/repository/DeepSeekRepository.kt` | 新增 `researchAudit` 与只读审计系统提示 |
+| `res/values/strings.xml` | 新增 `nav_research` |
+| `proguard-rules.pro` | 新增研究数据模型 keep 边界 |
+| `assets/research_bundle.json` | 新增：研究流水线生成的研究快照 |

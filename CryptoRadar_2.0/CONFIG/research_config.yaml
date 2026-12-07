@@ -1,0 +1,297 @@
+version: "1.0"
+frozen_at_utc: "2026-12-07T06:10:00Z"
+frozen_status: PRE_REGISTERED
+seed: 20261207
+symbols: [BTC, ETH, SOL]
+horizons: [7, 30, 90]
+tasks: [bottom_opportunity, top_risk]
+
+data:
+  price_source: binance_spot_klines
+  funding_source_primary: binance_um_monthly_archive
+  funding_source_tail: gateio_futures_settled
+  sentiment_source: alternative_me_fng
+  cross_check_source: gateio_spot
+  quote_currency: USDT
+  market: spot_only
+
+windows:
+  warmup_start: "2017-08-01"
+  train_start: "2017-08-17"
+  train_end: "2024-06-30"
+  purge_after_train_days: 90
+  val_start: "2024-10-01"
+  val_end: "2025-06-30"
+  purge_after_val_days: 90
+  oos_start: "2025-10-01"
+  oos_end: "2026-12-06"
+
+costs:
+  fee_per_side: 0.0010
+  slippage_per_side: 0.0005
+  round_trip_label_rate: 0.0030
+  optimistic_round_trip: 0.0010
+  pessimistic_round_trip: 0.0060
+  min_order_usdt: 10.0
+  quantity_decimals: 8
+  price_source_note: "assumed_conservative_not_real_fill_replay"
+
+account:
+  type: portfolio
+  initial_capital_usdt: 100000.0
+  cash_yield: 0.0
+  risk_free_rate: 0.0
+  annualization_factor: 365
+  sampling_frequency: daily
+
+models:
+  logistic_c_grid: [0.01, 0.1, 1.0, 10.0]
+  subset_k_grid: [3, 5, 8]
+  hgb_max_depth_grid: [2, 3]
+  hgb_max_iter: 200
+  hgb_learning_rate: 0.05
+  hgb_random_state: 20261207
+  baseline_models: [M0_unconditional, M1_four_dimension_single_factor]
+
+calibration:
+  primary_method: isotonic
+  fallback_method: platt
+  n_bins: 10
+  min_val_neff_for_calibration: 15
+  label_uncalibrated_output: raw_model_score
+
+gates:
+  factor_max_missing_rate: 0.05
+  factor_min_stability_ratio: 0.6666667
+  factor_bh_fdr_q: 0.10
+  factor_min_incremental_brier: 0.002
+  model_train_neff: 30
+  model_val_neff: 15
+  model_oos_neff: 10
+  model_min_log_loss_gain: 0.01
+  model_max_oos_ece: 0.10
+  strategy_min_sharpe_gain: 0.0
+  strategy_max_drawdown_tolerance: 1.0
+  strategy_zero_constraint_violations: 0
+
+multiplicity:
+  fdr_method: benjamini_hochberg
+  fdr_q: 0.10
+  deflated_sharpe_trials: 306
+  reality_check_block_days: 30
+  reality_check_bootstrap: 1000
+  pbo_slices: 8
+  pbo_train_slices: 6
+  pbo_combinations: 70
+
+batch_plans:
+  - id: B0
+    name: four_dimension_baseline
+    weights: [15, 20, 30, 35]
+    drawdowns: [0, 5, 10, 15]
+    trigger: price_drawdown
+  - id: B1
+    name: three_tier
+    weights: [40, 35, 25]
+    drawdowns: [0, 7.5, 15]
+    trigger: price_drawdown
+  - id: B2
+    name: five_tier
+    weights: [10, 15, 25, 25, 25]
+    drawdowns: [0, 4, 8, 12, 16]
+    trigger: price_drawdown
+  - id: B3
+    name: time_interval
+    weights: [25, 25, 25, 25]
+    drawdowns: [0, 0, 0, 0]
+    trigger: time_interval_7d
+  - id: B4
+    name: probability_gated
+    weights: [15, 20, 30, 35]
+    drawdowns: [0, 5, 10, 15]
+    trigger: price_drawdown_and_p_positive_0.55
+  - id: B5
+    name: risk_adjusted
+    weights: [15, 20, 30, 35]
+    drawdowns: [0, 5, 10, 15]
+    trigger: price_drawdown_dynamic_weights
+
+state_machine:
+  activate_p_positive: 0.55
+  activate_confidence: 0.50
+  activate_p_positive_grid: [0.50, 0.55, 0.60]
+  activate_confidence_grid: [0.05, 0.15, 0.30, 0.50]
+  plan_validity_days: 30
+  pause_top_p_negative: 0.55
+  pause_top_score: 70
+  resume_after_clean_days: 5
+  add_min_position_gap: 0.05
+  exit_on_target_reached: true
+
+position_weights_grid:
+  - id: g01
+    w_E: 0.50
+    w_R: 0.25
+    w_Q: 0.25
+    w_V: 0.00
+    w_H: 0.25
+  - id: g02
+    w_E: 0.50
+    w_R: 0.50
+    w_Q: 0.25
+    w_V: 0.00
+    w_H: 0.25
+  - id: g03
+    w_E: 1.00
+    w_R: 0.25
+    w_Q: 0.25
+    w_V: 0.00
+    w_H: 0.00
+  - id: g04
+    w_E: 1.00
+    w_R: 0.50
+    w_Q: 0.25
+    w_V: 0.00
+    w_H: 0.25
+  - id: g05
+    w_E: 0.50
+    w_R: 0.25
+    w_Q: 0.50
+    w_V: 0.00
+    w_H: 0.25
+  - id: g06
+    w_E: 0.50
+    w_R: 0.50
+    w_Q: 0.50
+    w_V: 0.00
+    w_H: 0.50
+  - id: g07
+    w_E: 0.25
+    w_R: 0.25
+    w_Q: 0.25
+    w_V: 0.25
+    w_H: 0.25
+  - id: g08
+    w_E: 1.00
+    w_R: 0.25
+    w_Q: 0.50
+    w_V: 0.25
+    w_H: 0.50
+  - id: g09
+    w_E: 0.75
+    w_R: 0.25
+    w_Q: 0.25
+    w_V: 0.00
+    w_H: 0.50
+  - id: g10
+    w_E: 0.75
+    w_R: 0.50
+    w_Q: 0.50
+    w_V: 0.25
+    w_H: 0.25
+  - id: g11
+    w_E: 0.50
+    w_R: 0.25
+    w_Q: 0.25
+    w_V: 0.50
+    w_H: 0.25
+  - id: g12
+    w_E: 0.25
+    w_R: 0.50
+    w_Q: 0.50
+    w_V: 0.25
+    w_H: 0.50
+
+risk_budget_grid:
+  max_single_position: [0.25, 0.40, 0.55]
+  max_total_position: [0.60, 0.80, 1.00]
+  min_cash_reserve: [0.10, 0.20, 0.30]
+  max_single_add: [0.10, 0.20]
+  max_portfolio_drawdown: [0.25, 0.35]
+
+conflicts:
+  horizon_disagreement: shortest_horizon_highest_prob_requires_two_agree_to_add
+  bottom_vs_top_risk: top_risk_wins
+  existing_position_new_signal: add_only_if_gap_ge_5pct_equity_and_cash_ok
+  new_plan_vs_old_plan: old_plan_invalidated_re_evaluate
+  multi_asset_cash_shortage: priority_by_E_times_Q_then_BTC_ETH_SOL
+  top_reduce_vs_bottom_add: top_reduce_wins
+
+indicators:
+  type: rolling_2y
+  lookback_days: 730
+  min_periods: 120
+  percentile_ranks: true
+  trends: [bull, bear, range]
+  vol_regimes: [high, normal, low]
+
+factors:
+  - name: sma200
+    type: trend
+  - name: sma50_over_sma200
+    type: trend
+  - name: mayer_multiple
+    type: valuation
+  - name: distance_sma200_pct
+    type: valuation
+  - name: sma200_slope_60d
+    type: trend
+  - name: mom_7d
+    type: momentum
+  - name: mom_30d
+    type: momentum
+  - name: mom_90d
+    type: momentum
+  - name: mom_180d
+    type: momentum
+  - name: drawdown_from_365d_high_pct
+    type: drawdown
+  - name: drawdown_from_200d_high_pct
+    type: drawdown
+  - name: vol_30d_annualized
+    type: volatility
+  - name: vol_90d_annualized
+    type: volatility
+  - name: vol_30d_pct_rank_2y
+    type: volatility
+  - name: rsi_daily14
+    type: momentum
+  - name: rsi_weekly14
+    type: momentum
+  - name: volume_z_30d
+    type: volume
+  - name: volume_ratio_5_30
+    type: volume
+  - name: funding_rate
+    type: sentiment
+  - name: funding_z_90d
+    type: sentiment
+  - name: fng_value
+    type: sentiment
+  - name: fng_change_7d
+    type: sentiment
+  - name: intraday_range_pct
+    type: microstructure
+  - name: close_position_in_range
+    type: microstructure
+  - name: btc_mom_30d
+    type: cross_asset
+  - name: btc_mom_90d
+    type: cross_asset
+  - name: btc_vol_30d_annualized
+    type: cross_asset
+  - name: baseline_bottom_score
+    type: baseline
+  - name: baseline_top_score
+    type: baseline
+
+decision:
+  require_gate: true
+  min_target_weight_strong: 0.15
+  min_target_weight_moderate: 0.08
+  gate_horizon_days: 30
+  gate_strong_n_eff: 12
+  gate_moderate_n_eff: 8
+  gate_weak_n_eff: 5
+  gate_moderate_edge: 0.08
+  gate_source_fallback: pooled

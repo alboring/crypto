@@ -1,0 +1,129 @@
+# =============================================================================
+# CryptoRadar release hardening
+# Keep only reflection/serialization boundaries. Business and UI code may shrink.
+# =============================================================================
+
+# Generic signatures and annotations are required by Retrofit, Kotlin serialization,
+# Gson (when present), OkHttp callbacks and Kotlin suspend functions.
+-keepattributes Signature, InnerClasses, EnclosingMethod
+-keepattributes RuntimeVisibleAnnotations, RuntimeInvisibleAnnotations, AnnotationDefault
+-keepattributes RuntimeVisibleParameterAnnotations, RuntimeInvisibleParameterAnnotations
+-keepattributes SourceFile, LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# -----------------------------------------------------------------------------
+# Kotlinx Serialization
+# -----------------------------------------------------------------------------
+-dontnote kotlinx.serialization.AnnotationsKt
+
+# Preserve annotation types used by generated serializers at runtime.
+-keep @interface kotlinx.serialization.** { *; }
+
+# Keep every app @Serializable class, constructor, property and generated serializer.
+# This is intentionally stronger than the generic serializer rule to prevent JSON
+# field loss when new DTOs are added outside the dto package.
+-keep @kotlinx.serialization.Serializable class com.cryptoradar.app.** { *; }
+
+# Explicit boundary for all current REST/WebSocket request and response models.
+-keep class com.cryptoradar.app.data.remote.dto.** { *; }
+-keep class com.cryptoradar.app.data.remote.dto.**$* { *; }
+
+# Preserve top-score and top-distribution model fields as a named boundary parallel to
+# the existing bottom-score data contract.
+-keep class com.cryptoradar.app.domain.model.Top* { *; }
+-keep class com.cryptoradar.app.domain.model.SymbolMarketState { *; }
+-keep class com.cryptoradar.app.data.local.CryptoRadarSettings { *; }
+-keep class com.cryptoradar.app.data.repository.SymbolScanOutcome$Success { *; }
+
+# DeepSeek requests use org.json rather than reflected serializers; keep the explicitly mapped
+# prompt snapshot and result boundary stable for release diagnostics and future integrations.
+-keep class com.cryptoradar.app.data.repository.DeepSeekRepository { *; }
+-keep class com.cryptoradar.app.data.repository.DeepSeekAuditSnapshot { *; }
+-keep class com.cryptoradar.app.data.repository.AiContextBuilder { *; }
+-keep class com.cryptoradar.app.data.repository.DeepSeekCallResult$* { *; }
+-keep class com.cryptoradar.app.data.local.AlertHistoryRecord { *; }
+-keep class com.cryptoradar.app.data.local.AlertHistoryType { *; }
+-keep class com.cryptoradar.app.domain.model.Ai* { *; }
+-keep class com.cryptoradar.app.domain.model.BatchPlanAudit* { *; }
+-keep class com.cryptoradar.app.domain.model.BatchCalculatorMode { *; }
+-keep class com.cryptoradar.app.domain.model.StructuredRiskAudit { *; }
+
+# Room reflection/schema boundaries for local signal history. Keep entity field names stable and
+# preserve generated DAO/database entry points under release shrinking and obfuscation.
+-keep class com.cryptoradar.app.data.local.room.** { *; }
+-keep interface com.cryptoradar.app.data.local.room.** { *; }
+
+# Keep serializer companions and factory methods used by the converter.
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keepclassmembers class com.cryptoradar.app.** {
+    *** Companion;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+# -----------------------------------------------------------------------------
+# Retrofit 2
+# -----------------------------------------------------------------------------
+# Keep project service interfaces and their annotated suspend methods unchanged.
+-keep interface com.cryptoradar.app.data.remote.api.** { *; }
+-keep @interface retrofit2.http.** { *; }
+
+# Keep annotated methods for any additional Retrofit service added later.
+-keepclassmembers,allowshrinking,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
+}
+-if interface * { @retrofit2.http.* <methods>; }
+-keep,allowobfuscation interface <1>
+-if interface * { @retrofit2.http.* <methods>; }
+-keep,allowobfuscation interface * extends <1>
+
+-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+-dontwarn javax.annotation.**
+-dontwarn kotlin.Unit
+-dontwarn retrofit2.KotlinExtensions
+-dontwarn retrofit2.KotlinExtensions$*
+
+# -----------------------------------------------------------------------------
+# OkHttp callbacks
+# -----------------------------------------------------------------------------
+# WebSocketListener and Callback subclasses are invoked by OkHttp through virtual
+# dispatch. Keep app callback classes and overrides intact.
+-keep class com.cryptoradar.app.** extends okhttp3.WebSocketListener { *; }
+-keep class com.cryptoradar.app.** implements okhttp3.Callback { *; }
+
+# -----------------------------------------------------------------------------
+# Gson compatibility (inactive while com.google.gson.Gson is absent)
+# -----------------------------------------------------------------------------
+-if class com.google.gson.Gson
+-keep @interface com.google.gson.annotations.** { *; }
+
+-if class com.google.gson.Gson
+-keepclassmembers class com.cryptoradar.app.** {
+    @com.google.gson.annotations.SerializedName <fields>;
+    @com.google.gson.annotations.Expose <fields>;
+}
+
+# -----------------------------------------------------------------------------
+# WorkManager entry point
+# -----------------------------------------------------------------------------
+# WorkManager instantiates Worker subclasses by class name and constructor.
+-keep class com.cryptoradar.app.worker.BottomMonitorWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
+# CryptoRadar 2.0 research bundle (read-only MVP). The bundle is parsed with
+# org.json, so no reflective DTOs exist; these keeps document the model
+# boundary that must survive R8 shrinking.
+-keep class com.cryptoradar.app.data.local.ResearchBundle { *; }
+-keep class com.cryptoradar.app.data.local.ResearchSymbolEntry { *; }
+-keep class com.cryptoradar.app.data.local.ResearchHorizon { *; }
+-keep class com.cryptoradar.app.data.local.ResearchConfidence { *; }
+-keep class com.cryptoradar.app.data.local.ResearchTask { *; }
+-keep class com.cryptoradar.app.data.local.ResearchHistoryRow { *; }
+-keep class com.cryptoradar.app.data.local.ResearchConflictRow { *; }
+-keep class com.cryptoradar.app.data.local.ResearchDecisionRow { *; }
+-keep class com.cryptoradar.app.data.local.ResearchStrategyRow { *; }

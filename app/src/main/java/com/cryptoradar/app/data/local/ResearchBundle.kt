@@ -1,0 +1,324 @@
+package com.cryptoradar.app.data.local
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Read-only research snapshot produced by the CryptoRadar 2.0 research pipeline.
+ *
+ * The bundle is a frozen artifact: it carries the admission decision of every
+ * model, labels uncalibrated probabilities explicitly, and never contains an
+ * executable trading instruction. Parsing uses org.json only - no reflective
+ * request/response DTOs are introduced.
+ */
+data class ResearchHorizon(
+    val horizonDays: Int,
+    val pPositive: Double?,
+    val pNegative: Double?,
+    val expectedReturn: Double?,
+    val expectedDrawdown: Double?,
+    val tailRisk: Double?,
+    val model: String?,
+    val decision: String?,
+    val calibration: String?,
+    val probabilityLabel: String?,
+    val oosBrier: Double?,
+    val oosBrierBaseline: Double?,
+    val neffOos: Double?,
+)
+
+data class ResearchConfidence(
+    val dataCompleteness: Double?,
+    val calibrationConfidence: Double?,
+    val modelUncertainty: Double?,
+    val modelCertainty: Double?,
+    val regimeSupport: Double?,
+    val combined: Double?,
+)
+
+data class ResearchSymbolEntry(
+    val symbol: String,
+    val date: String,
+    val marketRegime: String,
+    val marketRegimeV2: String,
+    val dataQualityOk: Boolean,
+    val baselineBottomScore: Int,
+    val baselineTopScore: Int,
+    val confidence: ResearchConfidence,
+    val horizonAgreement: Double?,
+    val horizons: List<ResearchHorizon>,
+)
+
+data class ResearchTask(
+    val task: String,
+    val model: String?,
+    val decision: String,
+    val oosBrier: Double?,
+    val m0Brier: Double?,
+    val m1Brier: Double?,
+    val oosEce: Double?,
+    val calibration: String?,
+    val neffOos: Double?,
+    val sampleGate: Boolean,
+)
+
+data class ResearchHistoryRow(
+    val date: String,
+    val symbol: String,
+    val pPositive30: Double?,
+    val pNegative30: Double?,
+    val baselineBottomScore: Int,
+    val baselineTopScore: Int,
+    val marketRegime: String,
+)
+
+data class ResearchConflictRow(
+    val date: String,
+    val symbol: String,
+    val type: String,
+    val resolution: String,
+    val ruleVersion: String,
+)
+
+data class ResearchDecisionRow(
+    val date: String,
+    val symbol: String,
+    val side: String,
+    val status: String,
+    val reason: String,
+    val notional: Double?,
+    val planId: String,
+)
+
+data class ResearchStrategyRow(
+    val name: String,
+    val totalReturn: Double?,
+    val maxDrawdown: Double?,
+    val sharpe: Double?,
+    val nOrders: Int,
+    val constraintViolations: Int,
+)
+
+data class ResearchConditionalCell(
+    val symbol: String,
+    val horizonDays: Int,
+    val side: String,
+    val regime: String,
+    val bucket: String,
+    val n: Int,
+    val nEff: Double,
+    val rate: Double?,
+    val ciLo: Double?,
+    val ciHi: Double?,
+    val medianReturn: Double?,
+    val event: String,
+)
+
+data class ResearchBundle(
+    val generatedAtUtc: String,
+    val researchStatus: String,
+    val ruleVersion: String,
+    val dataSnapshotId: String,
+    val disclaimer: String,
+    val signalsEnabled: Boolean,
+    val autoTradingEnabled: Boolean,
+    val admitted: Int,
+    val failed: Int,
+    val insufficientEvidence: Int,
+    val strategyDecision: String?,
+    val tasks: List<ResearchTask>,
+    val symbols: List<ResearchSymbolEntry>,
+    val history: List<ResearchHistoryRow>,
+    val conflicts: List<ResearchConflictRow>,
+    val decisions: List<ResearchDecisionRow>,
+    val strategyRows: List<ResearchStrategyRow>,
+    val conditional: List<ResearchConditionalCell>,
+    val costSensitivity: List<String>,
+    val frozenBatchPlan: String?,
+    val frozenPositionWeights: String?,
+    val frozenRiskBudget: String?,
+    val versionDataSha: String?,
+    val versionConfigSha: String?,
+    val versionPreregSha: String?,
+) {
+    val isAdmitted: Boolean get() = admitted > 0 && signalsEnabled
+}
+
+object ResearchBundleLoader {
+
+    private const val ASSET_NAME = "research_bundle.json"
+
+    fun load(context: Context): ResearchBundle? = runCatching {
+        val raw = context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() }
+        parse(JSONObject(raw))
+    }.getOrNull()
+
+    private fun parse(root: JSONObject): ResearchBundle {
+        val meta = root.optJSONObject("meta") ?: JSONObject()
+        val admission = root.optJSONObject("admission") ?: JSONObject()
+        val symbols = root.optJSONArray("symbols").mapObjects { obj ->
+            val confidence = obj.optJSONObject("confidence") ?: JSONObject()
+            ResearchSymbolEntry(
+                symbol = obj.optString("symbol"),
+                date = obj.optString("date"),
+                marketRegime = obj.optString("market_regime"),
+                marketRegimeV2 = obj.optString("market_regime_v2"),
+                dataQualityOk = obj.optBoolean("data_quality_ok", true),
+                baselineBottomScore = obj.optInt("baseline_bottom_score"),
+                baselineTopScore = obj.optInt("baseline_top_score"),
+                confidence = ResearchConfidence(
+                    dataCompleteness = confidence.optDoubleOrNull("data_completeness"),
+                    calibrationConfidence = confidence.optDoubleOrNull("calibration_confidence"),
+                    modelUncertainty = confidence.optDoubleOrNull("model_uncertainty"),
+                    modelCertainty = confidence.optDoubleOrNull("model_certainty"),
+                    regimeSupport = confidence.optDoubleOrNull("regime_support"),
+                    combined = confidence.optDoubleOrNull("combined"),
+                ),
+                horizonAgreement = obj.optDoubleOrNull("horizon_agreement"),
+                horizons = obj.optJSONArray("horizons").mapObjects { horizon ->
+                    ResearchHorizon(
+                        horizonDays = horizon.optInt("horizon_days"),
+                        pPositive = horizon.optDoubleOrNull("p_positive"),
+                        pNegative = horizon.optDoubleOrNull("p_negative"),
+                        expectedReturn = horizon.optDoubleOrNull("expected_return"),
+                        expectedDrawdown = horizon.optDoubleOrNull("expected_drawdown"),
+                        tailRisk = horizon.optDoubleOrNull("tail_risk"),
+                        model = horizon.optString("model"),
+                        decision = horizon.optString("decision"),
+                        calibration = horizon.optString("calibration"),
+                        probabilityLabel = horizon.optString("probability_label"),
+                        oosBrier = horizon.optDoubleOrNull("oos_brier"),
+                        oosBrierBaseline = horizon.optDoubleOrNull("oos_brier_baseline"),
+                        neffOos = horizon.optDoubleOrNull("neff_oos"),
+                    )
+                },
+            )
+        }
+        val history = root.optJSONArray("history").mapObjects { obj ->
+            ResearchHistoryRow(
+                date = obj.optString("date"),
+                symbol = obj.optString("symbol"),
+                pPositive30 = obj.optDoubleOrNull("p_positive_30"),
+                pNegative30 = obj.optDoubleOrNull("p_negative_30"),
+                baselineBottomScore = obj.optInt("baseline_bottom_score"),
+                baselineTopScore = obj.optInt("baseline_top_score"),
+                marketRegime = obj.optString("market_regime"),
+            )
+        }
+        val conflicts = root.optJSONArray("conflicts").mapObjects { obj ->
+            ResearchConflictRow(
+                date = obj.optString("date"),
+                symbol = obj.optString("symbol"),
+                type = obj.optString("conflict_type"),
+                resolution = obj.optString("resolution"),
+                ruleVersion = obj.optString("rule_version"),
+            )
+        }
+        val decisions = root.optJSONArray("decisions").mapObjects { obj ->
+            ResearchDecisionRow(
+                date = obj.optString("date"),
+                symbol = obj.optString("symbol"),
+                side = obj.optString("side"),
+                status = obj.optString("status"),
+                reason = obj.optString("reason"),
+                notional = obj.optDoubleOrNull("notional"),
+                planId = obj.optString("plan_id"),
+            )
+        }
+        val oos = root.optJSONObject("oos") ?: JSONObject()
+        val strategyRows = oos.optJSONArray("strategy_table").mapObjects { obj ->
+            ResearchStrategyRow(
+                name = obj.optString("strategy"),
+                totalReturn = obj.optDoubleOrNull("total_return"),
+                maxDrawdown = obj.optDoubleOrNull("max_drawdown"),
+                sharpe = obj.optDoubleOrNull("sharpe"),
+                nOrders = obj.optInt("n_orders"),
+                constraintViolations = obj.optInt("constraint_violations"),
+            )
+        }
+        val costSensitivity = oos.optJSONArray("cost_sensitivity").mapObjects { obj ->
+            val scenario = obj.optString("scenario")
+            val roundTrip = "%.4f".format(obj.optDouble("round_trip"))
+            val ret = obj.optDoubleOrNull("total_return")
+            val retText = ret?.let { "%.4f".format(it) } ?: "-"
+            scenario + ": 往返 " + roundTrip + " -> 收益 " + retText
+        }
+        val frozen = root.optJSONObject("frozen_decision_layer") ?: JSONObject()
+        val versions = root.optJSONObject("versions") ?: JSONObject()
+        return ResearchBundle(
+            generatedAtUtc = meta.optString("generated_at_utc"),
+            researchStatus = meta.optString("research_status"),
+            ruleVersion = meta.optString("rule_version"),
+            dataSnapshotId = meta.optString("data_snapshot_id"),
+            disclaimer = meta.optString("disclaimer"),
+            signalsEnabled = meta.optBoolean("signals_enabled", false),
+            autoTradingEnabled = meta.optBoolean("auto_trading_enabled", false),
+            admitted = admission.optInt("admitted"),
+            failed = admission.optInt("failed"),
+            insufficientEvidence = admission.optInt("insufficient_evidence"),
+            strategyDecision = admission.optString("strategy_decision"),
+            tasks = admission.optJSONArray("tasks").mapObjects { obj ->
+                ResearchTask(
+                    task = obj.optString("task"),
+                    model = obj.optString("model"),
+                    decision = obj.optString("decision"),
+                    oosBrier = obj.optDoubleOrNull("oos_brier"),
+                    m0Brier = obj.optDoubleOrNull("m0_brier"),
+                    m1Brier = obj.optDoubleOrNull("m1_brier"),
+                    oosEce = obj.optDoubleOrNull("oos_ece"),
+                    calibration = obj.optString("calibration"),
+                    neffOos = obj.optDoubleOrNull("neff_oos"),
+                    sampleGate = obj.optBoolean("sample_gate"),
+                )
+            },
+            symbols = symbols,
+            history = history,
+            conflicts = conflicts,
+            decisions = decisions,
+            strategyRows = strategyRows,
+            conditional = root.optJSONObject("conditional_statistics")
+                ?.optJSONArray("cells")
+                ?.mapObjects { obj ->
+                    ResearchConditionalCell(
+                        symbol = obj.optString("symbol"),
+                        horizonDays = obj.optInt("horizon_days"),
+                        side = obj.optString("side"),
+                        regime = obj.optString("regime"),
+                        bucket = obj.optString("bucket"),
+                        n = obj.optInt("n"),
+                        nEff = obj.optDouble("n_eff", 0.0),
+                        rate = obj.optDoubleOrNull("rate"),
+                        ciLo = obj.optDoubleOrNull("ci_lo"),
+                        ciHi = obj.optDoubleOrNull("ci_hi"),
+                        medianReturn = obj.optDoubleOrNull("median_return"),
+                        event = obj.optString("event"),
+                    )
+                }
+                ?: emptyList(),
+            costSensitivity = costSensitivity,
+            frozenBatchPlan = frozen.optString("plan"),
+            frozenPositionWeights = frozen.optJSONObject("position_weights")?.toString(),
+            frozenRiskBudget = frozen.optJSONObject("risk_budget")?.toString(),
+            versionDataSha = versions.optString("data_snapshot_sha256"),
+            versionConfigSha = versions.optString("research_config_sha256"),
+            versionPreregSha = versions.optString("prereg_sha256"),
+        )
+    }
+}
+
+private inline fun <T> JSONArray?.mapObjects(block: (JSONObject) -> T): List<T> {
+    if (this == null) return emptyList()
+    val out = ArrayList<T>(length())
+    for (index in 0 until length()) {
+        val item = optJSONObject(index) ?: continue
+        out.add(block(item))
+    }
+    return out
+}
+
+private fun JSONObject.optDoubleOrNull(key: String): Double? {
+    if (!has(key) || isNull(key)) return null
+    val value = optDouble(key, Double.NaN)
+    return if (value.isFinite()) value else null
+}

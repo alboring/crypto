@@ -1,0 +1,426 @@
+package com.cryptoradar.app.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.json.JSONArray
+import org.json.JSONObject
+
+private const val ALERT_HISTORY_RETENTION_MILLIS = 7L * 24L * 60L * 60L * 1_000L
+private const val MAX_ALERT_HISTORY_RECORDS = 500
+
+private const val SETTINGS_DATASTORE_NAME = "cryptoradar_settings"
+
+val Context.cryptoRadarSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = SETTINGS_DATASTORE_NAME,
+)
+
+/**
+ * Abstraction over persisted CryptoRadar settings so callers and tests stay decoupled from Android Context.
+ */
+interface SettingsRepository {
+    val settingsFlow: Flow<CryptoRadarSettings>
+
+    suspend fun currentSettings(): CryptoRadarSettings
+
+    suspend fun updateMonitoredSymbols(symbols: List<String>)
+
+    suspend fun addMonitoredSymbol(symbol: String)
+
+    suspend fun removeMonitoredSymbol(symbol: String)
+
+    suspend fun updateAlertScoreThreshold(threshold: Int)
+
+    suspend fun updateTopAlertThreshold(threshold: Int)
+
+    suspend fun updateFlashCrashThresholdPercent(thresholdPercent: Double)
+
+    suspend fun updateRestBaseUrl(url: String)
+
+    suspend fun updateWssBaseUrl(url: String)
+
+    suspend fun updateDeepSeekSettings(baseUrl: String, apiKey: String, model: String)
+
+    suspend fun updateBackgroundScanIntervalMinutes(minutes: Int)
+
+    suspend fun updateTradingDiscipline(text: String)
+
+    suspend fun updateBatchStrategy(firstDiscountPercent: Int, stepDeclinePercent: Int, tierCount: Int)
+
+    suspend fun lastBottomAlertTimestamp(symbol: String): Long?
+
+    suspend fun recordBottomAlertTimestamp(symbol: String, timestampMillis: Long)
+
+    suspend fun lastTopAlertTimestamp(symbol: String): Long?
+
+    suspend fun recordTopAlertTimestamp(symbol: String, timestampMillis: Long)
+
+    suspend fun recentAlertHistory(symbol: String, sinceTimestampMillis: Long): List<AlertHistoryRecord>
+
+    suspend fun exportAlertHistoryRecords(): List<AlertHistoryRecord> = emptyList()
+
+    suspend fun recordAlertHistory(record: AlertHistoryRecord)
+
+    suspend fun resetToDefaults()
+}
+
+/**
+ * Jetpack DataStore Preferences implementation of [SettingsRepository].
+ */
+class DataStoreSettingsRepository(
+    private val dataStore: DataStore<Preferences>,
+    private val json: Json = Json { ignoreUnknownKeys = true },
+) : SettingsRepository {
+
+    override val settingsFlow: Flow<CryptoRadarSettings> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            val rawSymbols = preferences[Keys.MONITORED_SYMBOLS]
+            val symbols = decodeSymbols(rawSymbols)
+            val threshold = preferences[Keys.ALERT_SCORE_THRESHOLD]
+                ?.let(SettingsSanitizer::clampThreshold)
+                ?: CryptoRadarSettings.DEFAULT_ALERT_SCORE_THRESHOLD
+            val topThreshold = preferences[Keys.TOP_ALERT_THRESHOLD]
+                ?.let(SettingsSanitizer::clampTopThreshold)
+                ?: CryptoRadarSettings.DEFAULT_TOP_ALERT_THRESHOLD
+            val restBaseUrl = SettingsSanitizer.normalizeRestBaseUrl(preferences[Keys.REST_BASE_URL])
+            val wssBaseUrl = SettingsSanitizer.normalizeWssBaseUrl(preferences[Keys.WSS_BASE_URL])
+            val flashCrashThreshold = SettingsSanitizer.normalizeFlashCrashThresholdPercent(
+                preferences[Keys.FLASH_CRASH_THRESHOLD_PERCENT],
+            )
+            val deepseekBaseUrl = SettingsSanitizer.normalizeDeepSeekBaseUrl(
+                preferences[Keys.DEEPSEEK_BASE_URL],
+            )
+            val deepseekApiKey = SettingsSanitizer.normalizeDeepSeekApiKey(
+                preferences[Keys.DEEPSEEK_API_KEY],
+            )
+            val deepseekModel = SettingsSanitizer.normalizeDeepSeekModel(
+                preferences[Keys.DEEPSEEK_MODEL],
+            )
+            val scanInterval = preferences[Keys.BACKGROUND_SCAN_INTERVAL_MINUTES]
+                ?.let(SettingsSanitizer::clampBackgroundScanIntervalMinutes)
+                ?: CryptoRadarSettings.DEFAULT_BACKGROUND_SCAN_INTERVAL_MINUTES
+            val tradingDiscipline = SettingsSanitizer.normalizeTradingDiscipline(
+                preferences[Keys.TRADING_DISCIPLINE],
+            )
+            val firstDiscount = preferences[Keys.BATCH_FIRST_ORDER_DISCOUNT]
+                ?.let(SettingsSanitizer::clampBatchFirstOrderDiscountPercent)
+                ?: CryptoRadarSettings.DEFAULT_BATCH_FIRST_ORDER_DISCOUNT_PERCENT
+            val stepDecline = preferences[Keys.BATCH_STEP_DECLINE]
+                ?.let(SettingsSanitizer::clampBatchStepDeclinePercent)
+                ?: CryptoRadarSettings.DEFAULT_BATCH_STEP_DECLINE_PERCENT
+            val tierCount = preferences[Keys.BATCH_TIER_COUNT]
+                ?.let(SettingsSanitizer::clampBatchTierCount)
+                ?: CryptoRadarSettings.DEFAULT_BATCH_TIER_COUNT
+
+            CryptoRadarSettings(
+                monitoredSymbols = symbols,
+                alertScoreThreshold = threshold,
+                topAlertThreshold = topThreshold,
+                flashCrashThresholdPercent = flashCrashThreshold,
+                restBaseUrl = restBaseUrl,
+                wssBaseUrl = wssBaseUrl,
+                deepseekBaseUrl = deepseekBaseUrl,
+                deepseekApiKey = deepseekApiKey,
+                deepseekModel = deepseekModel,
+                backgroundScanIntervalMinutes = scanInterval,
+                tradingDiscipline = tradingDiscipline,
+                batchFirstOrderDiscountPercent = firstDiscount,
+                batchStepDeclinePercent = stepDecline,
+                batchTierCount = tierCount,
+            )
+        }
+
+    override suspend fun currentSettings(): CryptoRadarSettings = settingsFlow.first()
+
+    override suspend fun updateMonitoredSymbols(symbols: List<String>) {
+        val normalized = SettingsSanitizer.normalizeSymbols(symbols)
+        dataStore.edit { preferences ->
+            preferences[Keys.MONITORED_SYMBOLS] = json.encodeToString(normalized)
+        }
+    }
+
+    override suspend fun addMonitoredSymbol(symbol: String) {
+        val normalized = SettingsSanitizer.normalizeSymbol(symbol)
+        if (normalized.isEmpty()) return
+
+        dataStore.edit { preferences ->
+            val current = decodeSymbols(preferences[Keys.MONITORED_SYMBOLS])
+            if (normalized !in current) {
+                preferences[Keys.MONITORED_SYMBOLS] = json.encodeToString(current + normalized)
+            }
+        }
+    }
+
+    override suspend fun removeMonitoredSymbol(symbol: String) {
+        val normalized = SettingsSanitizer.normalizeSymbol(symbol)
+        if (normalized.isEmpty()) return
+
+        dataStore.edit { preferences ->
+            val current = decodeSymbols(preferences[Keys.MONITORED_SYMBOLS])
+            val updated = current.filterNot { it == normalized }
+            preferences[Keys.MONITORED_SYMBOLS] = json.encodeToString(updated)
+        }
+    }
+
+    override suspend fun updateAlertScoreThreshold(threshold: Int) {
+        val clamped = SettingsSanitizer.clampThreshold(threshold)
+        dataStore.edit { preferences ->
+            preferences[Keys.ALERT_SCORE_THRESHOLD] = clamped
+        }
+    }
+
+    override suspend fun updateTopAlertThreshold(threshold: Int) {
+        val clamped = SettingsSanitizer.clampTopThreshold(threshold)
+        dataStore.edit { preferences ->
+            preferences[Keys.TOP_ALERT_THRESHOLD] = clamped
+        }
+    }
+
+    override suspend fun updateFlashCrashThresholdPercent(thresholdPercent: Double) {
+        val normalized = SettingsSanitizer.normalizeFlashCrashThresholdPercent(thresholdPercent)
+        dataStore.edit { preferences ->
+            preferences[Keys.FLASH_CRASH_THRESHOLD_PERCENT] = normalized
+        }
+    }
+
+    override suspend fun updateRestBaseUrl(url: String) {
+        val normalized = SettingsSanitizer.normalizeRestBaseUrl(url)
+        dataStore.edit { preferences ->
+            preferences[Keys.REST_BASE_URL] = normalized
+        }
+    }
+
+    override suspend fun updateWssBaseUrl(url: String) {
+        val normalized = SettingsSanitizer.normalizeWssBaseUrl(url)
+        dataStore.edit { preferences ->
+            preferences[Keys.WSS_BASE_URL] = normalized
+        }
+    }
+
+    override suspend fun updateDeepSeekSettings(baseUrl: String, apiKey: String, model: String) {
+        val normalizedBaseUrl = SettingsSanitizer.normalizeDeepSeekBaseUrl(baseUrl)
+        val normalizedApiKey = SettingsSanitizer.normalizeDeepSeekApiKey(apiKey)
+        val normalizedModel = SettingsSanitizer.normalizeDeepSeekModel(model)
+        dataStore.edit { preferences ->
+            preferences[Keys.DEEPSEEK_BASE_URL] = normalizedBaseUrl
+            preferences[Keys.DEEPSEEK_API_KEY] = normalizedApiKey
+            preferences[Keys.DEEPSEEK_MODEL] = normalizedModel
+        }
+    }
+
+    override suspend fun updateBackgroundScanIntervalMinutes(minutes: Int) {
+        val normalized = SettingsSanitizer.clampBackgroundScanIntervalMinutes(minutes)
+        dataStore.edit { it[Keys.BACKGROUND_SCAN_INTERVAL_MINUTES] = normalized }
+    }
+
+    override suspend fun updateTradingDiscipline(text: String) {
+        val normalized = SettingsSanitizer.normalizeTradingDiscipline(text)
+        dataStore.edit { it[Keys.TRADING_DISCIPLINE] = normalized }
+    }
+
+    override suspend fun updateBatchStrategy(
+        firstDiscountPercent: Int,
+        stepDeclinePercent: Int,
+        tierCount: Int,
+    ) {
+        val firstDiscount = SettingsSanitizer.clampBatchFirstOrderDiscountPercent(firstDiscountPercent)
+        val stepDecline = SettingsSanitizer.clampBatchStepDeclinePercent(stepDeclinePercent)
+        val count = SettingsSanitizer.clampBatchTierCount(tierCount)
+        dataStore.edit { preferences ->
+            preferences[Keys.BATCH_FIRST_ORDER_DISCOUNT] = firstDiscount
+            preferences[Keys.BATCH_STEP_DECLINE] = stepDecline
+            preferences[Keys.BATCH_TIER_COUNT] = count
+        }
+    }
+
+    override suspend fun lastBottomAlertTimestamp(symbol: String): Long? {
+        val normalized = SettingsSanitizer.normalizeSymbol(symbol)
+        if (normalized.isEmpty()) return null
+        return dataStore.data
+            .catch { exception ->
+                if (exception is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw exception
+                }
+            }
+            .first()[Keys.bottomAlertKey(normalized)]
+    }
+
+    override suspend fun recordBottomAlertTimestamp(symbol: String, timestampMillis: Long) {
+        val normalized = SettingsSanitizer.normalizeSymbol(symbol)
+        if (normalized.isEmpty()) return
+        dataStore.edit { preferences ->
+            preferences[Keys.bottomAlertKey(normalized)] = timestampMillis.coerceAtLeast(0L)
+        }
+    }
+
+    override suspend fun lastTopAlertTimestamp(symbol: String): Long? {
+        val normalized = SettingsSanitizer.normalizeSymbol(symbol)
+        if (normalized.isEmpty()) return null
+        return dataStore.data
+            .catch { exception ->
+                if (exception is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw exception
+                }
+            }
+            .first()[Keys.topAlertKey(normalized)]
+    }
+
+    override suspend fun recordTopAlertTimestamp(symbol: String, timestampMillis: Long) {
+        val normalized = SettingsSanitizer.normalizeSymbol(symbol)
+        if (normalized.isEmpty()) return
+        dataStore.edit { preferences ->
+            preferences[Keys.topAlertKey(normalized)] = timestampMillis.coerceAtLeast(0L)
+        }
+    }
+
+    override suspend fun recentAlertHistory(
+        symbol: String,
+        sinceTimestampMillis: Long,
+    ): List<AlertHistoryRecord> {
+        val normalized = SettingsSanitizer.normalizeSymbol(symbol)
+        if (normalized.isEmpty()) return emptyList()
+        val now = System.currentTimeMillis()
+        val retentionFloor = now - ALERT_HISTORY_RETENTION_MILLIS
+        val requestedFloor = maxOf(sinceTimestampMillis, retentionFloor)
+        val raw = dataStore.data
+            .catch { exception ->
+                if (exception is IOException) emit(emptyPreferences()) else throw exception
+            }
+            .first()[Keys.ALERT_HISTORY]
+        return decodeAlertHistory(raw)
+            .filter { it.symbol == normalized }
+            .filter { it.timestampMillis in requestedFloor..now }
+            .sortedByDescending { it.timestampMillis }
+    }
+
+    override suspend fun exportAlertHistoryRecords(): List<AlertHistoryRecord> {
+        val raw = dataStore.data
+            .catch { exception ->
+                if (exception is IOException) emit(emptyPreferences()) else throw exception
+            }
+            .first()[Keys.ALERT_HISTORY]
+        return decodeAlertHistory(raw).sortedBy { it.timestampMillis }
+    }
+
+    override suspend fun recordAlertHistory(record: AlertHistoryRecord) {
+        val normalized = SettingsSanitizer.normalizeSymbol(record.symbol)
+        if (normalized.isEmpty() || record.timestampMillis <= 0L) return
+        val safeRecord = record.copy(
+            symbol = normalized,
+            score = record.score?.coerceIn(0, 100),
+            detail = record.detail?.take(160),
+        )
+        val retentionFloor = System.currentTimeMillis() - ALERT_HISTORY_RETENTION_MILLIS
+        dataStore.edit { preferences ->
+            val records = decodeAlertHistory(preferences[Keys.ALERT_HISTORY])
+                .filter { it.timestampMillis >= retentionFloor }
+                .plus(safeRecord)
+                .sortedBy { it.timestampMillis }
+                .takeLast(MAX_ALERT_HISTORY_RECORDS)
+            preferences[Keys.ALERT_HISTORY] = encodeAlertHistory(records)
+        }
+    }
+
+    override suspend fun resetToDefaults() {
+        dataStore.edit { preferences ->
+            preferences.clear()
+        }
+    }
+
+    private fun decodeSymbols(rawJson: String?): List<String> {
+        if (rawJson == null) return CryptoRadarSettings.DEFAULT_SYMBOLS
+        return try {
+            val decoded = json.decodeFromString<List<String>>(rawJson)
+            SettingsSanitizer.normalizeSymbols(decoded)
+        } catch (_: Exception) {
+            CryptoRadarSettings.DEFAULT_SYMBOLS
+        }
+    }
+
+    private fun decodeAlertHistory(rawJson: String?): List<AlertHistoryRecord> {
+        if (rawJson.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(rawJson)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val symbol = SettingsSanitizer.normalizeSymbol(item.optString("symbol"))
+                    val type = AlertHistoryType.entries.firstOrNull {
+                        it.wireValue == item.optString("type")
+                    } ?: continue
+                    val timestamp = item.optLong("timestamp_ms", 0L)
+                    if (symbol.isBlank() || timestamp <= 0L) continue
+                    add(
+                        AlertHistoryRecord(
+                            symbol = symbol,
+                            type = type,
+                            timestampMillis = timestamp,
+                            score = if (item.isNull("score")) null else item.optInt("score").coerceIn(0, 100),
+                            detail = item.optString("detail").takeIf { it.isNotBlank() }?.take(160),
+                        ),
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodeAlertHistory(records: List<AlertHistoryRecord>): String = JSONArray().apply {
+        records.forEach { record ->
+            put(
+                JSONObject()
+                    .put("symbol", record.symbol)
+                    .put("type", record.type.wireValue)
+                    .put("timestamp_ms", record.timestampMillis)
+                    .put("score", record.score ?: JSONObject.NULL)
+                    .put("detail", record.detail ?: JSONObject.NULL),
+            )
+        }
+    }.toString()
+
+    private object Keys {
+        val MONITORED_SYMBOLS = stringPreferencesKey("monitored_symbols")
+        val ALERT_SCORE_THRESHOLD = intPreferencesKey("alert_score_threshold")
+        val TOP_ALERT_THRESHOLD = intPreferencesKey("top_alert_threshold")
+        val FLASH_CRASH_THRESHOLD_PERCENT = doublePreferencesKey("flash_crash_threshold_percent")
+        val REST_BASE_URL = stringPreferencesKey("rest_base_url")
+        val WSS_BASE_URL = stringPreferencesKey("wss_base_url")
+        val DEEPSEEK_BASE_URL = stringPreferencesKey("deepseek_base_url")
+        val DEEPSEEK_API_KEY = stringPreferencesKey("deepseek_api_key")
+        val DEEPSEEK_MODEL = stringPreferencesKey("deepseek_model")
+        val BACKGROUND_SCAN_INTERVAL_MINUTES = intPreferencesKey("background_scan_interval_minutes")
+        val TRADING_DISCIPLINE = stringPreferencesKey("trading_discipline")
+        val BATCH_FIRST_ORDER_DISCOUNT = intPreferencesKey("batch_first_order_discount_percent")
+        val BATCH_STEP_DECLINE = intPreferencesKey("batch_step_decline_percent")
+        val BATCH_TIER_COUNT = intPreferencesKey("batch_tier_count")
+        val ALERT_HISTORY = stringPreferencesKey("alert_history_json")
+
+        fun bottomAlertKey(symbol: String) = longPreferencesKey("bottom_alert_at_$symbol")
+
+        fun topAlertKey(symbol: String) = longPreferencesKey("lastTopAlertTimestamp_$symbol")
+    }
+}

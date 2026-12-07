@@ -1,0 +1,13 @@
+参数/规则,所属模块,责任阶段,预注册文件,冻结时间,验收门禁,审批方式,代码版本,配置版本,状态
+因子定义与权重,特征层,2/3,SPEC/experiment_preregistration.md,待定,增量价值与稳健性,记录审批,code_manifest.json,research_config.yaml,RESEARCH
+评分与买入阈值,底部模型,2/3,SPEC/experiment_preregistration.md,待定,预注册验证,记录审批,code_manifest.json,research_config.yaml,RESEARCH
+概率校准方法,预测层,2/3,SPEC/experiment_preregistration.md,待定,校准评估,记录审批,code_manifest.json,research_config.yaml,PRE_REGISTERED
+分批状态机,决策层,2/4,SPEC/experiment_preregistration.md,待定,成本后策略比较,记录审批,code_manifest.json,research_config.yaml,PRE_REGISTERED
+仓位函数,风险层,2/5,SPEC/experiment_preregistration.md,待定,风险预算与稳健性,记录审批,code_manifest.json,research_config.yaml,RESEARCH
+顶部风险规则,风险层,2/6,SPEC/experiment_preregistration.md,待定,预测与决策分离,记录审批,code_manifest.json,research_config.yaml,RESEARCH
+数据质量阈值,数据层,1/2,SPEC/data_dictionary.md,2026-12-07T06:22:56.762418+00:00,数据审计,记录审批,code_manifest.json,research_config.yaml,FROZEN
+成本与滑点模型,回测层,2,SPEC/experiment_preregistration.md,2026-12-07T06:22:56.762418+00:00,可解释且可复现,记录审批,code_manifest.json,research_config.yaml,FROZEN
+OOS 准入门槛,验证层,2,SPEC/experiment_preregistration.md,2026-12-07T06:22:56.762418+00:00,一次性 OOS,记录审批,code_manifest.json,research_config.yaml,FROZEN
+原始四维基线定义,特征层/决策层,0,SPEC/baseline/original_four_dimension_baseline.md,2026-12-07T06:22:56.762418+00:00,逐位复现校验 PASS,记录审批,code_manifest.json,research_config.yaml,FROZEN
+激活阈值网格,决策层,2,SPEC/experiment_preregistration.md#A-03,2026-12-07T06:22:56.762418+00:00,VAL 网格选择 + 非退化约束,记录审批,code_manifest.json,research_config.yaml,PRE_REGISTERED
+置信度四分量口径,决策层,2,SPEC/experiment_preregistration.md#A-03,2026-12-07T06:22:56.762418+00:00,分量来源可验证,记录审批,code_manifest.json,research_config.yaml,PRE_REGISTERED

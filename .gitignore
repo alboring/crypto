@@ -1,0 +1,40 @@
+# ---- secrets: never commit -------------------------------------------------------
+*.jks
+*.keystore
+keystore.properties
+/local.properties
+*.p12
+*.pem
+*.env
+.env*
+
+# ---- build toolchain (project-local JDK, 300MB, not project content) --------------
+/.toolchain/
+
+# ---- Gradle build outputs (regenerable) --------------------------------------------
+.gradle/
+.kotlin/
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+
+# ---- research caches (regenerable) -------------------------------------------------
+/CryptoRadar_2.0/DATA/processed/
+/CryptoRadar_2.0/EXPERIMENTS/results/__pycache__/
+
+# ---- large binaries: keep the signed release APK, drop debug builds ----------------
+/CryptoRadar_2.0/RELEASE/apk/app-debug.apk
+*.apk
+!/CryptoRadar_2.0/RELEASE/apk/app-release.apk
+*.zip
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# ---- editor / OS --------------------------------------------------------------------
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

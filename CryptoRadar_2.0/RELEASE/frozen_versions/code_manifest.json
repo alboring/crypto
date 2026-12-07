@@ -1,0 +1,121 @@
+{
+  "generated_at_utc": "2026-12-07T06:22:56.762418+00:00",
+  "files": [
+    {
+      "file": "SRC/audit/statistics.py",
+      "sha256": "bae8cb3b1d2ebe2c5106860e73652981c9049316176826541cca00fd5a9c2ff5",
+      "bytes": 6093
+    },
+    {
+      "file": "SRC/backtest/engine.py",
+      "sha256": "7ef88ac4d03155e627903e4031fe224a8546a5b073d69d1bf4de83126def9abc",
+      "bytes": 15462
+    },
+    {
+      "file": "SRC/calibration/calibration.py",
+      "sha256": "f4f9456ceb7ea3a2baa5af0c85355297bcb78f319b6afcd11595805a3742c5db",
+      "bytes": 4391
+    },
+    {
+      "file": "SRC/common/metrics.py",
+      "sha256": "834f93a91d32ed2cd380a54207be73d52f5e551e11596007ee8f27278c455d0c",
+      "bytes": 8717
+    },
+    {
+      "file": "SRC/common/util.py",
+      "sha256": "f8db5f1aed1466d7a4db61dcce98193069e01c1a3b453b054e8215269abe4968",
+      "bytes": 4590
+    },
+    {
+      "file": "SRC/data/build_manifest.py",
+      "sha256": "2936ef69ab7b787c857cb1b04fb033291e838d38043b3ba8dfbe419c9804775c",
+      "bytes": 5920
+    },
+    {
+      "file": "SRC/data/dataset.py",
+      "sha256": "b33acd8ffb30d890f8206ecb47b91ca92973e4f13c751b59c29339b14644d859",
+      "bytes": 8863
+    },
+    {
+      "file": "SRC/data/fetch_fng.py",
+      "sha256": "cb46c3c86e045e2957f6dec251094dd376bbd0b5453c94dff82f20fa57f80784",
+      "bytes": 3567
+    },
+    {
+      "file": "SRC/data/fetch_gate_crosscheck.py",
+      "sha256": "d3506d506133d145bc95254d9426ecf572bfb69547616ea93d629389c4e2d024",
+      "bytes": 4797
+    },
+    {
+      "file": "SRC/data/fetch_market.py",
+      "sha256": "92ddcc6a93d0bcaa668b6073f490d7190c0a3728d538c86c73e0486d12e398e6",
+      "bytes": 17697
+    },
+    {
+      "file": "SRC/data/stage1_audit.py",
+      "sha256": "003b4b15582753563e57e90ae7ee800cc2795b35bd50a62fbf6ebdf7993f9e5a",
+      "bytes": 7791
+    },
+    {
+      "file": "SRC/features/baseline.py",
+      "sha256": "21f2d72aed7573746f3820e2a2a1e913d04fcbb274c5b3ede8bc8d06b92df09d",
+      "bytes": 13699
+    },
+    {
+      "file": "SRC/features/factors.py",
+      "sha256": "ca6452a3bc0e4c8c394d4f258ec5aa5a7ba699aae5e5ae9fb861c7bd9ef73bc5",
+      "bytes": 9351
+    },
+    {
+      "file": "SRC/features/screening.py",
+      "sha256": "1506cc20071a4a52955a7bc721644f6cbbe2507ae143bb42fe81b974d58b2ea8",
+      "bytes": 3699
+    },
+    {
+      "file": "SRC/labels/labels.py",
+      "sha256": "a24de3e98b6c3b05988a534a4ac1a3d2a8a9109424150001403065e2a203f21a",
+      "bytes": 4165
+    },
+    {
+      "file": "SRC/models/models.py",
+      "sha256": "1a08e7f6c9ad93eaf296cc287eeebfbc3d059f5be21b3871cd94a2f1e95b79bf",
+      "bytes": 6595
+    },
+    {
+      "file": "SRC/pipeline/pipeline_common.py",
+      "sha256": "a7352a895681ee23f5873e16af9a39b8aff520abda68c26d9ddd12fc0bcacd03",
+      "bytes": 5346
+    },
+    {
+      "file": "SRC/pipeline/run_models.py",
+      "sha256": "482eea690433bb81c913ecdbd15365a69ae3fccdddd24037382cd21e66c156b8",
+      "bytes": 15030
+    },
+    {
+      "file": "SRC/pipeline/run_oos.py",
+      "sha256": "0af164c60f3382d120fe69e242cad5a13429e790494f560d4e9d2d2ca19e1a50",
+      "bytes": 18925
+    },
+    {
+      "file": "SRC/pipeline/run_release.py",
+      "sha256": "734df4b15d0ee5ce3f246f79f5c7374971f5af2ac08a7030e938af13f547682f",
+      "bytes": 11352
+    },
+    {
+      "file": "SRC/pipeline/run_selection.py",
+      "sha256": "66f7229cdf1ddd88db4105a988212dc8c5d54597abd8fec7e1d7f7e6b37a9f33",
+      "bytes": 11508
+    },
+    {
+      "file": "SRC/pipeline/run_strategies.py",
+      "sha256": "88b12ac61e837493079d2405ca8ce23a8c58046f381d06f8df52c69c8b6722eb",
+      "bytes": 12319
+    },
+    {
+      "file": "SRC/portfolio/position.py",
+      "sha256": "53ba15f82599dd50166deb67617c0d7516cae67c4b51fff360764d6ff819a0ed",
+      "bytes": 4654
+    }
+  ],
+  "code_version_sha256": "9042872ee6a70a0f2c60039dfb921886019eb1cd4641e55f610fda2335c05561"
+}

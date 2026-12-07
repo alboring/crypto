@@ -1,0 +1,34 @@
+# CryptoRadar 2.0 生产配置
+# 状态：所有预测组件均未通过准入 -> 生产默认值为空，仅保留可审计的只读展示配置。
+version: "1.0"
+generated_at_utc: "2026-12-07T06:22:56.762418+00:00"
+frozen_status: RESEARCH_OBSERVATION
+production_trading_enabled: false
+auto_trading_enabled: false
+signal_output_enabled: false
+approved_models: []
+rejected_models: 10
+insufficient_evidence_models: 8
+admitted_strategies: []
+research_config_source: CONFIG/research_config.yaml
+research_config_sha256: "0522afb0a6118bba16265df60ac60aa60c2aeb8a1f47f95b2aa087853011d374"
+data_snapshot_id: stage1_data_snapshot_manifest
+data_snapshot_sha256_of_manifest: "7d910db1f4e9d0137e58440a8a3b6d04e74eef4afd1f501025adc1915e3ea4fa"
+rules:
+  emit_buy_signal: false
+  emit_position_advice: false
+  emit_reduce_advice: false
+  emit_hold_risk: true
+  emit_confidence_breakdown: true
+  emit_data_quality_status: true
+  emit_prediction_history: true
+  emit_conflict_log: true
+  ai_scope: read_only_audit
+  ai_may_modify_predictions: false
+  ai_may_modify_user_inputs: false
+  ai_may_place_orders: false
+  ai_may_modify_model_config: false
+display:
+  admission_banner_required: true
+  uncalibrated_label_required: true
+  confidence_components: [data_completeness, calibration_confidence, model_uncertainty, regime_support]

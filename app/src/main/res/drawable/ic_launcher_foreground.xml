@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Radar rings stay inside the 66dp adaptive-icon safe zone. -->
+    <path
+        android:strokeColor="#FF34D399"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M54,24 A30,30 0 1,1 53.99,24 Z" />
+    <path
+        android:strokeColor="#FF34D399"
+        android:strokeAlpha="0.6"
+        android:strokeWidth="2"
+        android:fillColor="#00000000"
+        android:pathData="M54,38 A16,16 0 1,1 53.99,38 Z" />
+    <group
+        android:scaleX="1.9"
+        android:scaleY="1.9"
+        android:translateX="31.2"
+        android:translateY="31.2">
+        <path
+            android:fillColor="#FF34D399"
+            android:pathData="M20.94,11C20.48,6.83 17.17,3.52 13,3.06V1H11V3.06C6.83,3.52 3.52,6.83 3.06,11H1V13H3.06C3.52,17.17 6.83,20.48 11,20.94V23H13V20.94C17.17,20.48 20.48,17.17 20.94,13H23V11H20.94M12,19C8.13,19 5,15.87 5,12S8.13,5 12,5 19,8.13 19,12 15.87,19 12,19M12,8C9.79,8 8,9.79 8,12S9.79,16 12,16 16,14.21 16,12 14.21,8 12,8Z" />
+    </group>
+</vector>

@@ -1,0 +1,27 @@
+# Normalise text to LF in the repository; check out CRLF on Windows.
+* text=auto eol=lf
+
+# Batch and PowerShell must keep CRLF to run on Windows.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Source and documentation.
+*.kt text
+*.kts text
+*.java text
+*.py text
+*.md text
+*.xml text
+*.yml text
+*.yaml text
+*.json text
+*.toml text
+*.properties text
+
+# Data snapshots are hashed byte-for-byte: never convert line endings.
+*.csv -text
+*.gz binary
+*.apk binary
+*.zip binary
+*.jar binary

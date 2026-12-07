@@ -1,0 +1,90 @@
+{
+  "approval_id": "APPROVAL-OOS-001",
+  "created_at_utc": "2026-12-07T06:21:03.630569+00:00",
+  "scope": "CryptoRadar 2.0 OOS evaluation (single formal run)",
+  "frozen_configuration": {
+    "plan": {
+      "id": "B4",
+      "name": "probability_gated",
+      "weights": [
+        15,
+        20,
+        30,
+        35
+      ],
+      "drawdowns": [
+        0,
+        5,
+        10,
+        15
+      ],
+      "trigger": "price_drawdown_and_p_positive_0.55"
+    },
+    "weights": {
+      "id": "g11",
+      "w_E": 0.5,
+      "w_R": 0.25,
+      "w_Q": 0.25,
+      "w_V": 0.5,
+      "w_H": 0.25
+    },
+    "risk_budget": {
+      "max_single_position": 0.25,
+      "max_total_position": 0.6,
+      "min_cash_reserve": 0.1,
+      "max_single_add": 0.1,
+      "max_portfolio_drawdown": 0.25
+    },
+    "cost_model": {
+      "fee_per_side": 0.001,
+      "slippage_per_side": 0.0005,
+      "round_trip_label_rate": 0.003,
+      "optimistic_round_trip": 0.001,
+      "pessimistic_round_trip": 0.006,
+      "min_order_usdt": 10.0,
+      "quantity_decimals": 8,
+      "price_source_note": "assumed_conservative_not_real_fill_replay"
+    },
+    "benchmark_set": [
+      "cash",
+      "buy_and_hold",
+      "four_dimension_baseline_strategy"
+    ],
+    "metrics": "pre-registered formulas in SPEC/experiment_preregistration.md sec. 14"
+  },
+  "model_decisions": {
+    "BTC_7_bottom_opportunity": "FAIL",
+    "BTC_7_top_risk": "FAIL",
+    "BTC_30_bottom_opportunity": "FAIL",
+    "BTC_30_top_risk": "FAIL",
+    "BTC_90_bottom_opportunity": "INSUFFICIENT_EVIDENCE",
+    "BTC_90_top_risk": "INSUFFICIENT_EVIDENCE",
+    "ETH_7_bottom_opportunity": "FAIL",
+    "ETH_7_top_risk": "FAIL",
+    "ETH_30_bottom_opportunity": "INSUFFICIENT_EVIDENCE",
+    "ETH_30_top_risk": "INSUFFICIENT_EVIDENCE",
+    "ETH_90_bottom_opportunity": "INSUFFICIENT_EVIDENCE",
+    "ETH_90_top_risk": "INSUFFICIENT_EVIDENCE",
+    "SOL_7_bottom_opportunity": "FAIL",
+    "SOL_7_top_risk": "FAIL",
+    "SOL_30_bottom_opportunity": "FAIL",
+    "SOL_30_top_risk": "FAIL",
+    "SOL_90_bottom_opportunity": "INSUFFICIENT_EVIDENCE",
+    "SOL_90_top_risk": "INSUFFICIENT_EVIDENCE"
+  },
+  "strategy_gates": {
+    "models_admitted": 0,
+    "underlying_model_admitted": false,
+    "sharpe_beats_buy_and_hold": true,
+    "drawdown_not_worse_than_buy_and_hold": true,
+    "pessimistic_cost_excess_positive": true,
+    "zero_constraint_violations": true,
+    "oos_neff_available": true
+  },
+  "strategy_decision": "FAIL",
+  "admitted_models": [],
+  "approval_role": "research_agent_automatic_gate_evaluation",
+  "approval_note": "No user or external approver was available in this run; the gate evaluation is machine-generated from the pre-registered thresholds.",
+  "code_version": "SRC (see RELEASE/frozen_versions/code_manifest.json)",
+  "config_version": "CONFIG/research_config.yaml"
+}

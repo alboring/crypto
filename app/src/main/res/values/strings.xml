@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CryptoRadar</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">雷达看板</string>
+    <string name="nav_research">研究快照</string>
+    <string name="nav_settings">参数设置</string>
+
+    <!-- Dashboard header -->
+    <string name="app_subtitle">底部机会 · 顶部风险实时监测</string>
+    <string name="connection_live">实时</string>
+    <string name="connection_connecting">连接中</string>
+    <string name="connection_reconnecting">重连中</string>
+    <string name="connection_disconnected">已断开</string>
+    <string name="connection_stale">数据陈旧</string>
+
+    <!-- Market overview card -->
+    <string name="fng_waiting">等待恐慌贪婪指数</string>
+    <string name="fng_source">Alternative.me · %1$s</string>
+    <string name="flash_crash_hint">OKX 实时行情 · 1m 插针 ≥ %1$s%%</string>
+    <string name="refresh_scanning">正在刷新全量 K 线</string>
+    <string name="refresh_manual">↻  手动刷新全量 K 线</string>
+    <string name="clock_never">尚未刷新</string>
+    <string name="subscription_error">OKX 订阅异常：%1$s</string>
+    <string name="empty_markets">监控列表为空。点击右上角 + 添加 OKX USDT 现货。</string>
+    <string name="radar_overview_title">市场雷达概览</string>
+
+    <!-- Delete confirmation -->
+    <string name="delete_title">删除 %1$s？</string>
+    <string name="delete_text">将停止该币种的实时行情与插针监测。</string>
+    <string name="delete_confirm">删除</string>
+    <string name="delete_cancel">取消</string>
+    <string name="swipe_delete_label">删除 %1$s</string>
+
+    <!-- Add symbol dialog -->
+    <string name="add_dialog_title">添加监控币种</string>
+    <string name="add_dialog_label">币种代码</string>
+    <string name="add_dialog_placeholder">例如 BTC</string>
+    <string name="add_dialog_supporting">将校验 OKX {代码}-USDT 现货交易对</string>
+    <string name="add_dialog_confirm">校验并添加</string>
+
+    <!-- Market card -->
+    <string name="market_quote_suffix">/ USDT</string>
+    <string name="value_placeholder">--</string>
+    <string name="change_24h">24h %1$s%%</string>
+    <string name="change_24h_waiting">24h 等待行情</string>
+    <string name="flash_crash_badge">⚡ 1m急跌插针  -%1$s%%</string>
+    <string name="funding_waiting">资金费率  等待推送</string>
+    <string name="funding_value">资金费率  %1$s%%%2$s</string>
+    <string name="funding_suffix_realtime"> · 实时</string>
+    <string name="funding_suffix_fallback"> · 无永续/降级</string>
+    <string name="details_expand">详情 ▼</string>
+    <string name="details_collapse">收起 ▲</string>
+    <string name="score_ring_label">共振分</string>
+    <string name="score_ring_bottom_label">底部</string>
+    <string name="score_ring_top_label">顶部</string>
+    <string name="score_bottom_short">底 %1$s</string>
+    <string name="score_top_short">顶 %1$s</string>
+    <string name="score_tab_bottom">底部共振明细</string>
+    <string name="score_tab_top">顶部过热明细</string>
+    <string name="section_score_factors">顶底评分 · 四维因子</string>
+    <string name="section_price_structure">价格结构</string>
+    <string name="btn_calculate_batch">分批抄底 / 止盈计算</string>
+    <string name="hint_delete_symbol">左滑或长按卡片删除币种</string>
+    <string name="ai_audit_button">🤖 AI 实时风控审计</string>
+    <string name="ai_audit_run">生成诊断</string>
+    <string name="ai_audit_loading">正在获取风控审计…</string>
+    <string name="ai_audit_copy">复制诊断文本</string>
+    <string name="ai_audit_refresh">重新刷新</string>
+    <string name="ai_reasoner_badge">R1 深度推演</string>
+    <string name="ai_discipline_check">纪律校验</string>
+    <string name="ai_counter_evidence">核心矛盾与反证</string>
+    <string name="ai_tier_suggestions">挂单修正建议</string>
+    <string name="ai_no_tier_suggestions">本次未提供档位调整建议，当前计算器方案保持不变。</string>
+    <string name="ai_suggested_tier_line">%1$d档 · 折扣 %2$s%% · 权重 %3$s%%</string>
+    <string name="ai_apply_tiers">应用 AI 建议档位</string>
+    <string name="ai_tiers_applied">已应用 AI 建议档位</string>
+    <string name="ai_tiers_reset">恢复个人档位</string>
+    <string name="ai_tiers_applied_message">AI 建议档位已回填，挂单价格和权重已重算</string>
+    <string name="ai_tiers_reset_message">已恢复当前个人分批参数</string>
+    <string name="last_tick">最后更新 %1$s</string>
+    <string name="last_tick_waiting">等待推送</string>
+
+    <!-- Score dimensions -->
+    <string name="dim_mayer_title">Mayer Multiple</string>
+    <string name="dim_rsi_title">Wilder RSI(14)</string>
+    <string name="dim_funding_title">资金费率</string>
+    <string name="dim_fng_title">恐慌贪婪指数</string>
+    <string name="dim_score_fraction">%1$d / %2$d</string>
+    <string name="ma_partial">MA%1$d(部分)</string>
+    <string name="ma_full">MA200</string>
+    <string name="mayer_value">%1$s · %2$s %3$s</string>
+    <string name="rsi_value">日线 %1$s · 周线 %2$s</string>
+    <string name="fng_value">%1$s · %2$s</string>
+    <string name="fng_waiting_data">等待数据</string>
+
+    <!-- Chart -->
+    <string name="chart_title">日线趋势</string>
+    <string name="chart_subtitle">最近 %1$d / %2$d 天 · 收盘价与 %3$d日简单均线</string>
+    <string name="chart_empty_title">暂无有效日线数据</string>
+    <string name="chart_empty_message">收到收盘价后，将在这里展示近 90 日走势与 200 日均线。</string>
+    <string name="chart_first_day">首日 · %1$s</string>
+    <string name="chart_latest">最新 · %1$s</string>
+    <string name="chart_legend_close">收盘价</string>
+    <string name="chart_legend_sma">%1$d日 SMA%2$s</string>
+    <string name="chart_partial_suffix"> · 部分窗口</string>
+    <string name="chart_partial_note">部分早期点的 SMA 使用不足 200 日的已有样本计算</string>
+    <string name="chart_single_point">当前仅有 1 个数据点，新增日线后将连接为折线。</string>
+
+    <!-- Settings -->
+    <string name="settings_title">参数设置</string>
+    <string name="settings_subtitle">策略阈值自动保存；纪律文本点击保存，高级配置单独收纳。</string>
+    <string name="card_alert_threshold">抄底报警阈值</string>
+    <string name="alert_threshold_label">总分达到阈值时发送系统通知</string>
+    <string name="alert_threshold_value">%1$d 分</string>
+    <string name="card_top_alert_threshold">逃顶报警阈值</string>
+    <string name="top_alert_threshold_label">顶部评分达到阈值时发送高优先级通知</string>
+    <string name="card_flash_threshold">1分钟急跌插针报警阈值</string>
+    <string name="flash_threshold_label">单根 1m K线开盘价至最低价跌幅</string>
+    <string name="flash_threshold_value">%1$s%%</string>
+    <string name="card_scan_interval">后台扫描频率</string>
+    <string name="scan_interval_label">联网后台巡检周期</string>
+    <string name="scan_interval_value">每 %1$d 分钟</string>
+    <string name="card_trading_discipline">我的交易纪律</string>
+    <string name="trading_discipline_desc">记录你希望遵守的仓位与执行规则，保存于本机，供后续风控审计提示使用。</string>
+    <string name="trading_discipline_label">交易纪律（最多 1200 字）</string>
+    <string name="trading_discipline_placeholder">例如：只做 1x 纯现货；单次计划投入不超过可用资金的 20%；按预设档位执行，不因短时波动追单；下单前重新核对风险与资金安排。</string>
+    <string name="btn_save_discipline">保存交易纪律</string>
+    <string name="discipline_saved">交易纪律已保存在本机</string>
+    <string name="advanced_network_entry">⚙ 高级与网络诊断</string>
+    <string name="advanced_network_title">高级与网络诊断</string>
+    <string name="card_network">网络接口配置</string>
+    <string name="label_rest_url">REST Base URL</string>
+    <string name="label_wss_url">WebSocket URL</string>
+    <string name="btn_reset_network">恢复默认</string>
+    <string name="btn_save_network">保存配置</string>
+    <string name="msg_network_reset">已恢复默认网络接口</string>
+    <string name="msg_rest_invalid">请输入有效的 https:// REST 地址（禁用明文 http）</string>
+    <string name="msg_wss_invalid">请输入有效的 wss:// WebSocket 地址（禁用明文 ws）</string>
+    <string name="msg_network_saved">网络配置已保存，将立即生效</string>
+    <string name="card_deepseek">DeepSeek AI 风控引擎（可选）</string>
+    <string name="deepseek_desc">配置后可在币种详情主动审计；后台仅在真实高优先级报警通过 12 小时冷却后调用 deepseek-chat。API Key 仅保存在本机，留空时不会发送 AI 请求。</string>
+    <string name="deepseek_base_url">DeepSeek Base URL（HTTPS）</string>
+    <string name="deepseek_api_key">DeepSeek API Key</string>
+    <string name="deepseek_model_label">模型</string>
+    <string name="deepseek_model_chat">deepseek-chat</string>
+    <string name="deepseek_model_reasoner">deepseek-reasoner</string>
+    <string name="btn_save_deepseek">保存配置</string>
+    <string name="btn_test_deepseek">测试 API 连通性</string>
+    <string name="deepseek_testing">正在测试…</string>
+    <string name="msg_deepseek_key_missing">请先在参数设置中填写 DeepSeek API Key</string>
+    <string name="msg_deepseek_url_invalid">请输入有效的 HTTPS DeepSeek Base URL</string>
+    <string name="msg_deepseek_settings_saved">DeepSeek 配置已保存在本机</string>
+    <string name="msg_deepseek_test_success">DeepSeek API 连通成功</string>
+    <string name="msg_deepseek_test_failed">DeepSeek API 测试失败：%1$s</string>
+    <string name="card_background">后台监测与测试</string>
+    <string name="background_desc">WorkManager 每 %1$d 分钟在联网状态下巡检底部与顶部评分；系统可能按省电策略延迟执行。</string>
+    <string name="notifications_enabled">系统通知已启用</string>
+    <string name="notifications_disabled">系统通知未启用</string>
+    <string name="btn_test_alert">立即触发一次测试报警</string>
+    <string name="test_alert_desc">强制测试忽略 12 小时冷却；无达标币种时也会发送结果通知，且不会写入正常报警冷却时间。</string>
+    <string name="msg_test_blocked">系统通知已被关闭，测试报警无法发送。请在系统设置中开启。</string>
+    <string name="msg_test_failed">测试报警失败：%1$s</string>
+    <string name="msg_test_done">测试报警已发送</string>
+
+    <!-- Batch DCA calculator -->
+    <string name="batch_title">%1$s · 4档分批抄底</string>
+    <string name="batch_desc">金字塔左侧限价挂单方案，打开时的最新价固定为基准价 P0。</string>
+    <string name="batch_base_price">基准价 P0</string>
+    <string name="batch_funds_label">USDT 总资金</string>
+    <string name="batch_funds_supporting">默认 1000 USDT；四档仓位合计 100%</string>
+    <string name="batch_invalid_funds">请输入大于 0 的有效总资金。</string>
+    <string name="batch_tier_title">第 %1$d 档 · %2$d%% 仓位</string>
+    <string name="batch_tier_detail">回撤 %1$d%% · 限价 %2$s</string>
+    <string name="batch_tier_quantity">预计买入 %1$s %2$s</string>
+    <string name="batch_avg_cost">综合持仓均价</string>
+    <string name="batch_total_quantity">累计买入币数</string>
+    <string name="batch_safety_discount">整体安全垫折价率</string>
+    <string name="batch_copy">一键复制挂单文本</string>
+    <string name="batch_copied">已复制挂单方案</string>
+    <string name="batch_disclaimer">按全部成交且不计手续费、滑点计算。仅作数量试算，不构成投资建议。</string>
+    <string name="copy_header">%1$s 4档分批抄底挂单方案</string>
+    <string name="copy_base_price">基准价 P0：%1$s</string>
+    <string name="copy_total_funds">总资金：%1$s USDT</string>
+    <string name="copy_tier">第%1$d档｜仓位%2$d%%｜回撤%3$d%%｜限价%4$s｜投入%5$s USDT｜数量%6$s %7$s</string>
+    <string name="copy_all_filled">全部成交（不含手续费与滑点）：</string>
+    <string name="copy_avg_cost">综合持仓均价：%1$s</string>
+    <string name="copy_total_quantity">累计买入币数：%1$s %2$s</string>
+    <string name="copy_safety_discount">整体安全垫折价率：%1$s%%</string>
+
+    <!-- Batch calculator mode and top distribution plan -->
+    <string name="calculator_mode_bottom">分批抄底</string>
+    <string name="calculator_mode_top">分批止盈</string>
+    <string name="batch_top_title">%1$s · 三档分批止盈</string>
+    <string name="batch_top_desc">按当前价 P0 生成递增派发方案，成交比例合计 100&#37;。</string>
+    <string name="batch_top_input_coins">持仓币数</string>
+    <string name="batch_top_input_value">持仓总价值 USDT</string>
+    <string name="batch_top_coins_label">持仓 %1$s 数量</string>
+    <string name="batch_top_value_label">持仓总价值（USDT）</string>
+    <string name="batch_top_input_supporting">输入大于 0 的币数或当前持仓价值；价值模式按 P0 换算。</string>
+    <string name="batch_top_invalid_position">请输入大于 0 的有效持仓数量或价值。</string>
+    <string name="batch_top_tier_title">第 %1$d 档 · 卖出 %2$d%%</string>
+    <string name="batch_top_tier_detail">上涨 %1$d%% · 派发价 %2$s</string>
+    <string name="batch_top_tier_quantity">预计卖出 %1$s %2$s</string>
+    <string name="batch_top_position_quantity">计划持仓数量</string>
+    <string name="batch_top_avg_sell_price">综合卖出均价</string>
+    <string name="batch_top_total_proceeds">预计落袋总额</string>
+    <string name="batch_calculator_title">分批建仓 / 止盈</string>
+    <string name="batch_price_unavailable">等待有效现价后可进行分档试算</string>
+    <string name="batch_table_tier">档位</string>
+    <string name="batch_table_price">价格</string>
+    <string name="batch_table_amount">投入 USDT</string>
+    <string name="batch_table_quantity">数量</string>
+    <string name="batch_table_proceeds">预计 USDT</string>
+    <string name="batch_table_tier_value">%1$d档 · %2$d%%</string>
+    <string name="batch_top_avg_and_proceeds">综合卖价 / 落袋</string>
+    <string name="batch_strategy_title">分档策略设置</string>
+    <string name="batch_strategy_presets">一键预设</string>
+    <string name="batch_preset_conservative">保守</string>
+    <string name="batch_preset_balanced">均衡</string>
+    <string name="batch_preset_aggressive">激进</string>
+    <string name="batch_first_discount_label">首单折扣：%1$d%%</string>
+    <string name="batch_step_decline_label">递减步长：%1$d%%</string>
+    <string name="batch_tier_count_label">分档数量：%1$d 档</string>
+    <string name="batch_strategy_top_note" formatted="false">以上预设与滑块调整抄底档位；止盈仍使用现价、上涨 8%、上涨 15% 的 30/40/30% 固定派发计划。</string>
+    <string name="batch_top_copy">一键复制止盈方案</string>
+    <string name="batch_top_copied">已复制止盈方案</string>
+    <string name="batch_top_disclaimer">按三档全部成交且不计手续费、滑点计算。仅作数量试算，不构成投资建议。</string>
+    <string name="copy_top_header">%1$s 三档分批止盈方案</string>
+    <string name="copy_top_position">持仓：%1$s %2$s（按 P0 计 %3$s USDT）</string>
+    <string name="copy_top_tier">第%1$d档｜卖出%2$d%%｜上涨%3$d%%｜派发价%4$s｜数量%5$s %6$s｜预计%7$s USDT</string>
+    <string name="copy_top_all_filled">全部成交（不含手续费与滑点）：</string>
+    <string name="copy_top_average_sell">综合卖出均价：%1$s</string>
+    <string name="copy_top_total_proceeds">预计落袋总额：%1$s USDT</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">CryptoRadar 高优先级评分预警</string>
+    <string name="notification_channel_description">底部共振或顶部过热评分达到设定阈值时发送后台通知</string>
+    <string name="notification_foreground_title">CryptoRadar 后台巡检</string>
+    <string name="notification_foreground_text">正在拉取公开行情并评估底部与顶部评分…</string>
+    <string name="notification_alert_title">%1$s 底部共振 %2$d 分%3$s</string>
+    <string name="notification_alert_text">已达到 %1$d 分报警阈值，点击查看实时行情与四维评分。</string>
+    <string name="notification_top_alert_title">🔥 顶部过热预警：%1$s 达到 %2$d 分%3$s</string>
+    <string name="notification_top_alert_text">已达到 %1$d 分顶部过热阈值，点击查看实时行情与四维评分。</string>
+    <string name="notification_test_title">CryptoRadar 测试报警</string>
+    <string name="notification_test_suffix"> · 测试</string>
+    <string name="notification_test_no_symbols">监控列表为空，请先添加币种。</string>
+    <string name="notification_test_scan_failed">后台巡检失败，请检查网络与接口配置。</string>
+    <string name="notification_test_below_threshold">后台巡检完成，当前最高 %1$d 分，未达到 %2$d 分。</string>
+    <string name="notification_test_below_thresholds">巡检完成，底部最高 %1$d 分（阈值 %2$d），顶部最高 %3$d 分（阈值 %4$d），均未达标。</string>
+
+    <!-- Errors -->
+    <string name="error_invalid_symbol">无效币种符号：%1$s</string>
+    <string name="error_symbol_format">币种代码仅支持 1–20 位字母或数字</string>
+    <string name="error_okx_validate">OKX 校验失败：%1$s</string>
+    <string name="error_pair_not_found">OKX 不存在 %1$s 现货交易对</string>
+    <string name="error_pair_not_tradable">%1$s 当前不可交易</string>
+    <string name="error_validate_exception">交易对校验失败：%1$s</string>
+    <string name="error_no_daily_candles">未获取到 %1$s 的日线 K 线数据</string>
+    <string name="error_scan_failed">全量 K 线刷新失败</string>
+    <string name="error_kline_load_failed">K 线加载失败</string>
+    <string name="error_symbol_already_monitored">%1$s 已在监控列表</string>
+    <string name="error_network_generic">网络异常</string>
+</resources>

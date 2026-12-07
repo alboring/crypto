@@ -1,0 +1,35 @@
+{
+  "pbo_val": {
+    "status": "OK",
+    "pbo": 0.0,
+    "n_combinations": 70,
+    "n_splits": 8,
+    "n_strategies": 72,
+    "n_obs": 363,
+    "degradation_grade": "LOW_OVERFIT",
+    "mean_logit_diff": 0.0
+  },
+  "white_reality_check_val": {
+    "status": "OK",
+    "observed_max_mean": -0.001882286476237807,
+    "p_value": 1.0,
+    "n_strategies": 72,
+    "n_obs": 363,
+    "note": "no strategy beats the benchmark on average"
+  },
+  "deflated_sharpe_oos_frozen": {
+    "status": "OK",
+    "n": 432,
+    "sharpe": -0.5036913886116731,
+    "sr0_expected_max": 1.8045538548839501,
+    "deflated_sharpe": -0.5036913886116731,
+    "z_score": -38.79243253990734,
+    "p_value": 1.0,
+    "skew": 0.2053114852609259,
+    "kurtosis": 7.662231720052211,
+    "trials": 306,
+    "method": "Bailey_Lopez_de Prado_dsr_normal_theory"
+  },
+  "n_family_members": 72,
+  "note": "PBO and Reality Check are computed on the VALIDATION window where the selection happened; the OOS window is used once for the frozen strategy only."
+}

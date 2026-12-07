@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DataStore Preferences writes to files/datastore/, not sharedpref. Exclude the real location so
+  custom REST/WSS endpoints, the watchlist and alert cooldowns never leave the device.
+-->
+<full-backup-content>
+    <exclude domain="file" path="datastore" />
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>

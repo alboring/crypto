@@ -1,0 +1,4 @@
+scenario,fee_per_side,slippage_per_side,round_trip,total_return,sharpe,max_drawdown
+base,0.001,0.0005,0.003,0.0,,0.0
+optimistic,0.0002,0.0003,0.001,0.0,,0.0
+pessimistic,0.0015,0.0015,0.006,0.0,,0.0
