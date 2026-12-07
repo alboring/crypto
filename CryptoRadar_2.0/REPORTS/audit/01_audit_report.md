@@ -1,7 +1,7 @@
 # A. 全仓库独立审计报告
 
 审计时间：2026-12-07 · 审计范围：`D:\crypto`（研究仓 + Android 应用）
-审计依据：仓库内代码、配置、日志、登记表、预注册与报告；取证脚本 `SRC/audit/audit_probe.py`、`audit_probe2.py`
+审计依据：仓库内代码、配置、日志、登记表、预注册与报告；取证脚本 `SRC/audit/audit_probe.py`、`audit_registry_probe.py`
 
 ---
 
@@ -33,7 +33,7 @@
 | App 准入遵守 | 只读 Agent C 逐文件 | §7 |
 | 历史运行时间线 | `EXPERIMENTS/logs/` 文件名 + 内容时间戳 | §4 |
 
-取证脚本可复现：`python SRC/audit/audit_probe.py`、`python SRC/audit/audit_probe2.py`（只读）。
+取证脚本可复现：`python SRC/audit/audit_probe.py`、`python SRC/audit/audit_registry_probe.py`（只读）。
 
 ---
 

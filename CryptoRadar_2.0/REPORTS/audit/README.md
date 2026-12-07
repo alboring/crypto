@@ -13,7 +13,7 @@
 
 - **依据**：GitHub 仓库 `alboring/crypto`（private）在本机的完整工作区 `D:\crypto`，**以仓库内容为唯一代码与实验依据**。
 - **方法**：三位只读审计 Agent 并行取证（代码泄漏 / 制品一致性 / App 合规）＋ 独立探针脚本
-  `SRC/audit/audit_probe.py`、`SRC/audit/audit_probe2.py`（可复现：重算哈希、逐行比对登记表、重跑门控查表）。
+  `SRC/audit/audit_probe.py`、`SRC/audit/audit_registry_probe.py`（可复现：重算哈希、逐行比对登记表、重跑门控查表）。
 - **本次不做**：不修改任何生产参数、不降低任何 PASS 门槛、不做模型优化、不重跑 OOS、不删除或覆盖任何历史 FAIL。
 - **标注约定**：`[已证实]` = 有文件路径/行号/实验记录支撑；`[证据不足]` = 现有材料无法判定，并写明需要什么材料。
 

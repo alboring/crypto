@@ -17,6 +17,12 @@ for ds in man["datasets"]:
     else:
         ok += 1
 print("  匹配:", ok, "| 哈希不符:", len(bad), "| 缺失:", len(missing))
+# STRICT_EXIT: doubles as a CI gate - non-zero exit means the snapshot manifest
+# no longer describes the bytes on disk (audit issue SNAP-01).
+import sys
+if bad or missing:
+    print("SNAPSHOT MISMATCH: manifest does not match disk -> fail")
+    sys.exit(1)
 for b in bad: print("   !! ", b)
 for m in missing: print("   ?? missing", m)
 

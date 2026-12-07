@@ -5,6 +5,8 @@
 | CryptoRadar 2.0 研究系统 | CryptoRadar_2.0/ | CryptoRadar_2.0/AGENTS.md（交接指南）、STATUS.md（结论看板） |
 | CryptoRadar Android 应用 | app/ + docs/SPEC.md | AGENTS.md（本文件下方即应用侧约束）、docs/SPEC.md |
 
+研究系统结论与状态：CryptoRadar_2.0/STATUS.md（含独立审计状态横幅）、CryptoRadar_2.0/REPORTS/audit/（6 份审计交付物）。
+
 两者关系：应用展示研究系统产出的**只读**研究快照
 (CryptoRadar_2.0/RELEASE/app_research_bundle.json -> app/src/main/assets/research_bundle.json)。
 应用**不得反向修改研究参数**；研究结论未通过准入前，应用不得输出任何买入信号。

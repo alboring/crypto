@@ -1,0 +1,47 @@
+name: research-verify
+
+# 审计原则的自动化门禁：数据快照必须与磁盘一致、审计探针必须通过。
+# 任何破坏既有结论或证据链的改动都会在这里失败。
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: research-verify-${‌{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  snapshot-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install research dependencies
+        run: python -m pip install --disable-pip-version-check numpy pandas scikit-learn scipy
+
+      - name: Snapshot manifest must match the bytes on disk (issue SNAP-01)
+        working-directory: CryptoRadar_2.0
+        run: python SRC/audit/audit_probe.py
+
+      - name: Registry and gate-effect probe
+        working-directory: CryptoRadar_2.0
+        run: python SRC/audit/audit_registry_probe.py
+
+      - name: Research data must be present and non-empty
+        working-directory: CryptoRadar_2.0
+        run: |
+          test -s DATA/raw/binance/BTCUSDT_daily.csv
+          test -s DATA/conditional_statistics.csv
+          test -s EXPERIMENTS/experiment_registry.csv
+          test -s EXPERIMENTS/results/stage3_model_summary.json
+
+      - name: Admission state must stay research-observation (no model admitted)
+        working-directory: CryptoRadar_2.0
+        run: python SRC/audit/check_admission_state.py

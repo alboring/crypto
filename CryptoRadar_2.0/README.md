@@ -16,6 +16,19 @@
 | 审计复现 | `DELIVERY_MANIFEST.md` → `DATA/snapshot_manifest/` → `EXPERIMENTS/logs/` |
 | Android 侧 | 仓库根目录 `D:\cryptopp\` + `D:\crypto\docs\SPEC.md` |
 
+## 审计与治理（先读 STATUS）
+
+| 交付物 | 位置 |
+|---|---|
+| **结论看板**（含审计状态横幅） | `STATUS.md` |
+| **独立审计**（6 份：报告/问题登记册/能力评估/下一阶段方案/任务清单/索引） | `REPORTS/audit/` |
+| **新版预注册草案**（未生效，A-07…A-11） | `SPEC/preregistration_v2_draft.md` |
+| 只读取证探针 | `SRC/audit/README.md` |
+
+> 2026-12-07 独立审计判定：现有报告处于**证据链待修复**状态（快照哈希失效、报告早于最后一次重训、
+> 门控使用含评估窗口的全样本统计、VAL 与 OOS 之间隔离带方向错误）。
+> 修复清单见 `REPORTS/audit/05_task_backlog.md`；**在修复前，报告数字仅作历史记录，不得用于准入或投资判断。**
+
 ## 目录
 
 ```
