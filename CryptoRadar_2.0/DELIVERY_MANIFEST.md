@@ -1,14 +1,14 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T07:57:57Z
+生成时间: 2026-12-07T09:46:11Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 7006 | 136ad0ea21d8e71b |
 | CHANGELOG.md | 5881 | 2c84dad459278cd1 |
-| DELIVERY_MANIFEST.md | 16378 | 0400ea2da4726228 |
+| DELIVERY_MANIFEST.md | 17199 | f3439ea508d4359c |
 | README.md | 2526 | 7d5ae2f8531c0946 |
-| STATUS.md | 3506 | 549af2dc0c29d60e |
+| STATUS.md | 4102 | 3fd091587c99b329 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 669720 | 85a2fb6c88047e30 |
@@ -45,6 +45,8 @@
 | EXPERIMENTS/logs/12c_history_extension_fixed.log | 1840 | c12635a3788b63c4 |
 | EXPERIMENTS/logs/13_full_rerun.log | 27209 | 63a0ae92a92270cf |
 | EXPERIMENTS/logs/14_full_rerun_v2.log | 32358 | ce21800d980ed968 |
+| EXPERIMENTS/logs/16_gcm_device_login.log | 0 | e3b0c44298fc1c14 |
+| EXPERIMENTS/logs/16_gcm_device_login.log.err | 0 | e3b0c44298fc1c14 |
 | EXPERIMENTS/logs/pipeline.log | 20128 | 7a265852cfc37383 |
 | EXPERIMENTS/results/conflict_log.csv | 89724 | 55157fd688763f8e |
 | EXPERIMENTS/results/framework_spike_summary.json | 395 | fa35cb955dc0cd4f |
@@ -163,6 +165,12 @@
 | REPORTS/oos_report.md | 6359 | a3db2039e18b35de |
 | REPORTS/post_study_diagnostics.md | 4270 | b2e437aa3cd6f1f6 |
 | REPORTS/strategy_report.md | 5937 | 0a6832ec28544ae6 |
+| REPORTS/audit/01_audit_report.md | 12968 | 94c00cec526717e9 |
+| REPORTS/audit/02_issue_register.md | 13011 | b462111e499547de |
+| REPORTS/audit/03_capability_assessment.md | 5342 | 0c9ea182506f47e2 |
+| REPORTS/audit/04_next_stage_plan.md | 4738 | 8cf892e18c932ddc |
+| REPORTS/audit/05_task_backlog.md | 5333 | 5f981b96787113c6 |
+| REPORTS/audit/README.md | 1707 | 185dfddc8afec0dd |
 | SPEC/data_dictionary.md | 6957 | 54e097684c2dafe3 |
 | SPEC/evaluation_framework_v2_plan.md | 8529 | 76eb06791e005703 |
 | SPEC/experiment_preregistration.md | 25428 | ffb8f56af8bee687 |
@@ -170,15 +178,22 @@
 | SPEC/label_spec.md | 4577 | c152f196a74fc10f |
 | SPEC/master_task.md | 32334 | d21d1e0c2cca7580 |
 | SPEC/parameter_freeze_matrix.csv | 2237 | cd2a1fd3f7054fbc |
+| SPEC/preregistration_v2_draft.md | 4098 | 4a21e5bc266adc5f |
 | SPEC/baseline/original_four_dimension_baseline.md | 6226 | be2ed4e8fbe08151 |
 | SRC/DELIVERY_MANIFEST.md | 2427 | e051c57e4e8439c4 |
 | SRC/analysis/build_drift_expectations.py | 2968 | 28862a7c79e87d69 |
 | SRC/analysis/conditional_stats.py | 12515 | 8f3eaebf4637dbd2 |
+| SRC/audit/_app_append.py | 4098 | 8677f7096f8b65c9 |
 | SRC/audit/attribution.py | 1042 | 26ad4a227e404a45 |
+| SRC/audit/audit_probe.py | 3088 | 4d4929cbf652fecb |
+| SRC/audit/audit_probe2.py | 2325 | 02f064df825ebf80 |
 | SRC/audit/statistics.py | 6093 | bae8cb3b1d2ebe2c |
 | SRC/backtest/benchmarks.py | 5324 | 0f0204fe496a2835 |
 | SRC/backtest/engine.py | 16768 | 570d2731b1a1a252 |
 | SRC/calibration/calibration.py | 4391 | f4f9456ceb7ea3a2 |
+| SRC/common/_final_git.py | 2388 | 955ed7e37311c8a3 |
+| SRC/common/_git_final.py | 2134 | 0071cf545bc2cc19 |
+| SRC/common/_sync.py | 6383 | b7220c5b2ad9e06a |
 | SRC/common/metrics.py | 8717 | 834f93a91d32ed2c |
 | SRC/common/util.py | 4590 | f8db5f1aed1466d7 |
 | SRC/data/build_manifest.py | 5920 | 2936ef69ab7b787c |
@@ -208,7 +223,7 @@
 | SRC/portfolio/position.py | 4654 | 53ba15f82599dd50 |
 | SRC/strategies/regime_gate.py | 4256 | 6a127658b9ce61ba |
 
-文件数: **203**，合计 **27.21 MB**（不含原始行情快照与构建产物）
+文件数: **218**，合计 **27.28 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 
