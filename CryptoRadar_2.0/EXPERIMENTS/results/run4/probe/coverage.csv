@@ -1,0 +1,13 @@
+symbol,has_data,expected_days,actual_days,coverage_in_span,missing_rate,span_years,target_start_met,first_date,last_date,longest_gap_days,factor
+BTC,True,3399,2517,1.0,0.0,6.888,False,2020-01-10,2026-11-30,0.0,basis_3m_annualized
+ETH,True,3399,2517,1.0,0.0,6.888,False,2020-01-10,2026-11-30,0.0,basis_3m_annualized
+SOL,True,2309,2261,1.0,0.0,6.188,False,2020-09-22,2026-11-30,0.0,basis_3m_annualized
+BTC,False,3399,0,0.0,1.0,0.0,False,,,,stablecoin_lending_rate
+ETH,False,3399,0,0.0,1.0,0.0,False,,,,stablecoin_lending_rate
+SOL,False,2309,0,0.0,1.0,0.0,False,,,,stablecoin_lending_rate
+BTC,False,3399,0,0.0,1.0,0.0,False,,,,btc_dominance
+ETH,False,3399,0,0.0,1.0,0.0,False,,,,btc_dominance
+SOL,False,2309,0,0.0,1.0,0.0,False,,,,btc_dominance
+BTC,True,3399,1706,1.0,0.0,4.668,False,2022-04-06,2026-12-06,0.0,onchain_regime_macro
+ETH,False,3399,0,0.0,1.0,0.0,False,,,,onchain_regime_macro
+SOL,False,2309,0,0.0,1.0,0.0,False,,,,onchain_regime_macro

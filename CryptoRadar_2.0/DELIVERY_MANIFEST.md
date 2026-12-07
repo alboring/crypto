@@ -1,14 +1,14 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T13:04:55Z
+生成时间: 2026-12-07T14:16:35Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
-| AGENTS.md | 8819 | cafa23e327bc56b2 |
+| AGENTS.md | 9022 | fe2b83964abfdb8d |
 | CHANGELOG.md | 9578 | 6f575bd57eeb45d4 |
-| DELIVERY_MANIFEST.md | 46509 | 4d041dcfa827fa25 |
+| DELIVERY_MANIFEST.md | 46509 | df042516bb847483 |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 6468 | 800c730fa936377f |
+| STATUS.md | 7805 | 802151933c6a2aee |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 669720 | 85a2fb6c88047e30 |
@@ -364,6 +364,22 @@
 | EXPERIMENTS/results/run3/validation/post_p0_fix_summary.json | 978 | e944385b1eb8dddf |
 | EXPERIMENTS/results/run3/validation/post_p0_fix_vs_pre_fix.csv | 367 | d71b9104ae9f567a |
 | EXPERIMENTS/results/run3/validation/post_p0_fix_windows.csv | 638 | 6c3fe032dd1ff29d |
+| EXPERIMENTS/results/run4/probe/coinmetrics_btc_BTC.csv | 180793 | 6b37747b3d3c2a97 |
+| EXPERIMENTS/results/run4/probe/coinmetrics_eth_ETH.csv | 125852 | 8fffd8ccd45ec8ce |
+| EXPERIMENTS/results/run4/probe/coverage.csv | 959 | 84cce8d7ff942a5c |
+| EXPERIMENTS/results/run4/probe/coverage_binance_vision_um_funding_rate_BTC.csv | 67003 | df1451311edcbef0 |
+| EXPERIMENTS/results/run4/probe/coverage_binance_vision_um_funding_rate_ETH.csv | 67458 | df05abe46cea3292 |
+| EXPERIMENTS/results/run4/probe/coverage_binance_vision_um_funding_rate_SOL.csv | 63636 | 77378a88ecadfa1f |
+| EXPERIMENTS/results/run4/probe/coverage_blockchain_info_puell_BTC.csv | 53144 | b889193ead1d914e |
+| EXPERIMENTS/results/run4/probe/coverage_coinmetrics_btc_BTC.csv | 180793 | 6b37747b3d3c2a97 |
+| EXPERIMENTS/results/run4/probe/coverage_coinmetrics_eth_ETH.csv | 125852 | 8fffd8ccd45ec8ce |
+| EXPERIMENTS/results/run4/probe/coverage_gateio_futures_funding_rate_BTC.csv | 9247 | eee6b7734f9ee87f |
+| EXPERIMENTS/results/run4/probe/coverage_gateio_futures_funding_rate_ETH.csv | 9238 | 6b9b31c40c24f3c5 |
+| EXPERIMENTS/results/run4/probe/coverage_gateio_futures_funding_rate_SOL.csv | 9642 | c8a7788111031ad0 |
+| EXPERIMENTS/results/run4/probe/fetch_log.csv | 922 | 601665537b43953a |
+| EXPERIMENTS/results/run4/probe/orthogonality.csv | 819 | f858d21e09e81dc2 |
+| EXPERIMENTS/results/run4/probe/source_matrix.csv | 5215 | d2e4d451ceea657e |
+| EXPERIMENTS/results/run4/probe/verdict.json | 23155 | 04b31575e3449c96 |
 | EXPERIMENTS/results/screening/BTC_30_bottom_opportunity_screening.csv | 3697 | def1a947de3162f7 |
 | EXPERIMENTS/results/screening/BTC_30_top_risk_screening.csv | 3699 | 6072771502441a89 |
 | EXPERIMENTS/results/screening/BTC_7_bottom_opportunity_screening.csv | 3723 | 934c8f166c344880 |
@@ -428,13 +444,15 @@
 | REPORTS/audit/README.md | 1739 | 47b165b5a92a6ad5 |
 | REPORTS/audit/activation_intersection_discrepancy.md | 13335 | 741a1e73eb03d269 |
 | REPORTS/audit/conf_regime_support_fix.md | 12331 | 08b678e2e89f905b |
+| REPORTS/audit/orthogonal_factor_probe.md | 11218 | e343168868cc9167 |
+| REPORTS/audit/orthogonal_factor_probe_plan.md | 10702 | d50de4a7aed59309 |
 | REPORTS/audit/post_p0_fix_validation.md | 5139 | 860fa9e1dcda4e3c |
 | REPORTS/audit/post_p0_prob_analysis.md | 9949 | b263f7b2834ff552 |
 | REPORTS/audit/post_p0_retrain_report.md | 4919 | 39a057e3c85d341a |
 | REPORTS/audit/run3_validation_report.md | 16842 | 1428342fdbd529fb |
 | SPEC/data_dictionary.md | 6957 | 54e097684c2dafe3 |
 | SPEC/evaluation_framework_v2_plan.md | 8529 | 76eb06791e005703 |
-| SPEC/experiment_preregistration.md | 30345 | af1568cdb073b6e1 |
+| SPEC/experiment_preregistration.md | 36324 | 8e3edd7340addf75 |
 | SPEC/glossary.md | 2785 | bc2ddad54e305228 |
 | SPEC/label_spec.md | 4577 | c152f196a74fc10f |
 | SPEC/master_task.md | 32334 | d21d1e0c2cca7580 |
@@ -478,6 +496,7 @@
 | SRC/data/fetch_fng.py | 3567 | cb46c3c86e045e29 |
 | SRC/data/fetch_gate_crosscheck.py | 4797 | d3506d506133d145 |
 | SRC/data/fetch_market.py | 17697 | 92ddcc6a93d0bcaa |
+| SRC/data/probe_orthogonal_factors.py | 46344 | b0887790d73bf0de |
 | SRC/data/stage1_audit.py | 7791 | 003b4b1558275356 |
 | SRC/features/baseline.py | 13699 | 21f2d72aed757374 |
 | SRC/features/factors.py | 9964 | a1b391d1372e9ec9 |
@@ -521,11 +540,12 @@
 | SRC/pipeline/run_selection.py | 11774 | 7b44dbf3d4ddddbe |
 | SRC/pipeline/run_strategies.py | 16678 | 6ee66248b0c33c0b |
 | SRC/pipeline/write_diagnostics_report.py | 6016 | 6517ef3d9761038b |
+| SRC/pipeline/write_probe_report.py | 7570 | e520086f01a6352e |
 | SRC/portfolio/position.py | 4654 | 53ba15f82599dd50 |
 | SRC/strategies/regime_gate.py | 9446 | 54927799bb247e94 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **520**，合计 **34.30 MB**（不含原始行情快照与构建产物）
+文件数: **540**，合计 **35.27 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 

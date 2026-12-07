@@ -17,6 +17,10 @@
 > 门控阈值是否需要调整尚未在预注册下重评。
 > 详见 REPORTS/audit/（9 份交付物）与 REPORTS/audit/02_issue_register.md（问题登记册）。
 >
+> **A-13 阶段 2（正交因子只读探针）已完成**：4 类候选因子**全部 DROP，0 个通过**；
+> 唯一可得的可交易量（年化永续资金费率代理）因与四维量共线（max|rho| = 0.900）被剔除。
+> 详见 `REPORTS/audit/orthogonal_factor_probe.md`。
+>
 > **激活计数勘误**（`REPORTS/audit/activation_intersection_discrepancy.md`）：十窗口的
 > `activation_met_days` 实为 **294**，为 0 的是三方交集 `gate_and_activation_days`；
 > 此前「activation_met_days = 0」的表述是读错列，出自 run2 报告的一句措辞错误。
@@ -66,6 +70,19 @@
 隔离：run3 全部产物在 `EXPERIMENTS/results/run3/`；`run1_pre_p0/` 与 `post_p0_retrain/` 未被覆写；
 实验登记表 append-only（372 行，18 SELECTED 全为 run3，旧轮 SELECTED 标 SUPERSEDED，VOID 保留）。
 详见 `REPORTS/audit/run3_validation_report.md`（数字全部来自 run3 的 JSON/CSV）。
+
+## A-13 阶段 2：正交因子探针结论（2026-12-07）
+
+| 因子 | 角色 | 判定 | 关键原因 |
+|---|---|---|---|
+| basis_3m_annualized | PROXY（年化资金费率） | **DROP** | 覆盖达标（6.2~6.9 年、100%），但与四维量共线 max&#124;rho&#124; = **0.900**（ETH vs 周 RSI） |
+| stablecoin_lending_rate | TARGET | **DROP** | 无免费 + 5 年日度 + 可证明 as-of 的公开源 |
+| btc_dominance | PROXY（三币占比变体） | **DROP** | 真占比分母不可得（总市值 400 / 历史 401、402） |
+| onchain_regime_macro | TARGET（Puell 近似，仅 BTC） | **DROP** | 跨度 4.67 年 < 5 年；链上实体聚类修订风险（S2 判负）；仅 BTC（S5 判负） |
+
+**通过 S1–S5 的 TARGET 因子数：0。** 即：按当前免费公开源，**没有可用且正交的候选因子**；
+A-13 §22.5 的硬退出条款在 run4 中若无新数据支撑即应触发。
+探针只读，未写入模型、未改配置、未触碰既有产物；证据在 `EXPERIMENTS/results/run4/probe/`。
 
 ## 唯一被证明有价值的资产
 

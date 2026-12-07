@@ -1,0 +1,13 @@
+symbol,dimension,n,rho,abs_rho,status,factor
+BTC,mayer_multiple,1634,0.677583,0.677583,OK,basis_3m_annualized
+BTC,rsi_daily14,1634,0.192953,0.192953,OK,basis_3m_annualized
+BTC,rsi_weekly14,1289,0.72205,0.72205,OK,basis_3m_annualized
+ETH,mayer_multiple,1634,0.841529,0.841529,OK,basis_3m_annualized
+ETH,rsi_daily14,1634,0.418489,0.418489,OK,basis_3m_annualized
+ETH,rsi_weekly14,1289,0.900328,0.900328,OK,basis_3m_annualized
+SOL,mayer_multiple,1221,0.855042,0.855042,OK,basis_3m_annualized
+SOL,rsi_daily14,1378,0.360203,0.360203,OK,basis_3m_annualized
+SOL,rsi_weekly14,1289,0.836004,0.836004,OK,basis_3m_annualized
+BTC,mayer_multiple,817,-0.445541,0.445541,OK,onchain_regime_macro
+BTC,rsi_daily14,817,-0.066039,0.066039,OK,onchain_regime_macro
+BTC,rsi_weekly14,817,-0.550786,0.550786,OK,onchain_regime_macro

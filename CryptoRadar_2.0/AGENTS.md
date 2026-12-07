@@ -97,6 +97,7 @@ python SRC/pipeline/run_framework.py        # 框架 v2：10 窗口 + 风险匹�
 python SRC/analysis/build_drift_expectations.py
 python SRC/pipeline/run_app_bundle.py       # 生成 App 只读数据包
 python SRC/audit/check_confidence_regime_support.py   # 门禁：confidence 的 regime 项必须跟随 VAL 支撑表
+python SRC/data/probe_orthogonal_factors.py           # A-13 阶段 2 只读探针（可选，需网络/代理）
 python -m unittest discover -s SRC/tests               # 单测（决策层缺陷回归）
 python SRC/pipeline/build_delivery_manifest.py
 ```
@@ -127,6 +128,7 @@ cd D:\crypto
 | App 展示什么 | `RELEASE/app_research_bundle.json` |
 | 激活计数排查 | `REPORTS/audit/activation_intersection_discrepancy.md` |
 | confidence 修复 | `REPORTS/audit/conf_regime_support_fix.md` |
+| 正交因子探针（A-13 阶段 2） | `REPORTS/audit/orthogonal_factor_probe.md` |
 | run3 验证（校准链修复后） | `REPORTS/audit/run3_validation_report.md` |
 
 ## 7. 常见坑（都踩过）

@@ -1,0 +1,750 @@
+{
+  "run_id": "run4",
+  "amendment": "A-13 (approved 2026-12-07)",
+  "probe_only": true,
+  "proxy_admitted": false,
+  "network_path": "local proxy http://127.0.0.1:7897",
+  "thresholds": {
+    "min_span_years": 5.0,
+    "min_coverage_in_span": 0.95,
+    "collinearity_abs_rho": 0.7,
+    "target_start": {
+      "BTC": "2017-08-17",
+      "ETH": "2017-08-17",
+      "SOL": "2020-08-11"
+    }
+  },
+  "verdicts": [
+    {
+      "factor": "basis_3m_annualized",
+      "role": "PROXY",
+      "verdict": "DROP",
+      "reason_codes": [
+        "ROLE_NOT_TARGET(PROXY)",
+        "S3_HIGH_COLLINEARITY"
+      ],
+      "gates": {
+        "S1_history_span": true,
+        "S2_asof_no_backfill": true,
+        "S3_low_collinearity": false,
+        "S4_free_reproducible": true,
+        "S5_symbol_symmetry": true
+      },
+      "revision_risk": "LOW",
+      "asof_evidence": [
+        "ARCHIVE_IMMUTABLE",
+        "PUBLISH_TIMESTAMP"
+      ],
+      "max_abs_rho": 0.900328,
+      "target_start_met_all": false,
+      "note": "真实 3M 年化基差来自 Deribit 季度交割合约（BTC/ETH，无 SOL）；另测得 Binance Vision 永续资金费率（PROXY，2020-01-10 起），项目因子池已含 funding_rate。"
+    },
+    {
+      "factor": "stablecoin_lending_rate",
+      "role": "TARGET",
+      "verdict": "DROP",
+      "reason_codes": [
+        "S1_NO_DATA",
+        "S3_NO_CORRELATION",
+        "S5_SYMBOL_COVERAGE"
+      ],
+      "gates": {
+        "S2_asof_no_backfill": true,
+        "S3_low_collinearity": false,
+        "S4_free_reproducible": true,
+        "S5_symbol_symmetry": false
+      },
+      "revision_risk": "MEDIUM",
+      "asof_evidence": [
+        "PUBLISH_TIMESTAMP"
+      ],
+      "max_abs_rho": null,
+      "target_start_met_all": false,
+      "note": "无免费 + 5 年日度 + 可证明 as-of 的公开源（CoinPaprika 历史 402、Aave 公开接口已改版）。"
+    },
+    {
+      "factor": "btc_dominance",
+      "role": "PROXY",
+      "verdict": "DROP",
+      "reason_codes": [
+        "ROLE_NOT_TARGET(PROXY)",
+        "S1_NO_DATA",
+        "S3_NO_CORRELATION",
+        "S5_SYMBOL_COVERAGE"
+      ],
+      "gates": {
+        "S2_asof_no_backfill": true,
+        "S3_low_collinearity": false,
+        "S4_free_reproducible": true,
+        "S5_symbol_symmetry": false
+      },
+      "revision_risk": "LOW",
+      "asof_evidence": [
+        "PUBLISH_TIMESTAMP"
+      ],
+      "max_abs_rho": null,
+      "target_start_met_all": false,
+      "note": "VARIANT：仅 BTC/(BTC+ETH+SOL)，不是全市场占比 -> 按 A-13 代理政策标记 PROXY"
+    },
+    {
+      "factor": "onchain_regime_macro",
+      "role": "TARGET",
+      "verdict": "DROP",
+      "reason_codes": [
+        "S1_SPAN_OR_COVERAGE",
+        "S2_REVISION_RISK_OR_NO_EVIDENCE",
+        "S5_SYMBOL_COVERAGE"
+      ],
+      "gates": {
+        "S1_history_span": false,
+        "S2_asof_no_backfill": false,
+        "S3_low_collinearity": true,
+        "S4_free_reproducible": true,
+        "S5_symbol_symmetry": false
+      },
+      "revision_risk": "HIGH",
+      "asof_evidence": [
+        "PUBLISH_TIMESTAMP"
+      ],
+      "max_abs_rho": 0.550786,
+      "target_start_met_all": false,
+      "note": "Puell 近似（blockchain.info 费用 + 发行量，仅 BTC）；MVRV 需已实现市值（CoinMetrics 403）。仅允许作 Regime 分层变量。"
+    }
+  ],
+  "source_matrix": [
+    {
+      "source_id": "binance_vision_cm_delivery_futures",
+      "factor": "basis_3m_annualized",
+      "role": "TARGET",
+      "probe_url": "https://data.binance.vision/data/futures/cm/daily/klines/BTCUSD_240628/BTCUSD_240628-1d-2024-06-28.zip",
+      "result": "FAIL",
+      "http_status": 404,
+      "error": "HTTPError: HTTP Error 404: Not Found",
+      "bytes": null,
+      "sha256": null,
+      "auth": "none",
+      "asof_evidence": "ARCHIVE_IMMUTABLE",
+      "revision_risk": "LOW",
+      "note": "交割合约（季度）结算价 -> 3M 真实基差。本机需先确认归档路径是否仍存在。",
+      "probed_at_utc": "2026-12-07T14:13:29.990606+00:00"
+    },
+    {
+      "source_id": "binance_vision_um_funding_rate",
+      "factor": "basis_3m_annualized",
+      "role": "PROXY",
+      "probe_url": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2024-01.zip",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 696,
+      "sha256": "3e0d30870672aa8f0f937881056e3cfd55913ae5c780cd50b33f2763aa0ba58e",
+      "auth": "none",
+      "asof_evidence": "ARCHIVE_IMMUTABLE",
+      "revision_risk": "LOW",
+      "note": "归档 zip 不可变，但只含永续 8h 资金费率，不是 3M 交割基差；项目数据层已用同一归档（research_config.funding_source_primary），因子池已含 funding_rate / funding_z_90d -> 不是新增信息。",
+      "probed_at_utc": "2026-12-07T14:13:30.409479+00:00"
+    },
+    {
+      "source_id": "deribit_dated_futures",
+      "factor": "basis_3m_annualized",
+      "role": "TARGET",
+      "probe_url": "https://www.deribit.com/api/v2/public/get_instruments?currency=BTC&kind=future&expired=true",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 1009,
+      "sha256": "712b5b7450984aa380900e29927395ad0afb195a8f379119903b9aa01cf7d0bc",
+      "auth": "none",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "LOW",
+      "note": "交割合约（季度）结算/收盘价 -> 真实 3M 年化基差；仅 BTC/ETH，无 SOL。",
+      "probed_at_utc": "2026-12-07T14:13:30.455274+00:00"
+    },
+    {
+      "source_id": "gateio_futures_funding_rate",
+      "factor": "basis_3m_annualized",
+      "role": "PROXY",
+      "probe_url": "https://api.gateio.ws/api/v4/futures/usdt/funding_rate?contract=BTC_USDT&limit=10",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 336,
+      "sha256": "ab81ace75709ec716f9da23d4f874bd9f3a62a6e4cd1312e8564e9424a88335a",
+      "auth": "none",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "LOW",
+      "note": "永续资金费率历史（结算值），同样不是 3M 基差；用作交叉校验。",
+      "probed_at_utc": "2026-12-07T14:13:31.201558+00:00"
+    },
+    {
+      "source_id": "okx_public_futures",
+      "factor": "basis_3m_annualized",
+      "role": "TARGET",
+      "probe_url": "https://www.okx.com/api/v5/public/instruments?instType=FUTURES",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 324376,
+      "sha256": "a3f787cdcaacd380a1c294166bb0c6d7be297b7c1cafba44daf3d4900cefd101",
+      "auth": "none",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "LOW",
+      "note": "OKX 交割合约清单（需含 Dated 类）。",
+      "probed_at_utc": "2026-12-07T14:13:36.647310+00:00"
+    },
+    {
+      "source_id": "blockchain_info_market_cap",
+      "factor": "btc_dominance",
+      "role": "PARTIAL",
+      "probe_url": "https://api.blockchain.info/charts/market-cap?timespan=5years&format=json&sampled=false",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 9637959,
+      "sha256": "149220ab790e73c487b282020518de4db9ba21b57eae8b8a0db7009e42df9f48",
+      "auth": "none",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "LOW",
+      "note": "仅 BTC 市值；缺 ETH/SOL 市值 -> 分母缺失，禁止用价格占比冒充。",
+      "probed_at_utc": "2026-12-07T14:13:48.653831+00:00"
+    },
+    {
+      "source_id": "coingecko_global",
+      "factor": "btc_dominance",
+      "role": "TARGET",
+      "probe_url": "https://api.coingecko.com/api/v3/global",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 3743,
+      "sha256": "eb0bed2196b52c78d491747563a6225eb3b3812b97db2c47f917996a4accb732",
+      "auth": "none",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "LOW",
+      "note": "全球市值 -> BTC 占比（需 ETH/SOL 各自市值可按 UTC 日对齐）。",
+      "probed_at_utc": "2026-12-07T14:13:36.687080+00:00"
+    },
+    {
+      "source_id": "coinmetrics_community",
+      "factor": "btc_dominance",
+      "role": "TARGET",
+      "probe_url": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=CapMrktCurUSD&frequency=1d&page_size=1",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 353,
+      "sha256": "0011927d6b8b0630f7133b7616ab3ebe870a4e87095b176f59a43e268b50c36a",
+      "auth": "none (may require key)",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "LOW",
+      "note": "市值 CapMrktCurUSD；本机实测 403（需密钥或封禁）。",
+      "probed_at_utc": "2026-12-07T14:13:42.247676+00:00"
+    },
+    {
+      "source_id": "coinpaprika_global",
+      "factor": "btc_dominance",
+      "role": "TARGET",
+      "probe_url": "https://api.coinpaprika.com/v1/global",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 455,
+      "sha256": "99fd936993bad0a474781ae2382e744546506388dbbcdeea24bb813020e14ab8",
+      "auth": "none",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "LOW",
+      "note": "同上，替代源。",
+      "probed_at_utc": "2026-12-07T14:13:36.666555+00:00"
+    },
+    {
+      "source_id": "blockchain_info_btc_charts",
+      "factor": "onchain_regime_macro",
+      "role": "PARTIAL",
+      "probe_url": "https://api.blockchain.info/charts/market-cap?timespan=5years&format=json&sampled=false",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 9637959,
+      "sha256": "149220ab790e73c487b282020518de4db9ba21b57eae8b8a0db7009e42df9f48",
+      "auth": "none",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "HIGH",
+      "note": "仅 BTC：market-cap / transaction-fees-usd -> Puell 近似；ETH/SOL 无源。",
+      "probed_at_utc": "2026-12-07T14:13:52.014353+00:00"
+    },
+    {
+      "source_id": "coinmetrics_puell_mvrv",
+      "factor": "onchain_regime_macro",
+      "role": "TARGET",
+      "probe_url": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=AdrActCnt,TxTfrValAdjUSD,CapMrktCurUSD&frequency=1d&page_size=1",
+      "result": "FAIL",
+      "http_status": 403,
+      "error": "HTTPError: HTTP Error 403: Forbidden",
+      "bytes": null,
+      "sha256": null,
+      "auth": "none (may require key)",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "HIGH",
+      "note": "Puell 需日活跃地址+转账价值+市值；MVRV 需已实现市值。链上活跃地址存在事后实体聚类修订风险（与 A-13 S2 直接冲突）。",
+      "probed_at_utc": "2026-12-07T14:13:42.242667+00:00"
+    },
+    {
+      "source_id": "aave_lending_rates",
+      "factor": "stablecoin_lending_rate",
+      "role": "TARGET",
+      "probe_url": "https://aave-api-v2.aave.com/data/lending-pools/",
+      "result": "OK",
+      "http_status": 200,
+      "error": null,
+      "bytes": 539,
+      "sha256": "088ab5ef7d33d373304c62d62f52fe5de1ac917a902529978a8a2cc485efaeb4",
+      "auth": "none",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "MEDIUM",
+      "note": "Aave 公开池子当前利率；需逐日历史与发布时戳才能过 S1/S2。",
+      "probed_at_utc": "2026-12-07T14:13:41.566629+00:00"
+    },
+    {
+      "source_id": "compound_rates_source",
+      "factor": "stablecoin_lending_rate",
+      "role": "TARGET",
+      "probe_url": "https://raw.githubusercontent.com/compound-finance/compound-asset-ratios/master/README.md",
+      "result": "FAIL",
+      "http_status": 404,
+      "error": "HTTPError: HTTP Error 404: Not Found",
+      "bytes": null,
+      "sha256": null,
+      "auth": "none",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "MEDIUM",
+      "note": "Compound 历史利率（仓库/图节点），需证明逐日可得。",
+      "probed_at_utc": "2026-12-07T14:13:31.072421+00:00"
+    },
+    {
+      "source_id": "coinmetrics_total_market_cap",
+      "factor": "btc_dominance",
+      "role": "TARGET",
+      "probe_url": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=all&metrics=CapMrktCurUSD&frequency=1d&page_size=1",
+      "result": "FAIL",
+      "http_status": 400,
+      "error": "HTTPError: HTTP Error 400: Bad Request",
+      "bytes": null,
+      "sha256": null,
+      "auth": "none (may require key)",
+      "asof_evidence": "PUBLISH_TIMESTAMP",
+      "revision_risk": "LOW",
+      "note": "总市值（真占比的分母）",
+      "probed_at_utc": "2026-12-07T14:15:44.878931+00:00"
+    }
+  ],
+  "fetch_log": [
+    {
+      "source_id": "binance_vision_um_funding_rate",
+      "symbol": "BTC",
+      "note": "cached",
+      "rows": 2517,
+      "first_date": "2020-01-10",
+      "last_date": "2026-11-30",
+      "errors": 0,
+      "first_error": null
+    },
+    {
+      "source_id": "gateio_futures_funding_rate",
+      "symbol": "BTC",
+      "note": "cached",
+      "rows": 351,
+      "first_date": "2025-12-22",
+      "last_date": "2026-12-07",
+      "errors": 0,
+      "first_error": null
+    },
+    {
+      "source_id": "binance_vision_um_funding_rate",
+      "symbol": "ETH",
+      "note": "cached",
+      "rows": 2517,
+      "first_date": "2020-01-10",
+      "last_date": "2026-11-30",
+      "errors": 0,
+      "first_error": null
+    },
+    {
+      "source_id": "gateio_futures_funding_rate",
+      "symbol": "ETH",
+      "note": "cached",
+      "rows": 351,
+      "first_date": "2025-12-22",
+      "last_date": "2026-12-07",
+      "errors": 0,
+      "first_error": null
+    },
+    {
+      "source_id": "binance_vision_um_funding_rate",
+      "symbol": "SOL",
+      "note": "cached",
+      "rows": 2261,
+      "first_date": "2020-09-22",
+      "last_date": "2026-11-30",
+      "errors": 0,
+      "first_error": null
+    },
+    {
+      "source_id": "gateio_futures_funding_rate",
+      "symbol": "SOL",
+      "note": "cached",
+      "rows": 351,
+      "first_date": "2025-12-22",
+      "last_date": "2026-12-07",
+      "errors": 0,
+      "first_error": null
+    },
+    {
+      "source_id": "deribit_dated_futures",
+      "symbol": "BTC",
+      "note": "fetched",
+      "rows": 0,
+      "first_date": null,
+      "last_date": null,
+      "errors": 1,
+      "first_error": {
+        "error": "no chart history"
+      }
+    },
+    {
+      "source_id": "deribit_dated_futures",
+      "symbol": "ETH",
+      "note": "fetched",
+      "rows": 0,
+      "first_date": null,
+      "last_date": null,
+      "errors": 1,
+      "first_error": {
+        "error": "no chart history"
+      }
+    },
+    {
+      "source_id": "blockchain_info_puell",
+      "symbol": "BTC",
+      "note": "fetched",
+      "rows": 1706,
+      "first_date": "2022-04-06",
+      "last_date": "2026-12-06",
+      "errors": 0,
+      "first_error": null
+    },
+    {
+      "source_id": "coinmetrics_btc",
+      "symbol": "BTC",
+      "note": "fetched",
+      "rows": 5986,
+      "first_date": "2010-07-18",
+      "last_date": "2026-12-06",
+      "errors": 0,
+      "first_error": null
+    },
+    {
+      "source_id": "coinmetrics_eth",
+      "symbol": "ETH",
+      "note": "fetched",
+      "rows": 4139,
+      "first_date": "2015-08-08",
+      "last_date": "2026-12-06",
+      "errors": 0,
+      "first_error": null
+    },
+    {
+      "source_id": "coinmetrics_sol",
+      "symbol": "SOL",
+      "note": "fetched",
+      "rows": 0,
+      "first_date": null,
+      "last_date": null,
+      "errors": 1,
+      "first_error": {
+        "asset": "sol",
+        "error": "HTTPError: HTTP Error 403: Forbidden"
+      }
+    }
+  ],
+  "coverage": [
+    {
+      "symbol": "BTC",
+      "has_data": true,
+      "expected_days": 3399,
+      "actual_days": 2517,
+      "coverage_in_span": 1.0,
+      "missing_rate": 0.0,
+      "span_years": 6.888,
+      "target_start_met": false,
+      "first_date": "2020-01-10",
+      "last_date": "2026-11-30",
+      "longest_gap_days": 0,
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "ETH",
+      "has_data": true,
+      "expected_days": 3399,
+      "actual_days": 2517,
+      "coverage_in_span": 1.0,
+      "missing_rate": 0.0,
+      "span_years": 6.888,
+      "target_start_met": false,
+      "first_date": "2020-01-10",
+      "last_date": "2026-11-30",
+      "longest_gap_days": 0,
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "SOL",
+      "has_data": true,
+      "expected_days": 2309,
+      "actual_days": 2261,
+      "coverage_in_span": 1.0,
+      "missing_rate": 0.0,
+      "span_years": 6.188,
+      "target_start_met": false,
+      "first_date": "2020-09-22",
+      "last_date": "2026-11-30",
+      "longest_gap_days": 0,
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "BTC",
+      "has_data": false,
+      "expected_days": 3399,
+      "actual_days": 0,
+      "coverage_in_span": 0.0,
+      "missing_rate": 1.0,
+      "span_years": 0.0,
+      "target_start_met": false,
+      "first_date": null,
+      "last_date": null,
+      "longest_gap_days": null,
+      "factor": "stablecoin_lending_rate"
+    },
+    {
+      "symbol": "ETH",
+      "has_data": false,
+      "expected_days": 3399,
+      "actual_days": 0,
+      "coverage_in_span": 0.0,
+      "missing_rate": 1.0,
+      "span_years": 0.0,
+      "target_start_met": false,
+      "first_date": null,
+      "last_date": null,
+      "longest_gap_days": null,
+      "factor": "stablecoin_lending_rate"
+    },
+    {
+      "symbol": "SOL",
+      "has_data": false,
+      "expected_days": 2309,
+      "actual_days": 0,
+      "coverage_in_span": 0.0,
+      "missing_rate": 1.0,
+      "span_years": 0.0,
+      "target_start_met": false,
+      "first_date": null,
+      "last_date": null,
+      "longest_gap_days": null,
+      "factor": "stablecoin_lending_rate"
+    },
+    {
+      "symbol": "BTC",
+      "has_data": false,
+      "expected_days": 3399,
+      "actual_days": 0,
+      "coverage_in_span": 0.0,
+      "missing_rate": 1.0,
+      "span_years": 0.0,
+      "target_start_met": false,
+      "first_date": null,
+      "last_date": null,
+      "longest_gap_days": null,
+      "factor": "btc_dominance"
+    },
+    {
+      "symbol": "ETH",
+      "has_data": false,
+      "expected_days": 3399,
+      "actual_days": 0,
+      "coverage_in_span": 0.0,
+      "missing_rate": 1.0,
+      "span_years": 0.0,
+      "target_start_met": false,
+      "first_date": null,
+      "last_date": null,
+      "longest_gap_days": null,
+      "factor": "btc_dominance"
+    },
+    {
+      "symbol": "SOL",
+      "has_data": false,
+      "expected_days": 2309,
+      "actual_days": 0,
+      "coverage_in_span": 0.0,
+      "missing_rate": 1.0,
+      "span_years": 0.0,
+      "target_start_met": false,
+      "first_date": null,
+      "last_date": null,
+      "longest_gap_days": null,
+      "factor": "btc_dominance"
+    },
+    {
+      "symbol": "BTC",
+      "has_data": true,
+      "expected_days": 3399,
+      "actual_days": 1706,
+      "coverage_in_span": 1.0,
+      "missing_rate": 0.0,
+      "span_years": 4.668,
+      "target_start_met": false,
+      "first_date": "2022-04-06",
+      "last_date": "2026-12-06",
+      "longest_gap_days": 0,
+      "factor": "onchain_regime_macro"
+    },
+    {
+      "symbol": "ETH",
+      "has_data": false,
+      "expected_days": 3399,
+      "actual_days": 0,
+      "coverage_in_span": 0.0,
+      "missing_rate": 1.0,
+      "span_years": 0.0,
+      "target_start_met": false,
+      "first_date": null,
+      "last_date": null,
+      "longest_gap_days": null,
+      "factor": "onchain_regime_macro"
+    },
+    {
+      "symbol": "SOL",
+      "has_data": false,
+      "expected_days": 2309,
+      "actual_days": 0,
+      "coverage_in_span": 0.0,
+      "missing_rate": 1.0,
+      "span_years": 0.0,
+      "target_start_met": false,
+      "first_date": null,
+      "last_date": null,
+      "longest_gap_days": null,
+      "factor": "onchain_regime_macro"
+    }
+  ],
+  "orthogonality": [
+    {
+      "symbol": "BTC",
+      "dimension": "mayer_multiple",
+      "n": 1634,
+      "rho": 0.677583,
+      "abs_rho": 0.677583,
+      "status": "OK",
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "BTC",
+      "dimension": "rsi_daily14",
+      "n": 1634,
+      "rho": 0.192953,
+      "abs_rho": 0.192953,
+      "status": "OK",
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "BTC",
+      "dimension": "rsi_weekly14",
+      "n": 1289,
+      "rho": 0.72205,
+      "abs_rho": 0.72205,
+      "status": "OK",
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "ETH",
+      "dimension": "mayer_multiple",
+      "n": 1634,
+      "rho": 0.841529,
+      "abs_rho": 0.841529,
+      "status": "OK",
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "ETH",
+      "dimension": "rsi_daily14",
+      "n": 1634,
+      "rho": 0.418489,
+      "abs_rho": 0.418489,
+      "status": "OK",
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "ETH",
+      "dimension": "rsi_weekly14",
+      "n": 1289,
+      "rho": 0.900328,
+      "abs_rho": 0.900328,
+      "status": "OK",
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "SOL",
+      "dimension": "mayer_multiple",
+      "n": 1221,
+      "rho": 0.855042,
+      "abs_rho": 0.855042,
+      "status": "OK",
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "SOL",
+      "dimension": "rsi_daily14",
+      "n": 1378,
+      "rho": 0.360203,
+      "abs_rho": 0.360203,
+      "status": "OK",
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "SOL",
+      "dimension": "rsi_weekly14",
+      "n": 1289,
+      "rho": 0.836004,
+      "abs_rho": 0.836004,
+      "status": "OK",
+      "factor": "basis_3m_annualized"
+    },
+    {
+      "symbol": "BTC",
+      "dimension": "mayer_multiple",
+      "n": 817,
+      "rho": -0.445541,
+      "abs_rho": 0.445541,
+      "status": "OK",
+      "factor": "onchain_regime_macro"
+    },
+    {
+      "symbol": "BTC",
+      "dimension": "rsi_daily14",
+      "n": 817,
+      "rho": -0.066039,
+      "abs_rho": 0.066039,
+      "status": "OK",
+      "factor": "onchain_regime_macro"
+    },
+    {
+      "symbol": "BTC",
+      "dimension": "rsi_weekly14",
+      "n": 817,
+      "rho": -0.550786,
+      "abs_rho": 0.550786,
+      "status": "OK",
+      "factor": "onchain_regime_macro"
+    }
+  ],
+  "generated_at_utc": "2026-12-07T14:15:46.883242+00:00"
+}
