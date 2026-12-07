@@ -1,12 +1,12 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T09:58:01Z
+生成时间: 2026-12-07T10:09:31Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 7006 | 136ad0ea21d8e71b |
 | CHANGELOG.md | 5881 | 2c84dad459278cd1 |
-| DELIVERY_MANIFEST.md | 17611 | 12168b5c0ebcc216 |
+| DELIVERY_MANIFEST.md | 17399 | 993b03c84122d3dc |
 | README.md | 3324 | 772174fbec731cd5 |
 | STATUS.md | 4102 | 3fd091587c99b329 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
@@ -166,10 +166,11 @@
 | REPORTS/post_study_diagnostics.md | 4270 | b2e437aa3cd6f1f6 |
 | REPORTS/strategy_report.md | 5937 | 0a6832ec28544ae6 |
 | REPORTS/audit/01_audit_report.md | 13215 | e229d84f1e82ed5d |
-| REPORTS/audit/02_issue_register.md | 13011 | b462111e499547de |
+| REPORTS/audit/02_issue_register.md | 13643 | 91dbe72fcf7b0204 |
 | REPORTS/audit/03_capability_assessment.md | 5342 | 0c9ea182506f47e2 |
 | REPORTS/audit/04_next_stage_plan.md | 4738 | 8cf892e18c932ddc |
 | REPORTS/audit/05_task_backlog.md | 5333 | 5f981b96787113c6 |
+| REPORTS/audit/FIX_NOTES_iso01_leak01.md | 5418 | f6332804a0680a5f |
 | REPORTS/audit/README.md | 1739 | 47b165b5a92a6ad5 |
 | SPEC/data_dictionary.md | 6957 | 54e097684c2dafe3 |
 | SPEC/evaluation_framework_v2_plan.md | 8529 | 76eb06791e005703 |
@@ -183,15 +184,27 @@
 | SRC/DELIVERY_MANIFEST.md | 2427 | e051c57e4e8439c4 |
 | SRC/analysis/build_drift_expectations.py | 2968 | 28862a7c79e87d69 |
 | SRC/analysis/conditional_stats.py | 12515 | 8f3eaebf4637dbd2 |
+| SRC/analysis/sample_records.py | 2563 | 0a74e18b9d537460 |
 | SRC/audit/README.md | 1288 | 025c9601a9e74f0c |
-| SRC/audit/_final_tidy.py | 1940 | 122957357e60ab61 |
+| SRC/audit/_commit_fixes.py | 2685 | 63879599c0434d64 |
+| SRC/audit/_fix_all_headers.py | 1715 | 422cd34a90dcc2d9 |
+| SRC/audit/_fix_hdr.py | 824 | 77cae5fa34315dfc |
+| SRC/audit/_fix_hdr2.py | 515 | e29bfbeb6293dd3f |
+| SRC/audit/_fix_hdr3.py | 390 | 419f10828d11624a |
+| SRC/audit/_fix_hdr4.py | 1119 | de8eb2e83ed9e856 |
+| SRC/audit/_fix_key.py | 385 | ea64bf55a0060473 |
+| SRC/audit/_fix_p0.py | 7907 | 55bc9247d5e18206 |
 | SRC/audit/_ls.py | 455 | b65a934a6eea11a4 |
+| SRC/audit/_peek.py | 245 | 8dfba6a19cb3540a |
 | SRC/audit/attribution.py | 1042 | 26ad4a227e404a45 |
 | SRC/audit/audit_probe.py | 3479 | d8cdba5b8fe6982a |
 | SRC/audit/audit_registry_probe.py | 2325 | 02f064df825ebf80 |
 | SRC/audit/check_admission_state.py | 1014 | cad64be85ee9b133 |
+| SRC/audit/check_gate_point_in_time.py | 3382 | 88b641723b9ad3fb |
 | SRC/audit/check_snapshot_ratchet.py | 1238 | 352bf16f67b0a053 |
+| SRC/audit/check_split_isolation.py | 3047 | 33be3924361edcc8 |
 | SRC/audit/repo_tidiness_probe.py | 2144 | 1c486c2e35bfa46d |
+| SRC/audit/smoke_after_p0_fixes.py | 2316 | 3d12df8cc685a5a8 |
 | SRC/audit/snapshot_baseline.json | 315 | 25e3f1f30468dea7 |
 | SRC/audit/statistics.py | 6093 | bae8cb3b1d2ebe2c |
 | SRC/backtest/benchmarks.py | 5324 | 0f0204fe496a2835 |
@@ -212,7 +225,7 @@
 | SRC/labels/labels.py | 4165 | a24de3e98b6c3b05 |
 | SRC/models/models.py | 6595 | 1a08e7f6c9ad93ea |
 | SRC/pipeline/build_delivery_manifest.py | 3013 | 93022e6f4e068d46 |
-| SRC/pipeline/pipeline_common.py | 5346 | 5a13a347f3728361 |
+| SRC/pipeline/pipeline_common.py | 6945 | 54bcb1c3b85f1edf |
 | SRC/pipeline/run_app_bundle.py | 10594 | 91572cd6f8c44538 |
 | SRC/pipeline/run_diagnostics.py | 4934 | de3358596cf21e60 |
 | SRC/pipeline/run_framework.py | 6208 | a408993cb14dddee |
@@ -221,12 +234,12 @@
 | SRC/pipeline/run_oos.py | 18925 | 0af164c60f3382d1 |
 | SRC/pipeline/run_release.py | 11352 | 734df4b15d0ee5ce |
 | SRC/pipeline/run_selection.py | 11508 | 66f7229cdf1ddd88 |
-| SRC/pipeline/run_strategies.py | 14831 | e54fab42b3b8e703 |
+| SRC/pipeline/run_strategies.py | 15480 | fd676175968e8f43 |
 | SRC/pipeline/write_diagnostics_report.py | 6016 | 6517ef3d9761038b |
 | SRC/portfolio/position.py | 4654 | 53ba15f82599dd50 |
-| SRC/strategies/regime_gate.py | 4256 | 6a127658b9ce61ba |
+| SRC/strategies/regime_gate.py | 9446 | 54927799bb247e94 |
 
-文件数: **221**，合计 **27.27 MB**（不含原始行情快照与构建产物）
+文件数: **234**，合计 **27.31 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 

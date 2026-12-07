@@ -29,23 +29,31 @@ from common import metrics as M  # noqa: E402
 from common.util import RESULTS, ensure_dir, log, write_json  # noqa: E402
 from pipeline.pipeline_common import build_all, load_config, split_masks  # noqa: E402
 from strategies.regime_gate import (MIN_TARGET_WEIGHT, MIN_TARGET_WEIGHT_MODERATE,  # noqa: E402
-                                    load_gate, lookup)
+                                    PointInTimeGate, load_gate, lookup)
 
 GATE_TABLE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))), "DATA", "conditional_statistics.csv")
 _GATE_CACHE = {}
 
 
-def regime_gate_lookup(symbol, horizon, regime, score):
-    # Lazily loaded gate table (research artifact -> decision layer).
-    if "gate" not in _GATE_CACHE:
-        _GATE_CACHE["gate"] = load_gate(GATE_TABLE_PATH)
-        _GATE_CACHE["buckets"] = [
-            {"id": "score<50", "lo": 0, "hi": 49},
-            {"id": "score 50-74", "lo": 50, "hi": 74},
-            {"id": "score>=75", "lo": 75, "hi": 100},
-        ]
-    return lookup(_GATE_CACHE["gate"], symbol, horizon, regime, score, _GATE_CACHE["buckets"])
+def descriptive_gate_lookup(symbol, horizon, regime, score):
+    # Whole-window table. DESCRIPTIVE ONLY - never used for a trading decision.
+    if "descriptive_gate" not in _GATE_CACHE:
+        _GATE_CACHE["descriptive_gate"] = load_gate(GATE_TABLE_PATH)
+    return lookup(_GATE_CACHE["descriptive_gate"], symbol, horizon, regime, score)
+
+
+def point_in_time_gate(data):
+    # Audit fix LEAK-01: the decision gate is rebuilt from samples whose label
+    # exit date is on or before the decision day, so no future label or return
+    # can enter a trading decision.
+    signature = tuple((symbol, len(data[symbol]["factors"])) for symbol in sorted(data))
+    if _GATE_CACHE.get("signature") != signature:
+        from analysis.sample_records import build_sample_records
+        records = build_sample_records(load_config(), data)
+        _GATE_CACHE["pit_gate"] = PointInTimeGate(records)
+        _GATE_CACHE["signature"] = signature
+    return _GATE_CACHE["pit_gate"]
 
 MODEL_DIR = os.path.join(RESULTS, "models")
 PRED_DIR = os.path.join(RESULTS, "predictions")
@@ -177,10 +185,13 @@ def build_signal_frames(cfg: dict, data: dict, split: str, date_range=None) -> d
         frame["bottom_score"] = factors.loc[days, "baseline_bottom_score"].astype(float)
         frame["regime_v2"] = (factors.loc[days, "market_regime_v2"].astype(str)
                               if "market_regime_v2" in factors.columns else "")
+        gate = point_in_time_gate(data)
         gate_tier, gate_edge, gate_rate, gate_neff, gate_src = [], [], [], [], []
         for ts, row in frame.iterrows():
-            info = regime_gate_lookup(symbol, 30, row.get("regime_v2", ""),
-                                      row.get("bottom_score"))
+            # as_of = the signal day: only samples whose label already exited on or
+            # before that day may inform the decision.
+            info = gate.lookup(symbol, 30, row.get("regime_v2", ""),
+                                row.get("bottom_score"), ts)
             gate_tier.append(info.get("tier", "INACTIVE"))
             gate_edge.append(info.get("edge"))
             gate_rate.append(info.get("rate"))

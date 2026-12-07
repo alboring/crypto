@@ -67,21 +67,60 @@ def build_all(cfg: dict) -> dict:
 
 
 def split_masks(index: pd.DatetimeIndex, cfg: dict) -> dict:
-    """Time-ordered split with purge gaps sized by the longest label horizon."""
+    """Time-ordered split with purge gaps sized by the longest label horizon.
+
+    Audit fix ISO-01: the purge band is EXCLUDED from both neighbouring splits.
+    It is the gap BETWEEN the configured boundaries, never an extension of the
+    preceding split. The previous implementation added the purge days to the
+    preceding split, which let VAL labels exit inside the OOS window.
+    """
     w = cfg["windows"]
-    purge = int(w["purge_after_train_days"])
-    train_end = pd.Timestamp(w["train_end"]) + pd.Timedelta(days=purge)
+    purge_train = int(w.get("purge_after_train_days", 0))
+    purge_val = int(w.get("purge_after_val_days", 0))
+    train_start = pd.Timestamp(w["train_start"])
+    train_end = pd.Timestamp(w["train_end"])
     val_start = pd.Timestamp(w["val_start"])
-    val_end = pd.Timestamp(w["val_end"]) + pd.Timedelta(days=purge)
+    val_end = pd.Timestamp(w["val_end"])
     oos_start = pd.Timestamp(w["oos_start"])
     oos_end = pd.Timestamp(w["oos_end"])
+
+    # The gap between consecutive splits must cover the longest label horizon.
+    gap_train_val = (val_start - train_end).days
+    gap_val_oos = (oos_start - val_end).days
+    if gap_train_val < purge_train:
+        raise ValueError(
+            "TRAIN->VAL gap %d days is shorter than purge_after_train_days=%d"
+            % (gap_train_val, purge_train))
+    if gap_val_oos < purge_val:
+        raise ValueError(
+            "VAL->OOS gap %d days is shorter than purge_after_val_days=%d"
+            % (gap_val_oos, purge_val))
+
+    train_mask = (index >= train_start) & (index <= train_end)
+    val_mask = (index >= val_start) & (index <= val_end)
+    oos_mask = (index >= oos_start) & (index <= oos_end)
+
+    # Defensive: remove the purge bands explicitly, independent of the boundary dates.
+    purge_1 = (index > train_end) & (index < val_start)
+    purge_2 = (index > val_end) & (index < oos_start)
+    train_mask = train_mask & ~purge_1
+    val_mask = val_mask & ~(purge_1 | purge_2)
+    oos_mask = oos_mask & ~purge_2
+
     return {
-        "train": (index >= pd.Timestamp(w["train_start"])) & (index <= train_end),
-        "val": (index >= val_start) & (index <= val_end),
-        "oos": (index >= oos_start) & (index <= oos_end),
+        "train": train_mask,
+        "val": val_mask,
+        "oos": oos_mask,
+        "train_start": train_start,
         "train_raw_end": train_end,
+        "val_start": val_start,
         "val_raw_end": val_end,
+        "oos_start": oos_start,
         "oos_end": oos_end,
+        "purge_after_train_days": purge_train,
+        "purge_after_val_days": purge_val,
+        "gap_train_val_days": gap_train_val,
+        "gap_val_oos_days": gap_val_oos,
     }
 
 

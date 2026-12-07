@@ -44,7 +44,9 @@ ETHUSDT_daily 3ebfb4c→**cb3c601**；ETHUSDT_funding_rate 191b869→**b0f3114**
 
 **修复方向** 重跑清单与冻结版本 → 引入"清单哈希与磁盘不一致即失败"的守卫（CI）。
 
-## 2. LEAK-01（代码 / P0）门控把全窗口统计喂进同窗口交易
+## 2. LEAK-01（代码 / P0）门控把全窗口统计喂进同窗口交易  **[已修复 2026-12-07]**
+
+> 修复：决策层改用 PointInTimeGate（按周重建，只用标签出口日 ≤ 决策日的样本）；> 整窗表降级为描述性。验证：look-ahead 违规 **0**、使用未来样本的重建 **0**；> OOS 期间 tier 与旧整窗表有 58%~67% 不同。详见 REPORTS/audit/FIX_NOTES_iso01_leak01.md。
 
 **证据**
 - `SRC/analysis/conditional_stats.py:78` build_all 无日期过滤 → `:212` 落盘全样本统计；
@@ -57,7 +59,9 @@ ETHUSDT_daily 3ebfb4c→**cb3c601**；ETHUSDT_funding_rate 191b869→**b0f3114**
 
 **影响** 门控路径的任何回测结果都不能作为有效性证据。
 
-## 3. ISO-01（代码 / P0）purge 隔离带被加进前一区间
+## 3. ISO-01（代码 / P0）purge 隔离带被加进前一区间  **[已修复 2026-12-07]**
+
+> 修复：purge 改为从前一区间剔除；读取 purge_after_val_days；新增间隙校验。> 验证：VAL→OOS 与 TRAIN→VAL 标签出口跨界行数均为 **0**（9 组 symbol×horizon）。> 详见 REPORTS/audit/FIX_NOTES_iso01_leak01.md。
 
 **证据** `SRC/pipeline/pipeline_common.py:73,75,79-81`
 train_end = train_end + purge、val_end = val_end + purge，掩码用 index <= train_end / <= val_end
