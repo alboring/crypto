@@ -38,3 +38,6 @@ keystore.properties
 .vscode/
 .DS_Store
 Thumbs.db
+
+# tool-local state (not project content)
+/.workbuddy/
