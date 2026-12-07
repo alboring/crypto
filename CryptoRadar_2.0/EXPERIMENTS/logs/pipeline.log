@@ -208,3 +208,13 @@
 [2026-12-07T11:16:58Z] SOL_90_bottom_opportunity: model=M0_unconditional oos_brier=0.25406 vs M0=0.25406 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
 [2026-12-07T11:16:59Z] SOL_90_top_risk: model=M0_unconditional oos_brier=0.25507 vs M0=0.25507 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
 [2026-12-07T11:16:59Z] stage3 complete: 18 tasks, 173 registry rows
+[2026-12-07T12:11:10Z] W1 range_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T12:11:11Z] W2 bear_normal exposure=0.0856 orders=7 degenerate=False alpha_eq_t=1.91
+[2026-12-07T12:11:12Z] W3 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T12:11:13Z] W4 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T12:11:14Z] W5 bull_high exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T12:11:15Z] W6 bull_normal exposure=0.0014 orders=15 degenerate=True alpha_eq_t=0.46
+[2026-12-07T12:11:16Z] W7 bull_normal exposure=0.0208 orders=2 degenerate=True alpha_eq_t=1.77
+[2026-12-07T12:11:19Z] W8 bull_low exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T12:11:21Z] W9 bear_high exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T12:11:24Z] W10 bear_low exposure=0.0001 orders=1 degenerate=True alpha_eq_t=0.95

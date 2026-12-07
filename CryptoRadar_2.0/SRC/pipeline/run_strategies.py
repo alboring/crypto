@@ -169,8 +169,15 @@ def build_signal_frames(cfg: dict, data: dict, split: str, date_range=None) -> d
         frame["expected_drawdown"] = frame["expected_drawdown_30"]
         # confidence components
         bottom = _load_model(symbol + "_30_bottom_opportunity")
-        feats = bottom["features"]
-        present = factors.loc[days, feats].notna().mean(axis=1)
+        feats = bottom["features"] if bottom is not None else []
+        if feats:
+            present = factors.loc[days, feats].notna().mean(axis=1)
+        else:
+            # A zero-feature selection is the unconditional baseline (M0): the
+            # factor set is trivially complete, so data availability is 1.0.
+            # Taking the mean over an empty column set returned NaN and poisoned
+            # confidence_overall for every row (audit issue CONF-02).
+            present = 1.0
         frame["confidence_data"] = present
         cal_conf, base_rate = _calibration_confidence(cfg, symbol)
         frame["confidence_calibration"] = cal_conf

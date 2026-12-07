@@ -1,3 +1,3 @@
 split,pre_activation_met,post_activation_met,pre_gate_ok_days,post_gate_ok_days,pre_conf_max,post_conf_max,pre_conf_mean,post_conf_mean,pre_conf_share_gt_050,post_conf_share_gt_050,pre_p_ge_055_only,post_p_ge_055_only
-val,65,96,5,5,0.5,0.90323,0.22819,0.30179,0.0,0.21612,265,265
-oos,33,36,84,84,0.5,0.90323,0.30133,0.34809,0.0,0.10301,276,276
+val,65,96,5,5,0.5,0.90323,0.22819,0.20487,0.0,0.14408,265,265
+oos,33,36,84,84,0.5,0.90323,0.30133,0.23634,0.0,0.06867,276,276

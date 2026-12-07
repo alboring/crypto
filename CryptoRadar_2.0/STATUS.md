@@ -8,7 +8,7 @@
 > **P0 证据链问题已修复并逐项验证**：快照清单已重跑（哈希不符 **0**，原为 5）、
 > 隔离带方向已修（VAL→OOS / TRAIN→VAL 标签出口跨界均 **0**）、门控改为 point-in-time
 > （前瞻违规 **0**）、决策层 confidence 的 regime 项缺陷已修（CONF-01）。
-> **仍未解决**：0/18 准入（模型层）、校准链其余形式缺陷（CONF-02、CAL-01）、
+> **仍未解决**：0/18 准入（模型层）、校准链其余形式缺陷（CAL-01、regime 命中率实为两模型方向一致率）、
 > 留出集已被多次使用（STAT-01）、门控阈值是否需要调整尚未在预注册下重评。
 > 详见 REPORTS/audit/（8 份交付物）与 REPORTS/audit/02_issue_register.md（问题登记册）。
 > 激活计数口径已复核（排查：`REPORTS/audit/activation_intersection_discrepancy.md`）：**修复前** OOS 上 p≥0.55 ∧ conf≥0.50 为 **33 天**、门控∧激活交集为 0，成因是 CONF-01（confidence 的 regime 项恒为 0.5）；**修复后**为 36 天 / 18 天（`REPORTS/audit/conf_regime_support_fix.md`）。
@@ -55,6 +55,8 @@
 | 十窗口激活日 | 294 | 371 |
 | 门控∧激活交集 | 0 | 18 |
 | 成交 / 有暴露窗口 | 0 / 0 | 25 笔 / 4 个 |
+| 框架 v2 可比窗口 | 0 | 1（W2） |
+| 唯一可比窗口 alpha（95% CI 下界） | — | +0.037%，下界 −0.000010 → **未过预注册门槛** |
 | 约束违规 | 0 | 0 |
 
 未改动任何阈值、权重、模型、门控参数；修复前产物已归档（`EXPERIMENTS/results/post_p0_retrain/pre_conf_support_fix/`）。

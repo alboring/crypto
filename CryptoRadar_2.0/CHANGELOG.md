@@ -10,7 +10,9 @@
 | 前后对比 | OOS 激活日 33 → 36；十窗口激活日 294 → 371；门控∧激活 0 → 18；成交 0 → 25 笔（4/10 窗口有暴露）；约束违规 0 → 0；隔离/前瞻违规 0 → 0 |
 | 门禁 | 新增只读门禁 `SRC/audit/check_confidence_regime_support.py` 并接入 `.github/workflows/research-verify.yml` |
 | 顺带修复 | `check_split_isolation.py` / `check_gate_point_in_time.py` / `run_oos.py` 用 BTC 索引掩码 SOL（历史长度不同 → 崩溃），改为按币种建掩码；快照棘轮基线收紧 5 → 0 |
-| App | 研究数据包重出（199038 字节，SHA-256 `e8bad8aef2fc12c6b69ed03bae50001ded04b35dd72364ebdb1d6d0086545b05`）；release APK 重出（2251616 字节，SHA-256 `0a972a77838fc58f4d840fa33ec68473047664c72bafc2c9d8f984e68e0c3f78`，v2+v3 签名通过，APK 内资产与 RELEASE 副本三方一致） |
+| CONF-02 | 同轮修复：SOL 入选模型零特征导致 `confidence_data` 整列 NaN → 特征为空时 data availability 取 1.0；实测激活判定逐日不变 |
+| 框架 v2 | 同轮重跑并首次取得基准对照：修复前 0 个可比窗口 → 修复后 1 个（W2），其 alpha 的 95% CI 下界 −0.000010 **未过预注册门槛** |
+| App | 研究数据包重出（199036 字节，SHA-256 `c151e6ae2503906d5f0ac1753c57821151642a6c3d4ba49aa8357071006adee5`）；release APK 重出（2251612 字节，SHA-256 `17ca3cf779f6418a6ba87c82862921dce6e0b45967eac6b978a8870673261ede`，apksigner 校验 v2+v3 通过，APK 内资产与 RELEASE 副本三方一致） |
 | 结论口径 | **不构成任何准入或有效性结论**：底层 18 个任务仍 0/18 准入，暴露的出现只是判定式恢复可判定的机械结果 |
 
 详见 `REPORTS/audit/conf_regime_support_fix.md` 与 `REPORTS/audit/activation_intersection_discrepancy.md`。

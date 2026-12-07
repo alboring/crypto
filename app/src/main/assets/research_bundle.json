@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at_utc": "2026-12-07T12:07:20.856881+00:00",
+    "generated_at_utc": "2026-12-07T12:12:29.058112+00:00",
     "bundle_version": "1.0",
     "research_status": "RESEARCH_OBSERVATION",
     "rule_version": "prereg_v1.0 (A-01/A-02/A-03)",
@@ -414,12 +414,12 @@
       "baseline_bottom_score": 45,
       "baseline_top_score": 0,
       "confidence": {
-        "data_completeness": null,
+        "data_completeness": 1.0,
         "calibration_confidence": 1.0,
         "model_uncertainty": 0.943146,
         "model_certainty": 0.056854,
         "regime_support": 0.0,
-        "combined": null
+        "combined": 0.0
       },
       "horizon_agreement": 0.666667,
       "horizons": [

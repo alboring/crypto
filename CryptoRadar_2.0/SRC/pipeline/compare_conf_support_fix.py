@@ -118,6 +118,30 @@ def main():
     ])
     scope.to_csv(os.path.join(OUT, "before_after_activation_scope.csv"), index=False, encoding="utf-8")
 
+    # --- framework v2 (risk-matched benchmarks) ---------------------------------------
+    pre_fw = os.path.join(PRE, "framework_v2_windows.csv")
+    post_fw = os.path.join(RES, "framework_v2_windows.csv")
+    if os.path.exists(pre_fw) and os.path.exists(post_fw):
+        fw_pre = read(pre_fw)
+        fw_post = read(post_fw)
+        keep = ["window", "regime", "strategy_return", "eq_bh_return", "vt_bh_return",
+                "avg_exposure", "n_orders", "degenerate", "alpha_vs_eq_bh",
+                "alpha_vs_eq_bh_t", "alpha_vs_eq_bh_ci_lo", "base_rate_30d"]
+        left = fw_pre[[c for c in keep if c in fw_pre.columns]].copy()
+        right = fw_post[[c for c in keep if c in fw_post.columns]].copy()
+        left.columns = [c + "_pre" for c in left.columns]
+        right.columns = [c + "_post" for c in right.columns]
+        merged = left.merge(right, left_on="window_pre", right_on="window_post", how="outer")
+        merged = merged.rename(columns={"window_pre": "window"})
+        merged.to_csv(os.path.join(OUT, "before_after_framework_v2.csv"), index=False, encoding="utf-8")
+        print()
+        print("framework v2 windows:")
+        print("  pre : comparable=%d orders=%d"
+              % (int((~fw_pre["degenerate"]).sum()), int(fw_pre["n_orders"].sum())))
+        print("  post: comparable=%d orders=%d"
+              % (int((~fw_post["degenerate"]).sum()), int(fw_post["n_orders"].sum())))
+
+    print()
     print(tot.to_string())
     print()
     print(sp.to_string())
