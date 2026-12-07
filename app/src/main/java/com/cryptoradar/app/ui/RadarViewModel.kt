@@ -14,6 +14,7 @@ import com.cryptoradar.app.data.local.room.SignalHistorySummary
 import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.data.local.room.SignalSnapshotEntity
 import com.cryptoradar.app.domain.engine.DriftMonitor
+import com.cryptoradar.app.domain.model.HoldRiskContext
 import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.data.remote.OkxStreamEvent
 import com.cryptoradar.app.data.remote.OkxWebSocketClient
@@ -61,6 +62,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
 import org.json.JSONObject
 
 private const val UI_SAMPLE_MILLIS = 250L
@@ -226,6 +228,99 @@ class RadarViewModel(
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList(),
     )
+
+    /** Read-only review of the app's own live drift snapshots. */
+    private val driftReviewFlow = MutableStateFlow<String?>(null)
+    val driftReviewText: StateFlow<String?> = driftReviewFlow
+
+    /** Optional local hold-risk input (never fetched from an exchange). */
+    fun updateHoldRisk(positionPercent: Double?, averageCostUsdt: Double?) {
+        viewModelScope.launch {
+            settingsRepository.updateHoldRisk(positionPercent, averageCostUsdt)
+        }
+    }
+
+    /**
+     * Read-only AI review of the recent live drift snapshots. It only runs when
+     * the user taps the button and a DeepSeek key is configured; it never
+     * executes anything and never polls in the background.
+     */
+    fun requestDriftReview() {
+        viewModelScope.launch {
+            val settings = try {
+                settingsRepository.currentSettings()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                driftReviewFlow.value = "读取本地设置失败，请重试"
+                return@launch
+            }
+            if (settings.deepseekApiKey.isBlank()) {
+                driftReviewFlow.value = "请先在设置中填写 DeepSeek API Key"
+                return@launch
+            }
+            val rows = signalSnapshotRepository.recentResolvedDriftSnapshots(20)
+            if (rows.isEmpty()) {
+                driftReviewFlow.value = "尚无已结算的实盘漂移快照（需等待 7/30 日回填）"
+                return@launch
+            }
+            val result = deepSeekRepository.driftReview(
+                baseUrl = settings.deepseekBaseUrl,
+                apiKey = settings.deepseekApiKey,
+                model = settings.deepseekModel,
+                discipline = settings.tradingDiscipline,
+                reviewJson = buildDriftReviewPayload(rows, driftAssessments.value),
+            )
+            driftReviewFlow.value = when (result) {
+                is DeepSeekCallResult.Success -> result.text
+                is DeepSeekCallResult.Failure -> result.message
+            }
+        }
+    }
+
+    private fun buildDriftReviewPayload(
+        rows: List<SignalSnapshotEntity>,
+        assessments: List<DriftAssessment>,
+    ): String {
+        val snapshots = JSONArray().apply {
+            rows.forEach { row ->
+                put(
+                    JSONObject()
+                        .put("symbol", row.symbol)
+                        .put("regime", row.marketRegime ?: "")
+                        .put("score", row.score)
+                        .put("trigger_price_usdt", row.triggerPrice)
+                        .put("price_7d", row.price7d.jsonOrNull())
+                        .put("price_30d", row.price30d.jsonOrNull())
+                        .put("created_at_ms", row.createdAt),
+                )
+            }
+        }
+        val states = JSONArray().apply {
+            assessments.forEach { assessment ->
+                put(
+                    JSONObject()
+                        .put("symbol", assessment.symbol)
+                        .put("horizon_days", assessment.horizonDays)
+                        .put("regime", assessment.regime)
+                        .put("status", assessment.status.label)
+                        .put("settled_samples", assessment.samples)
+                        .put("observed_hit_rate", assessment.observedHitRate.jsonOrNull())
+                        .put("expected_hit_rate", assessment.expectedRate.jsonOrNull())
+                        .put("note", assessment.reason),
+                )
+            }
+        }
+        return JSONObject()
+            .put("scope", "app_live_drift_review")
+            .put("research_status", researchBundleFlow.value?.researchStatus ?: "UNKNOWN")
+            .put("recent_resolved_drift_snapshots", snapshots)
+            .put("drift_monitor_states", states)
+            .toString()
+    }
+
+    private fun Double?.jsonOrNull(): Any =
+        this?.takeIf { it.isFinite() } ?: JSONObject.NULL
 
     /** Offline export of the local snapshot table (read-only maintenance). */
     suspend fun exportSnapshotsCsv(): String = signalSnapshotRepository.exportSnapshotsCsv()
@@ -543,6 +638,15 @@ class RadarViewModel(
                     market = runtime.market,
                     requestContext = requestContext,
                     recentAlerts = recentAlerts,
+                    researchContext = AiContextBuilder.buildResearchContext(
+                        bundle = researchBundleFlow.value,
+                        symbol = symbol,
+                        driftAssessments = driftAssessments.value,
+                    ),
+                    holdRiskContext = HoldRiskContext(
+                        positionPercent = settings.positionPercent,
+                        averageCostUsdt = settings.averageCostUsdt,
+                    ),
                 )
                 runtimeLock.withLock {
                     runtimeBySymbol[symbol]?.let { current ->
@@ -925,7 +1029,10 @@ class RadarViewModel(
      * never change predictions, user positions, model weights, thresholds or
      * strategy configuration, and it can never place an order.
      */
-    suspend fun requestResearchAudit(snapshotJson: String): Pair<String, Boolean> {
+    suspend fun requestResearchAudit(
+        snapshotJson: String,
+        admissionFacts: String = "",
+    ): Pair<String, Boolean> {
         scanSnapshot.value = scanSnapshot.value.copy(
             isResearchAuditing = true,
             researchAuditText = null,
@@ -938,6 +1045,7 @@ class RadarViewModel(
             model = CHAT_MODEL,
             discipline = settings.tradingDiscipline,
             snapshotJson = snapshotJson,
+            admissionFacts = admissionFacts,
         )
         return when (result) {
             is DeepSeekCallResult.Success -> {

@@ -1,5 +1,24 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
+## v1.6 — 2026-12-07 App 0.5：AI 只读审计升级（模式感知提示词 / 研究准入事实 / R1 兼容 / 漂移复盘）
+
+| 项 | 内容 |
+|---|---|
+| 模式感知提示词 | `DeepSeekRepository.buildSystemPrompt` 按 `BOTTOM`/`TOP` 分支：BOTTOM 明示**底部方向 0 个模型通过研究准入**（当前唯一准入任务为顶部风险 `ETH_7_top_risk`），只评估用户自设计划的纪律合规与风险盲区，**禁止输出主动买入建议**，`suggested_tiers` 必须为空数组；TOP 改为评估右侧分批止盈 / 风险减仓计划与持有风险，允许给出保守减仓档位参考 |
+| 解析防护 | `parseStructuredAudit` 在 BOTTOM 模式下**强制丢弃** `suggested_tiers`（即使模型返回）；只有 TOP 才解析档位 |
+| 准入事实注入 | `buildResearchSystemPrompt` 改为注入 `research_bundle` 的真实准入状态（研究状态、准入任务列表、底部准入数），删除「快照中的模型全部未通过准入」的过时表述 |
+| R1 兼容 | `deepseek-reasoner` 使用 `max_tokens = 4096`（chat 为 900），**不附加** `response_format=json_object`，仍用 `parseStructuredAudit` 的大括号提取稳健解析；可选读取 `message.reasoning_content`（截断 600、压平换行、Key 脱敏）作折叠思考摘要；`content` 为空时给出可见可重试错误 |
+| 研究上下文 | 新增只读 `research_context`：研究状态 `RESEARCH_OBSERVATION`、准入任务列表、底部准入数、当前币种 `market_regime_v2`（标注为快照近似归属）、对应条件格 30 日胜率 + Wilson 95% CI + `n_eff`、当前 `DriftMonitor` 四态；系统提示要求 `counter_evidence` 交叉核验 regime 条件概率与漂移状态，上涨 regime 或样本不足时须显式提示四维分历史有效性较弱 |
+| 持仓上下文 | 新增**可选、纯本地**持仓输入（仓位% / 均价 USDT，DataStore Preferences，默认空，永不连接交易所账户）；非空时由 `AiContextBuilder` 写入 `hold_risk_context` |
+| 漂移复盘 | 研究页新增「AI 复盘近期实盘漂移（只读）」：仅用户显式点击且 API Key 非空时触发，发送最多 20 条已回填 7/30 日结果的 Room `drift` 快照 + 漂移状态，输出 `discipline_check` + `counter_evidence`；不自动执行、不后台轮询、不接受档位建议 |
+| 测试 | 新增 `app/src/test/.../DeepSeekAuditContextTest.kt`（9 项，覆盖提示词分支 / BOTTOM 档位防护 / 准入事实 / R1 预算 / JSON 抽取 / research_context 与 hold_risk_context 组装）；Android mockable jar 的 `org.json` 为桩件（`JSONObject.NULL` 为 null、实例方法抛 Stub!），故新增 **test-only** 依赖 `org.json:json`（不进入 APK，运行时仍用平台 org.json） |
+| 文档 | `docs/SPEC.md` §2.5 / §4 / §6 同步；`app/proguard-rules.pro` 增补 `ResearchContextPayload` 与 `HoldRiskContext` keep 边界 |
+| 发布产物 | `RELEASE/apk/app-release.apk`（2272868 字节）与 `RELEASE/frozen_versions/r8-mapping-release.txt.gz` 随本次重建同步 |
+| 边界 | 未改任何研究参数 / 阈值 / 门槛 / 权重 / 模型定义；AI 仍为只读审计，不改量化得分、不产生买入信号；无下单接口、无后端、无私钥、核心功能免 Key |
+
+release APK：2272868 字节，SHA-256 `35f5f309b2a40ad5cd1bc75ceea7172c6aa330c3ae7dfd033a3f30a6d3bb0b1f`，apksigner v2+v3 通过，APK 内资产与 RELEASE 副本三方一致；App 单测 51 项 0 失败；`lintRelease` 0 error（8 warning，均为既有基线外历史项）。
+
+
 ## v1.5 — 2026-12-07 App 0.4：实盘信号快照回填 + 漂移监控（A-06.2）
 
 | 项 | 内容 |

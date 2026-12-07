@@ -69,6 +69,8 @@ fun CryptoRadarApp(
     // expectations and the app's own Room snapshots for the observation.
     LaunchedEffect(researchBundle) { viewModel.setResearchBundle(researchBundle) }
     val driftAssessments by viewModel.driftAssessments.collectAsStateWithLifecycle()
+    val driftReviewText by viewModel.driftReviewText.collectAsStateWithLifecycle()
+    val admissionFacts = remember(researchBundle) { buildAdmissionFacts(researchBundle) }
     val exportScope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -192,10 +194,15 @@ fun CryptoRadarApp(
                     bundle = researchBundle,
                     driftAssessments = driftAssessments,
                     onExportSnapshots = onExportSnapshots,
+                    driftReviewText = driftReviewText,
+                    onDriftReview = viewModel::requestDriftReview,
+                    admissionFacts = admissionFacts,
                     isAuditing = uiState.isResearchAuditing,
                     auditText = uiState.researchAuditText,
                     auditIsError = uiState.researchAuditIsError,
-                    onResearchAudit = { snapshot -> viewModel.requestResearchAudit(snapshot) },
+                    onResearchAudit = { snapshot, facts ->
+                        viewModel.requestResearchAudit(snapshot, facts)
+                    },
                     modifier = Modifier.padding(innerPadding).statusBarsPadding(),
                 )
                 RadarDestination.SETTINGS -> SettingsScreen(
@@ -206,6 +213,7 @@ fun CryptoRadarApp(
                     onFlashCrashThresholdChange = viewModel::updateFlashCrashThreshold,
                     onBackgroundScanIntervalChange = viewModel::updateBackgroundScanInterval,
                     onTradingDisciplineChange = viewModel::updateTradingDiscipline,
+                    onHoldRiskChange = viewModel::updateHoldRisk,
                     onSaveNetwork = viewModel::updateNetworkEndpoints,
                     onResetNetwork = viewModel::resetNetworkEndpoints,
                     onSaveDeepSeek = viewModel::updateDeepSeekSettings,

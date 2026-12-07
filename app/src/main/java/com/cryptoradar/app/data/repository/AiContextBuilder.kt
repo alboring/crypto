@@ -1,10 +1,14 @@
 package com.cryptoradar.app.data.repository
 
 import com.cryptoradar.app.data.local.AlertHistoryRecord
+import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.domain.model.AiAuditRequestContext
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.BottomScoreResult
+import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.domain.model.FlashCrashAlert
+import com.cryptoradar.app.domain.model.HoldRiskContext
+import com.cryptoradar.app.domain.model.ResearchContextPayload
 import com.cryptoradar.app.domain.model.SymbolMarketState
 import com.cryptoradar.app.domain.model.TopScoreResult
 import java.util.Locale
@@ -30,6 +34,10 @@ data class DeepSeekAuditSnapshot(
     val flashCrashStatus: String,
     val currentBatchPlan: AiAuditRequestContext,
     val recentAlerts: List<AlertHistoryRecord>,
+    /** Read-only research facts (admission state, regime, conditional probability, drift). */
+    val researchContext: ResearchContextPayload? = null,
+    /** Optional local position state; never fetched from an exchange. */
+    val holdRiskContext: HoldRiskContext? = null,
 ) {
     /** Compact JSON payload sent as the model's user message. */
     fun toUserPrompt(): String {
@@ -82,6 +90,35 @@ data class DeepSeekAuditSnapshot(
             }
         }
 
+        val research = researchContext?.let { context ->
+            JSONObject()
+                .put("research_status", context.researchStatus)
+                .put("admitted_tasks", JSONArray().apply {
+                    context.admittedTasks.forEach { put(it) }
+                })
+                .put("bottom_direction_admitted_models", context.bottomAdmittedCount)
+                .put("symbol_regime_v2", context.symbolRegime ?: JSONObject.NULL)
+                .put("regime_attribution", context.regimeAttribution)
+                .put("conditional_horizon_days", context.conditionalHorizonDays)
+                .put("conditional_hit_rate", context.conditionalRate.asJsonValue())
+                .put("conditional_ci_lo", context.conditionalCiLo.asJsonValue())
+                .put("conditional_ci_hi", context.conditionalCiHi.asJsonValue())
+                .put("conditional_n_eff", context.conditionalNEff.asJsonValue())
+                .put("conditional_sample_size", context.conditionalSampleSize)
+                .put("drift_status", context.driftStatus)
+                .put("drift_settled_samples", context.driftSamples)
+                .put("drift_observed_hit_rate", context.driftObservedHitRate.asJsonValue())
+                .put("drift_expected_hit_rate", context.driftExpectedRate.asJsonValue())
+                .put("drift_note", context.driftNote)
+        } ?: JSONObject().put("available", false)
+
+        val holdRisk = holdRiskContext?.let { hold ->
+            JSONObject()
+                .put("source", "user_input_local_only")
+                .put("position_percent", hold.positionPercent.asJsonValue())
+                .put("average_cost_usdt", hold.averageCostUsdt.asJsonValue())
+        } ?: JSONObject().put("available", false)
+
         return JSONObject()
             .put("symbol", "$symbol-USDT")
             .put("mode", mode.wireValue)
@@ -90,6 +127,8 @@ data class DeepSeekAuditSnapshot(
             .put("indicators", indicators)
             .put("current_batch_plan", plan)
             .put("recent_7d_alerts", alerts)
+            .put("research_context", research)
+            .put("hold_risk_context", holdRisk)
             .toString()
     }
 }
@@ -100,6 +139,8 @@ object AiContextBuilder {
         market: SymbolMarketState,
         requestContext: AiAuditRequestContext,
         recentAlerts: List<AlertHistoryRecord>,
+        researchContext: ResearchContextPayload? = null,
+        holdRiskContext: HoldRiskContext? = null,
     ): DeepSeekAuditSnapshot = fromScores(
         symbol = market.symbol,
         mode = requestContext.scoreMode,
@@ -111,6 +152,8 @@ object AiContextBuilder {
         flashCrash = market.flashCrash,
         batchContext = requestContext,
         recentAlerts = recentAlerts,
+        researchContext = researchContext,
+        holdRiskContext = holdRiskContext,
     )
 
     fun fromScores(
@@ -126,6 +169,8 @@ object AiContextBuilder {
         flashCrashStatusOverride: String? = null,
         batchContext: AiAuditRequestContext = AiAuditRequestContext(scoreMode = mode),
         recentAlerts: List<AlertHistoryRecord> = emptyList(),
+        researchContext: ResearchContextPayload? = null,
+        holdRiskContext: HoldRiskContext? = null,
     ): DeepSeekAuditSnapshot {
         val bottomMayer = bottom?.mayerDimension
         val topMayer = top?.mayerDimension
@@ -137,7 +182,7 @@ object AiContextBuilder {
         val topFearGreed = top?.fearGreedDimension
         val rate = fundingRate ?: bottomFunding?.fundingRate ?: topFunding?.fundingRate
         val flashStatus = flashCrashStatusOverride ?: flashCrash?.let {
-            "已触发，跌幅 ${String.format(Locale.US, "%.2f", it.dropPercent)}%"
+            "已触发，跌幅 " + String.format(Locale.US, "%.2f", it.dropPercent) + "%"
         } ?: "当前没有已触发的 1m 急跌插针告警"
 
         return DeepSeekAuditSnapshot(
@@ -160,6 +205,54 @@ object AiContextBuilder {
             flashCrashStatus = flashStatus,
             currentBatchPlan = batchContext,
             recentAlerts = recentAlerts,
+            researchContext = researchContext,
+            holdRiskContext = holdRiskContext,
+        )
+    }
+
+    /**
+     * Builds the read-only research context: admission facts, the symbol's regime
+     * (snapshot attribution), the 30-day conditional probability with its Wilson
+     * interval and n_eff, and the drift-monitor state.
+     */
+    fun buildResearchContext(
+        bundle: ResearchBundle?,
+        symbol: String,
+        driftAssessments: List<DriftAssessment>,
+    ): ResearchContextPayload? {
+        if (bundle == null) return null
+        val entry = bundle.symbols.firstOrNull { it.symbol == symbol }
+        val regime = entry?.marketRegimeV2?.takeIf { it.isNotBlank() }
+        val cell = regime?.let { value ->
+            bundle.conditional.firstOrNull {
+                it.symbol == symbol && it.regime == value && it.bucket == "score>=50" &&
+                    it.horizonDays == 30 && it.side == "bottom" && it.rate != null
+            }
+        }
+        val drift = driftAssessments
+            .filter { it.symbol == symbol && it.horizonDays == 30 }
+            .maxByOrNull { it.samples }
+        return ResearchContextPayload(
+            researchStatus = bundle.researchStatus,
+            admittedTasks = bundle.tasks.filter { it.decision == "PASS" }.map { it.task },
+            bottomAdmittedCount = bundle.tasks.count {
+                it.decision == "PASS" && it.task.endsWith("bottom_opportunity")
+            },
+            symbolRegime = regime,
+            regimeAttribution = entry?.date?.let {
+                "研究快照日 " + it + " 的 market_regime_v2（快照近似归属，非本机实时计算）"
+            } ?: "研究快照未提供该币种的 regime",
+            conditionalHorizonDays = 30,
+            conditionalRate = cell?.rate,
+            conditionalCiLo = cell?.ciLo,
+            conditionalCiHi = cell?.ciHi,
+            conditionalNEff = cell?.nEff,
+            conditionalSampleSize = cell?.n ?: 0,
+            driftStatus = drift?.status?.label ?: "无观测",
+            driftSamples = drift?.samples ?: 0,
+            driftObservedHitRate = drift?.observedHitRate,
+            driftExpectedRate = drift?.expectedRate,
+            driftNote = drift?.reason ?: "",
         )
     }
 }

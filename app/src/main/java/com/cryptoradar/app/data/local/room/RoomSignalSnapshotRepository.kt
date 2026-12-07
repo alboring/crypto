@@ -96,6 +96,10 @@ class RoomSignalSnapshotRepository(
         return out
     }
 
+    /** Recent drift snapshots whose 7d/30d results are already settled. */
+    suspend fun recentResolvedDriftSnapshots(limit: Int = 20): List<SignalSnapshotEntity> =
+        snapshots.recentResolvedDriftSnapshots(limit)
+
     /** CSV export of the whole snapshot table (offline drift comparison). */
     suspend fun exportSnapshotsCsv(): String {
         val rows = snapshots.allSnapshots()

@@ -127,3 +127,5 @@
 -keep class com.cryptoradar.app.data.local.ResearchConflictRow { *; }
 -keep class com.cryptoradar.app.data.local.ResearchDecisionRow { *; }
 -keep class com.cryptoradar.app.data.local.ResearchStrategyRow { *; }
+-keep class com.cryptoradar.app.domain.model.ResearchContextPayload { *; }
+-keep class com.cryptoradar.app.domain.model.HoldRiskContext { *; }

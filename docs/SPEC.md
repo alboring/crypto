@@ -51,12 +51,19 @@
 ### 2.5 Optional DeepSeek Risk Audit
 - Store `deepseekBaseUrl` (`https://api.deepseek.com`), `deepseekApiKey` (empty by default), and `deepseekModel` (`deepseek-chat` by default, or `deepseek-reasoner`) in local DataStore Preferences. The API Key is password-masked and the DataStore directory is excluded from backup/device transfer.
 - Connect directly to `{deepseekBaseUrl}/chat/completions` over HTTPS using the app's shared OkHttp connection pool with `readTimeout = 45s`. Remove inherited BODY logging and automatic retry from this client so the key/prompt are not logged and paid POST requests are not replayed.
-- Construct and parse request/response bodies with Android `org.json.JSONObject`; do not add Gson/Moshi or reflection-based request DTOs. Keep new audit snapshot/result classes in `app/proguard-rules.pro`.
+- Construct and parse request/response bodies with Android `org.json.JSONObject`; do not add Gson/Moshi or reflection-based request DTOs. Keep new audit snapshot/result classes in `app/proguard-rules.pro`. JVM unit tests add the reference `org.json:json` artifact as a **test-only** dependency so `org.json` code paths can be exercised off-device; the shipped APK keeps the Android platform implementation and gains no new runtime dependency.
 - Only the expanded-card audit button or a real alert that has passed its score threshold and independent 12-hour cooldown may call DeepSeek. An empty key means there are no AI calls; ordinary background scans and forced test notifications do not call DeepSeek. API failures never change scores or block normal alerts.
 - Foreground audits use `AiContextBuilder` to send compact JSON containing symbol, selected bottom/top mode and score, live indicators, the calculator's active tier prices/discounts/weights/amounts, and that symbol's locally stored alerts from the prior seven days.
-- Inject the saved `tradingDiscipline` into the audit system message as the highest-priority trading constraint. Keep the app-wide 1x spot-only/no-order hard boundary. Request `response_format: {"type":"json_object"}` and parse `discipline_check`, `counter_evidence`, and optional `suggested_tiers` with `org.json`; malformed JSON becomes a visible audit error without crashing the card.
+- Inject the saved `tradingDiscipline` into the audit system message as the highest-priority trading constraint. Keep the app-wide 1x spot-only/no-order hard boundary. Request `response_format: {"type":"json_object"}` for chat models (omitted for `deepseek-reasoner`) and parse `discipline_check`, `counter_evidence`, and optional `suggested_tiers` with `org.json`; malformed JSON becomes a visible audit error without crashing the card.
 - Route ordinary audits to `deepseek-chat`. Route the selected score at or above 80, or a locally recorded flash-crash alert within the prior hour, to `deepseek-reasoner` and show the `R1 深度推演` badge. The worker makes its existing alert-only request after threshold and cooldown checks, uses the same structured response and personal discipline, and appends the first sentence of the discipline verdict to notification expanded text.
 - Store a bounded seven-day alert-event list in DataStore Preferences, recording foreground flash-crash events and bottom/top notifications successfully posted by the worker. DataStore remains the source of truth for settings and alert events. A Room copy of legacy events may be imported idempotently for local history continuity; never clear or replace the DataStore records. Applying valid AI tiers sets a per-symbol, per-calculator-mode override and recalculates the plan; AI never changes scores or places orders.
+
+- **Mode-Aware Audit Prompts**: The audit system prompt is chosen by the snapshot mode. In `BOTTOM` mode the prompt states that **0 models currently pass research admission on the bottom side** (the only admitted task is the top-risk task `ETH_7_top_risk`), so the AI may only assess the discipline compliance and risk blind spots of the user own staged plan, must not emit any proactive buy recommendation, and must leave `suggested_tiers` as an empty array - any tier array returned in BOTTOM mode is discarded by the parser. In `TOP` mode the prompt asks the AI to assess the right-side staged take-profit / risk-reduction plan and holding risk, and may return conservative reduction tier references in `suggested_tiers`.
+- **Research Admission Facts**: The research audit prompt injects the actual admission state parsed from `research_bundle` (research status, admitted task list, bottom-side admission count) instead of the stale statement that all models in the snapshot failed admission.
+- **R1 (`deepseek-reasoner`) Compatibility**: Reasoner requests use `max_tokens = 4096` (the chat model uses 900) so a long reasoning chain cannot exhaust the budget and leave `content` empty; `response_format = json_object` is attached only to non-reasoner models, and the reply is still parsed with the brace-extraction logic in `parseStructuredAudit`. `message.reasoning_content` is read optionally, truncated to 600 characters, flattened, and scrubbed of the API key before being shown as a collapsible reasoning summary next to the R1 badge. A reply with empty `content` but non-empty reasoning shows a visible retryable error.
+- **Read-Only `research_context`**: The audit user prompt carries a `research_context` block with the current research status (`RESEARCH_OBSERVATION`), the admitted task list, the bottom-side admission count, the symbol `market_regime_v2` from the research bundle (labelled as a snapshot approximation rather than a live local computation), the matching 30-day conditional-cell hit rate with its Wilson 95% CI and `n_eff`, and the current `DriftMonitor` four-state assessment (`NORMAL / OBSERVATION / DEGRADED / PAUSED`) with the resolved sample count and observed versus expected drift. The system prompt requires `counter_evidence` to cross-check the regime conditional probability against the drift state and to state explicitly that the four-dimension score historical validity is weaker when the regime is rising or the sample is insufficient.
+- **Optional Local `hold_risk_context`**: The user may store a current position percentage and an average cost in USDT purely locally (DataStore Preferences, both empty by default, never linked to any exchange account). When present, `AiContextBuilder` writes a `hold_risk_context` block so the AI can flag violations of the personal position cap or holding-risk discipline.
+- **On-Demand AI Drift Review (Read-Only)**: The research page exposes an explicit AI drift-review action. It fires only on a user click with a non-empty API key, sends at most 20 resolved Room `drift` snapshots (7-day and 30-day horizons already filled) plus the current drift state, and returns a read-only verdict (`discipline_check` + `counter_evidence`). It never auto-executes, never polls in the background, and never accepts tier suggestions.
 
 ### 2.6 Room Signal Snapshots & Backtest
 - `SignalSnapshotEntity` is stored in the local Room database with symbol, mode, score, trigger price, compact indicator JSON, creation time, nullable 7-day/30-day prices, and backtest status. Preserve the exported schema and use explicit Room migrations; never use destructive migration fallback.
@@ -158,6 +165,7 @@ Uses post-ETF calibrated Mayer thresholds, and the same current price, daily/wee
   - **Settings Test Button**: `"立即触发一次测试报警"` checks both scores and bypasses both 12-hour cooldowns without recording normal alert timestamps.
   - **Signal backtest**: Every worker invocation also records qualified snapshots and fills due 7/30-day closes. The Settings history card shows high-score count, completed-horizon win rates, and mean win/loss return ratios.
 - **Settings**: First layer contains only bottom/top score thresholds (`50–95`), flash-crash threshold, and scan interval. The second layer persists a multi-line trading-discipline note in DataStore (up to 1200 characters). A bottom `高级与网络诊断` entry opens a separate sheet containing OKX endpoints, DeepSeek settings, connectivity checks, and the worker test-alert control.
+- **Local Hold Context (Optional)**: The settings screen adds an optional, local-only hold card with `positionPercent` (0-100) and `averageCostUsdt` (>= 0). Both default to empty, are sanitized on write, and live only in DataStore Preferences; no exchange account is ever connected or queried.
 
 ---
 
@@ -205,6 +213,8 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 6. **样本外结果**：策略与三个基准的收益/回撤/Sharpe/成交/违规数、成本敏感性三情景。
 7. **信号与决策历史**：最近预测记录、决策记录、冲突处理记录。
 8. **AI 只读审计**：可选按钮，调用 `DeepSeekRepository.researchAudit`。
+9. **漂移监控卡（只读）**：显示 `DriftMonitor` 四态评估、已回填样本数、实测漂移与条件格期望漂移，并提供 CSV/JSON 导出。
+10. **AI 复盘近期实盘漂移（只读）**：仅用户显式点击触发；要求 API Key 非空且存在已回填 7/30 日结果的 Room `drift` 快照；输出 `discipline_check` 与 `counter_evidence`，不自动执行、不后台轮询、不接受档位建议。
 
 ### 6.3 AI 权限（与 §2.5 一致）
 
@@ -215,6 +225,9 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 - 请求使用 `response_format: json_object`，解析 `discipline_check` 与 `counter_evidence`；
   格式异常显示为可见错误，不崩溃。
 - AI 输出**仅以文本展示**，不写回任何预测、仓位或配置。
+- 研究审计提示词按 `research_bundle` 实际准入状态注入（当前研究状态 `RESEARCH_OBSERVATION`、准入任务 `ETH_7_top_risk`、底部方向 0 准入），不再声称「快照中的模型全部未通过准入」。
+- 请求体附带只读 `research_context`（regime 快照近似归属 + 30 日条件命中率 / Wilson 95% CI / `n_eff` + 漂移四态），系统提示要求 `counter_evidence` 必须结合 regime 条件概率与漂移状态交叉核验；上涨 regime 或样本不足时须显式提示四维分历史有效性较弱。
+- `deepseek-reasoner` 不附加 `response_format`，改用大括号提取稳健解析，`max_tokens` 放宽至 4096；`reasoning_content` 经截断与脱敏后作为折叠思考摘要展示。
 
 ### 6.4 变更清单
 
@@ -228,3 +241,12 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 | `res/values/strings.xml` | 新增 `nav_research` |
 | `proguard-rules.pro` | 新增研究数据模型 keep 边界 |
 | `assets/research_bundle.json` | 新增：研究流水线生成的研究快照 |
+| `data/repository/AiContextBuilder.kt` | 重写：新增 `research_context` / `hold_risk_context` 组装与 `buildResearchContext` |
+| `domain/model/AiRiskModels.kt` | 新增 `ResearchContextPayload`、`HoldRiskContext` 只读模型 |
+| `data/local/CryptoRadarSettings.kt`、`data/local/SettingsDataStore.kt` | 新增本地持仓输入 `positionPercent` / `averageCostUsdt` |
+| `data/local/room/SignalSnapshotDao.kt`、`RoomSignalSnapshotRepository.kt` | 新增 `recentResolvedDriftSnapshots` 只读查询 |
+| `ui/RadarViewModel.kt` | 新增 `requestDriftReview`、`updateHoldRisk`、`buildDriftReviewPayload` |
+| `ui/SettingsScreen.kt` | 新增「当前持仓」本地输入卡片 |
+| `ui/ResearchScreen.kt` | 新增准入事实注入与 AI 漂移复盘入口 |
+| `res/values/strings.xml` | 新增持仓上下文相关文案 |
+| `src/test/.../DeepSeekAuditContextTest.kt` | 新增 AI 审计上下文与提示词分支单测 |

@@ -1,14 +1,14 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T15:04:32Z
+生成时间: 2026-12-07T16:06:47Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 9673 | 726bf672c2616797 |
-| CHANGELOG.md | 12748 | bcd759a4b63d15ae |
-| DELIVERY_MANIFEST.md | 58005 | fb861786de9f74a2 |
+| CHANGELOG.md | 16139 | 6424c554f5105050 |
+| DELIVERY_MANIFEST.md | 58005 | da86a514065fe73b |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 10365 | fb1e77b31271f1ef |
+| STATUS.md | 10484 | 90024c883e0fa5d7 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 669720 | 85a2fb6c88047e30 |
@@ -495,11 +495,11 @@
 | RELEASE/conditional_statistics.json | 116700 | 2eaa935cb254d957 |
 | RELEASE/drift_expectations.json | 6648 | e20a060cdeddeda4 |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2253024 | 63af3eac7c15f505 |
+| RELEASE/apk/app-release.apk | 2272868 | 35f5f309b2a40ad5 |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
-| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3114026 | 60c462d35d929725 |
+| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3148721 | 27920d0c5d8b3f41 |
 | RELEASE/model_cards/BTC_30_bottom_opportunity_model_card.md | 1447 | 3c6b244d8f4f94d0 |
 | RELEASE/model_cards/BTC_30_top_risk_model_card.md | 1542 | 80c7e606c18ef07e |
 | RELEASE/model_cards/BTC_7_bottom_opportunity_model_card.md | 1457 | 68406cc6742ae2a7 |
@@ -642,7 +642,7 @@
 | SRC/strategies/regime_gate.py | 9446 | 54927799bb247e94 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **637**，合计 **37.57 MB**（不含原始行情快照与构建产物）
+文件数: **637**，合计 **37.63 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 

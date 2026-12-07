@@ -44,8 +44,8 @@ android {
         applicationId = "com.cryptoradar.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -147,6 +147,10 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    // JVM unit tests need a real org.json implementation: the Android mockable jar only
+    // ships stubs (JSONObject.NULL is null and instance methods throw). Test-only:
+    // the shipped APK keeps the Android platform org.json and gains no runtime dependency.
+    testImplementation(libs.org.json)
 
     // Instrumented Testing
     androidTestImplementation(libs.junit)

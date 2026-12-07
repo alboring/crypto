@@ -32,6 +32,10 @@ abstract class SignalSnapshotDao {
     @Query("SELECT * FROM signal_snapshots WHERE snapshotType = 'drift' AND mode = 'BOTTOM' AND score >= :minScore ORDER BY createdAt DESC")
     abstract fun observeDriftPopulation(minScore: Int): Flow<List<SignalSnapshotEntity>>
 
+    /** Resolved drift snapshots for the read-only AI drift review. */
+    @Query("SELECT * FROM signal_snapshots WHERE snapshotType = 'drift' AND (price7d IS NOT NULL OR price30d IS NOT NULL) ORDER BY createdAt DESC LIMIT :limit")
+    abstract suspend fun recentResolvedDriftSnapshots(limit: Int): List<SignalSnapshotEntity>
+
     /** Full snapshot history for the offline export (read-only maintenance). */
     @Query("SELECT * FROM signal_snapshots ORDER BY createdAt DESC")
     abstract suspend fun allSnapshots(): List<SignalSnapshotEntity>

@@ -18,6 +18,9 @@ data class CryptoRadarSettings(
     val deepseekModel: String = DEFAULT_DEEPSEEK_MODEL,
     val backgroundScanIntervalMinutes: Int = DEFAULT_BACKGROUND_SCAN_INTERVAL_MINUTES,
     val tradingDiscipline: String = "",
+    /** Optional local position state (user input only, never fetched from an exchange). */
+    val positionPercent: Double? = null,
+    val averageCostUsdt: Double? = null,
     val batchFirstOrderDiscountPercent: Int = DEFAULT_BATCH_FIRST_ORDER_DISCOUNT_PERCENT,
     val batchStepDeclinePercent: Int = DEFAULT_BATCH_STEP_DECLINE_PERCENT,
     val batchTierCount: Int = DEFAULT_BATCH_TIER_COUNT,
@@ -57,6 +60,7 @@ data class CryptoRadarSettings(
         const val MIN_BATCH_TIER_COUNT: Int = 2
         const val MAX_BATCH_TIER_COUNT: Int = 6
         const val MAX_TRADING_DISCIPLINE_LENGTH: Int = 1200
+        const val MAX_POSITION_PERCENT: Double = 100.0
     }
 }
 
@@ -204,6 +208,12 @@ object SettingsSanitizer {
 
     fun normalizeTradingDiscipline(raw: String?): String =
         raw.orEmpty().take(CryptoRadarSettings.MAX_TRADING_DISCIPLINE_LENGTH)
+
+    fun normalizePositionPercent(raw: Double?): Double? =
+        raw?.takeIf { it.isFinite() }?.coerceIn(0.0, CryptoRadarSettings.MAX_POSITION_PERCENT)
+
+    fun normalizeAverageCostUsdt(raw: Double?): Double? =
+        raw?.takeIf { it.isFinite() && it >= 0.0 }
 
     fun clampBatchFirstOrderDiscountPercent(percent: Int): Int = percent.coerceIn(
         CryptoRadarSettings.MIN_BATCH_FIRST_ORDER_DISCOUNT_PERCENT,

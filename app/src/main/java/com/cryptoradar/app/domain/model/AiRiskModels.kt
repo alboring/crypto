@@ -42,3 +42,36 @@ data class StructuredRiskAudit(
     val counterEvidence: String,
     val suggestedTiers: List<AiSuggestedTier> = emptyList(),
 )
+
+/**
+ * Read-only research facts injected into the AI audit payload (A-06.2 / A-13).
+ * Everything here is a *snapshot*: nothing in it may be treated as a trading
+ * instruction, and the bottom direction has no admitted model at all.
+ */
+data class ResearchContextPayload(
+    val researchStatus: String,
+    val admittedTasks: List<String>,
+    val bottomAdmittedCount: Int,
+    val symbolRegime: String?,
+    val regimeAttribution: String,
+    val conditionalHorizonDays: Int,
+    val conditionalRate: Double?,
+    val conditionalCiLo: Double?,
+    val conditionalCiHi: Double?,
+    val conditionalNEff: Double?,
+    val conditionalSampleSize: Int,
+    val driftStatus: String,
+    val driftSamples: Int,
+    val driftObservedHitRate: Double?,
+    val driftExpectedRate: Double?,
+    val driftNote: String,
+)
+
+/**
+ * Optional, purely local position state. It is never fetched from an exchange
+ * and is used only to check the user's own holding discipline.
+ */
+data class HoldRiskContext(
+    val positionPercent: Double?,
+    val averageCostUsdt: Double?,
+)

@@ -66,10 +66,13 @@ fun ResearchScreen(
     bundle: ResearchBundle?,
     driftAssessments: List<DriftAssessment> = emptyList(),
     onExportSnapshots: (() -> Unit)? = null,
+    driftReviewText: String? = null,
+    onDriftReview: (() -> Unit)? = null,
+    admissionFacts: String = "",
     isAuditing: Boolean,
     auditText: String?,
     auditIsError: Boolean,
-    onResearchAudit: suspend (String) -> Pair<String, Boolean>,
+    onResearchAudit: suspend (String, String) -> Pair<String, Boolean>,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -99,7 +102,14 @@ fun ResearchScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { AdmissionBanner(bundle) }
-        item { DriftMonitorCard(driftAssessments, onExportSnapshots) }
+        item {
+            DriftMonitorCard(
+                assessments = driftAssessments,
+                onExportSnapshots = onExportSnapshots,
+                driftReviewText = driftReviewText,
+                onDriftReview = onDriftReview,
+            )
+        }
         item { VersionCard(bundle) }
         items(bundle.symbols.size) { index ->
             SymbolResearchCard(bundle, bundle.symbols[index])
@@ -116,7 +126,7 @@ fun ResearchScreen(
                 onAudit = {
                     scope.launch {
                         // The audit outcome is surfaced through the view model state.
-                        onResearchAudit(buildAuditSnapshot(bundle))
+                        onResearchAudit(buildAuditSnapshot(bundle), admissionFacts)
                     }
                 },
             )
@@ -170,6 +180,8 @@ private fun AdmissionBanner(bundle: ResearchBundle) {
 private fun DriftMonitorCard(
     assessments: List<DriftAssessment>,
     onExportSnapshots: (() -> Unit)?,
+    driftReviewText: String?,
+    onDriftReview: (() -> Unit)?,
 ) {
     ResearchCard(title = "实盘漂移监控（A-06.2 · 只读观察）") {
         Text(
@@ -197,6 +209,15 @@ private fun DriftMonitorCard(
                 Spacer(Modifier.height(6.dp))
             }
         }
+        if (onDriftReview != null) {
+            TextButton(onClick = { onDriftReview() }) {
+                Text("AI 复盘近期实盘漂移（只读）", color = RadarAmber, fontSize = 12.sp)
+            }
+        }
+        if (!driftReviewText.isNullOrBlank()) {
+            Text(driftReviewText, color = RadarTextPrimary, fontSize = 11.sp)
+            Spacer(Modifier.height(4.dp))
+        }
         if (onExportSnapshots != null) {
             TextButton(onClick = { onExportSnapshots() }) {
                 Text("导出本机快照 CSV / JSON（供离线对照）", color = RadarAmber, fontSize = 12.sp)
@@ -208,6 +229,22 @@ private fun DriftMonitorCard(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
+    }
+}
+
+/**
+ * The real admission state of the research bundle, injected into the read-only
+ * research audit prompt so it never claims that every model is unadmitted.
+ */
+internal fun buildAdmissionFacts(bundle: ResearchBundle?): String {
+    if (bundle == null) return ""
+    val admitted = bundle.tasks.filter { it.decision == "PASS" }
+    val bottom = admitted.count { it.task.endsWith("bottom_opportunity") }
+    return buildString {
+        appendLine("研究状态：" + bundle.researchStatus)
+        appendLine("已准入任务：" + admitted.joinToString("、") { it.task }.ifBlank { "无" })
+        appendLine("其中底部机会方向准入数：" + bottom)
+        appendLine("策略判定：" + (bundle.strategyDecision ?: "-"))
     }
 }
 

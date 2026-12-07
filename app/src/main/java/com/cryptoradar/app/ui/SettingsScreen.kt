@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -83,6 +84,7 @@ fun SettingsScreen(
     onFlashCrashThresholdChange: (Double) -> Unit,
     onBackgroundScanIntervalChange: (Int) -> Unit,
     onTradingDisciplineChange: (String) -> Unit,
+    onHoldRiskChange: (Double?, Double?) -> Unit,
     onSaveNetwork: (String, String) -> Unit,
     onResetNetwork: () -> Unit,
     onSaveDeepSeek: (String, String, String) -> Unit,
@@ -103,6 +105,13 @@ fun SettingsScreen(
     var flashThreshold by rememberSaveable { mutableFloatStateOf(settings.flashCrashThresholdPercent.toFloat()) }
     var scanInterval by rememberSaveable { mutableFloatStateOf(settings.backgroundScanIntervalMinutes.toFloat()) }
     var discipline by rememberSaveable { mutableStateOf(settings.tradingDiscipline) }
+    var positionInput by rememberSaveable {
+        mutableStateOf(settings.positionPercent?.let { it.toString() } ?: "")
+    }
+    var costInput by rememberSaveable {
+        mutableStateOf(settings.averageCostUsdt?.let { it.toString() } ?: "")
+    }
+    var holdRiskStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var disciplineStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var disciplineStatusIsError by rememberSaveable { mutableStateOf(false) }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
@@ -270,6 +279,56 @@ fun SettingsScreen(
                     stringResource(R.string.scan_interval_value, CryptoRadarSettings.MIN_BACKGROUND_SCAN_INTERVAL_MINUTES),
                     stringResource(R.string.scan_interval_value, CryptoRadarSettings.MAX_BACKGROUND_SCAN_INTERVAL_MINUTES),
                 )
+            }
+        }
+        item {
+            val holdRiskSaved = stringResource(R.string.hold_risk_saved)
+            val holdRiskCleared = stringResource(R.string.hold_risk_cleared)
+            SettingsCard(title = stringResource(R.string.hold_risk_title)) {
+                Text(
+                    stringResource(R.string.hold_risk_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RadarTextSecondary,
+                )
+                OutlinedTextField(
+                    value = positionInput,
+                    onValueChange = { positionInput = it.take(12) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.hold_risk_position_label)) },
+                )
+                OutlinedTextField(
+                    value = costInput,
+                    onValueChange = { costInput = it.take(20) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.hold_risk_cost_label)) },
+                )
+                Button(
+                    onClick = {
+                        onHoldRiskChange(
+                            positionInput.trim().toDoubleOrNull(),
+                            costInput.trim().toDoubleOrNull(),
+                        )
+                        holdRiskStatus = holdRiskSaved
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.hold_risk_save))
+                }
+                TextButton(
+                    onClick = {
+                        positionInput = ""
+                        costInput = ""
+                        onHoldRiskChange(null, null)
+                        holdRiskStatus = holdRiskCleared
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.hold_risk_clear))
+                }
+                val holdRiskMessage = holdRiskStatus
+                if (holdRiskMessage != null) StatusText(holdRiskMessage, false)
             }
         }
         item {

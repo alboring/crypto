@@ -1,6 +1,7 @@
 package com.cryptoradar.app.data.repository
 
 import com.cryptoradar.app.data.local.SettingsSanitizer
+import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.AiSuggestedTier
 import com.cryptoradar.app.domain.model.StructuredRiskAudit
 import java.io.IOException
@@ -19,6 +20,8 @@ sealed interface DeepSeekCallResult {
     data class Success(
         val text: String,
         val audit: StructuredRiskAudit? = null,
+        /** Optional R1 reasoning summary (read-only, truncated and sanitized). */
+        val reasoningSummary: String? = null,
     ) : DeepSeekCallResult
 
     data class Failure(val message: String) : DeepSeekCallResult
@@ -38,11 +41,12 @@ class DeepSeekRepository(
         baseUrl = baseUrl,
         apiKey = apiKey,
         model = model,
-        systemPrompt = buildSystemPrompt(discipline),
+        systemPrompt = buildSystemPrompt(discipline, snapshot.mode),
         userPrompt = snapshot.toUserPrompt(),
-        maxTokens = 900,
+        maxTokens = if (isReasonerModel(model)) REASONER_MAX_TOKENS else CHAT_MAX_TOKENS,
         requireContent = true,
         structuredAudit = true,
+        allowSuggestedTiers = snapshot.mode == AiScoreMode.TOP,
     )
 
     suspend fun testConnection(baseUrl: String, apiKey: String, model: String): DeepSeekCallResult = complete(
@@ -59,6 +63,9 @@ class DeepSeekRepository(
     /**
      * Read-only research audit. The snapshot is a frozen research artifact; the
      * model may only interpret it, detect conflicts and propose hypotheses.
+     *
+     * [admissionFacts] carries the actual admission state of the research bundle
+     * so the prompt never claims that models are unadmitted when they are not.
      */
     suspend fun researchAudit(
         baseUrl: String,
@@ -66,15 +73,39 @@ class DeepSeekRepository(
         model: String,
         discipline: String,
         snapshotJson: String,
+        admissionFacts: String = "",
     ): DeepSeekCallResult = complete(
         baseUrl = baseUrl,
         apiKey = apiKey,
         model = model,
-        systemPrompt = buildResearchSystemPrompt(discipline),
+        systemPrompt = buildResearchSystemPrompt(discipline, admissionFacts),
         userPrompt = snapshotJson,
-        maxTokens = 900,
+        maxTokens = if (isReasonerModel(model)) REASONER_MAX_TOKENS else CHAT_MAX_TOKENS,
         requireContent = true,
         structuredAudit = true,
+        allowSuggestedTiers = false,
+    )
+
+    /**
+     * Read-only review of the app's own live drift snapshots. It never suggests
+     * orders and never changes any state; no tier suggestions are accepted.
+     */
+    suspend fun driftReview(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        discipline: String,
+        reviewJson: String,
+    ): DeepSeekCallResult = complete(
+        baseUrl = baseUrl,
+        apiKey = apiKey,
+        model = model,
+        systemPrompt = buildDriftReviewSystemPrompt(discipline),
+        userPrompt = reviewJson,
+        maxTokens = if (isReasonerModel(model)) REASONER_MAX_TOKENS else CHAT_MAX_TOKENS,
+        requireContent = true,
+        structuredAudit = true,
+        allowSuggestedTiers = false,
     )
 
     private suspend fun complete(
@@ -86,6 +117,7 @@ class DeepSeekRepository(
         maxTokens: Int,
         requireContent: Boolean,
         structuredAudit: Boolean,
+        allowSuggestedTiers: Boolean = true,
     ): DeepSeekCallResult = withContext(Dispatchers.IO) {
         val normalizedKey = SettingsSanitizer.normalizeDeepSeekApiKey(apiKey)
         if (normalizedKey.isBlank()) return@withContext DeepSeekCallResult.Failure("请先填写 API Key")
@@ -109,9 +141,12 @@ class DeepSeekRepository(
             .put("messages", messages)
             .put("max_tokens", maxTokens)
             .put("stream", false)
-        if (structuredAudit) {
+        // deepseek-reasoner does not accept response_format=json_object on every
+        // deployment; for the reasoner we rely on the brace extraction below.
+        if (structuredAudit && !isReasonerModel(safeModel)) {
             requestJson.put("response_format", JSONObject().put("type", "json_object"))
         }
+
         val request = Request.Builder()
             .url(endpoint)
             .header("Authorization", "Bearer $normalizedKey")
@@ -132,25 +167,39 @@ class DeepSeekRepository(
                     val message = if (detail.isBlank()) "HTTP ${response.code}" else "HTTP ${response.code}：$detail"
                     return@withContext DeepSeekCallResult.Failure(message)
                 }
-                val content = runCatching {
+                val message = runCatching {
                     JSONObject(responseText)
                         .optJSONArray("choices")
                         ?.optJSONObject(0)
                         ?.optJSONObject("message")
-                        ?.optString("content")
-                        ?.trim()
-                        .orEmpty()
-                }.getOrElse { "" }
+                }.getOrNull()
+                val content = message?.optString("content")?.trim().orEmpty()
+                val reasoning = message?.optString("reasoning_content")?.trim().orEmpty()
                 if (requireContent && content.isBlank()) {
-                    return@withContext DeepSeekCallResult.Failure("AI 返回内容为空，请重试")
+                    val hint = if (reasoning.isNotBlank()) {
+                        "（模型仅返回了思考内容，未给出结论）"
+                    } else {
+                        ""
+                    }
+                    return@withContext DeepSeekCallResult.Failure("AI 返回内容为空，请重试$hint")
                 }
-                if (!structuredAudit) return@withContext DeepSeekCallResult.Success(content)
+                val reasoningSummary = if (isReasonerModel(safeModel) && reasoning.isNotBlank()) {
+                    reasoning.take(MAX_REASONING_LENGTH)
+                        .replace(Regex("[\\r\\n]+"), " ")
+                        .replace(normalizedKey, "[已隐藏]")
+                } else {
+                    null
+                }
+                if (!structuredAudit) {
+                    return@withContext DeepSeekCallResult.Success(content, reasoningSummary = reasoningSummary)
+                }
 
-                val audit = parseStructuredAudit(content)
+                val audit = parseStructuredAudit(content, allowSuggestedTiers)
                     ?: return@withContext DeepSeekCallResult.Failure("AI 返回的 JSON 格式异常，请重新诊断")
                 DeepSeekCallResult.Success(
                     text = audit.disciplineCheck,
                     audit = audit,
+                    reasoningSummary = reasoningSummary,
                 )
             }
         } catch (e: CancellationException) {
@@ -162,7 +211,8 @@ class DeepSeekRepository(
         }
     }
 
-    private fun parseStructuredAudit(raw: String): StructuredRiskAudit? = runCatching {
+    /** Robust JSON extraction: the first brace to the last brace, fences tolerated. */
+    internal fun parseStructuredAudit(raw: String, allowSuggestedTiers: Boolean): StructuredRiskAudit? = runCatching {
         val start = raw.indexOf('{')
         val end = raw.lastIndexOf('}')
         if (start < 0 || end <= start) return null
@@ -171,7 +221,7 @@ class DeepSeekRepository(
         val counterEvidence = json.safeString("counter_evidence")
         if (discipline.isBlank() || counterEvidence.isBlank()) return null
 
-        val suggestions = parseSuggestedTiers(json.optJSONArray("suggested_tiers"))
+        val suggestions = if (allowSuggestedTiers) parseSuggestedTiers(json.optJSONArray("suggested_tiers")) else emptyList()
         StructuredRiskAudit(
             disciplineCheck = discipline.take(MAX_FIELD_LENGTH),
             counterEvidence = counterEvidence.take(MAX_FIELD_LENGTH),
@@ -201,7 +251,12 @@ class DeepSeekRepository(
         .orEmpty()
         .trim()
 
-    private fun buildResearchSystemPrompt(discipline: String): String = buildString {
+    /**
+     * Read-only research audit prompt. [admissionFacts] carries the real admission
+     * state from the research bundle; the prompt never asserts that every model
+     * is unadmitted.
+     */
+    internal fun buildResearchSystemPrompt(discipline: String, admissionFacts: String): String = buildString {
         appendLine("【最高优先级：用户个人交易纪律】")
         if (discipline.isNotBlank()) {
             appendLine(discipline.trim())
@@ -214,27 +269,93 @@ class DeepSeekRepository(
         appendLine("允许：读取快照、解释指标含义、检查数据异常与逻辑冲突、总结历史表现、提出待研究假设。")
         appendLine("禁止：给出下单建议、修改预测结果、修改用户仓位与持仓成本、")
         appendLine("修改模型权重与阈值与策略配置、把未准入模型描述为可用买入信号。")
-        appendLine("快照中的模型全部未通过准入，你的任务是指出证据缺口，而不是给出交易指令。")
+        if (admissionFacts.isNotBlank()) {
+            appendLine()
+            appendLine("【当前研究准入事实】")
+            appendLine(admissionFacts.trim())
+            appendLine("请按此事实陈述，不得笼统声称「全部模型未通过准入」；")
+            appendLine("底部方向若仍无准入模型，不得输出任何主动买入建议。")
+        }
+        appendLine()
+        appendLine("【必须交叉核验 regime 与漂移】")
+        appendLine("用户消息中的 research_context 给出了当前研究状态、准入任务、该币种的 market_regime_v2（快照近似归属）、")
+        appendLine("对应条件格的 30 日历史胜率与 Wilson 95% CI、n_eff，以及当前漂移监控四态与已结算样本数。")
+        appendLine("counter_evidence 必须结合 regime 条件概率与漂移状态进行交叉核验：")
+        appendLine("若处于上涨 regime，或条件格样本量 / n_eff 不足，或漂移处于观察 / 降级 / 暂停状态，")
+        appendLine("必须显式提示四维分在该条件下的历史有效性较弱，不得把分数直接当作可执行结论。")
         appendLine()
         appendLine("请严格输出 JSON：")
         appendLine("""{"discipline_check":"...","counter_evidence":"..."}""")
     }
 
-    private fun buildSystemPrompt(discipline: String): String = buildString {
+    /**
+     * Mode-aware wind-control prompt.
+     *
+     * BOTTOM (left-side entry): the bottom direction has **0** admitted models, so
+     * the audit may only check the discipline compliance and the risk blind
+     * spots of the user's own plan; no active buy advice, no suggested tiers.
+     * TOP (right-side distribution): assess the take-profit / de-risk plan and
+     * the holding risk; conservative reduction tiers are allowed.
+     */
+    internal fun buildSystemPrompt(discipline: String, mode: AiScoreMode): String = buildString {
         appendLine("【最高优先级：用户个人交易纪律】")
         appendLine(discipline.trim().ifBlank { "用户尚未设置个性交易纪律；仍须遵守以下风控规则。" })
         appendLine("用户个人纪律是所有交易建议的最高优先级约束。任何与其冲突的安排都必须明确裁决为‘否决’，不得弱化、改写或绕过纪律。")
         appendLine("应用硬边界不可覆盖：只允许 1x 纯现货，不得建议杠杆、合约、借贷或自动下单。")
         appendLine("你是 CryptoRadar 的冷酷量化风控官。只能依据用户消息中的实时 JSON 快照审计，不得编造数据或修改系统量化得分。")
-        appendLine("仅评估 1x 纯现货的左侧分批计划，也不要输出免责声明套话。")
+        if (mode == AiScoreMode.BOTTOM) {
+            appendLine("【本次审计范围：底部（左侧分批建仓）】")
+            appendLine("研究准入事实：当前底部方向 0 个模型通过研究准入（唯一通过准入的是顶部风险任务）。")
+            appendLine("因此你只评估用户自行设定的左侧分批计划的纪律合规性、风险盲区与结构背离。")
+            appendLine("禁止输出任何主动买入建议；禁止把四维分或任何评分描述为可用买入信号。")
+            appendLine("suggested_tiers 必须为空数组；如需压力测试说明，只能写在 counter_evidence 内，")
+            appendLine("并明确标注为『非买入推荐』。")
+        } else {
+            appendLine("【本次审计范围：顶部（右侧分批止盈 / 风险减仓）】")
+            appendLine("评估右侧分批止盈与风险减仓计划，以及继续持有带来的风险暴露。")
+            appendLine("允许在 suggested_tiers 中给出保守的减仓档位参考。")
+            appendLine("仍然禁止：给出加仓或买入建议、建议杠杆、合约、借贷或自动下单。")
+        }
+        appendLine("【必须交叉核验 regime 与漂移】")
+        appendLine("用户消息中的 research_context 含当前币种的 market_regime_v2（快照近似归属）、对应条件格 30 日历史胜率与 Wilson 95% CI、n_eff，")
+        appendLine("以及当前漂移监控四态与已结算样本数。counter_evidence 必须结合 regime 条件概率与漂移状态交叉核验；")
+        appendLine("若处于上涨 regime 或样本不足，必须显式提示四维分在该条件下的历史有效性较弱。")
+        appendLine("不要输出免责声明套话。")
         appendLine("必须只输出一个有效 JSON 对象，不要 Markdown 或代码围栏，字段固定为：")
         appendLine("{\"discipline_check\":\"明确写出通过或否决及原因\",\"counter_evidence\":\"指出最可能失灵的因子、结构背离或风险盲区\",\"suggested_tiers\":[{\"discount\":0.0,\"weight\":15.0}]}")
         appendLine("suggested_tiers 可以为空数组；若给出建议，discount 是相对 P0 的百分比（正数低于 P0，负数高于 P0），weight 是相对仓位权重，需给出 2 至 6 档。所有判断应简洁、明确。")
     }
 
+    /** Read-only review of the app's own live drift snapshots (A-06.2). */
+    internal fun buildDriftReviewSystemPrompt(discipline: String): String = buildString {
+        appendLine("【最高优先级：用户个人交易纪律】")
+        appendLine(discipline.trim().ifBlank { "用户未填写交易纪律，按保守原则解释。" })
+        appendLine()
+        appendLine("【角色：只读实盘漂移复盘】")
+        appendLine("你收到的是 App 自身 Room 信号快照与漂移监控状态（期望值来自研究条件概率表）。")
+        appendLine("允许：解释漂移状态、指出哪一档 regime 下四维分的历史有效性更弱、指出样本量与口径问题、提出待观察假设。")
+        appendLine("禁止：给出买入或卖出建议、修改预测、修改仓位与持仓成本、修改模型权重与阈值与策略配置。")
+        appendLine("当样本不足（少于 8 个已结算样本）或处于上涨 regime 时，必须在 counter_evidence 中")
+        appendLine("显式提示四维分在该条件下的历史有效性较弱。")
+        appendLine()
+        appendLine("请严格输出 JSON：")
+        appendLine("""{"discipline_check":"...","counter_evidence":"..."}""")
+    }
+
     companion object {
         private const val MAX_ERROR_LENGTH = 180
         private const val MAX_FIELD_LENGTH = 1_000
+        private const val MAX_REASONING_LENGTH = 600
+        internal const val CHAT_MAX_TOKENS = 900
+
+        /**
+         * deepseek-reasoner spends tokens on the reasoning chain, so the output
+         * budget must be much larger than the chat model budget.
+         */
+        internal const val REASONER_MAX_TOKENS = 4096
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+
+        internal fun isReasonerModel(model: String): Boolean =
+            model.trim().lowercase(java.util.Locale.US).contains("reasoner")
     }
 }

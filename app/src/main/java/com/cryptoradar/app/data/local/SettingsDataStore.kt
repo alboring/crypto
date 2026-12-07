@@ -59,6 +59,9 @@ interface SettingsRepository {
 
     suspend fun updateTradingDiscipline(text: String)
 
+    /** Optional local hold-risk input; null clears it. */
+    suspend fun updateHoldRisk(positionPercent: Double?, averageCostUsdt: Double?)
+
     suspend fun updateBatchStrategy(firstDiscountPercent: Int, stepDeclinePercent: Int, tierCount: Int)
 
     suspend fun lastBottomAlertTimestamp(symbol: String): Long?
@@ -123,6 +126,12 @@ class DataStoreSettingsRepository(
             val tradingDiscipline = SettingsSanitizer.normalizeTradingDiscipline(
                 preferences[Keys.TRADING_DISCIPLINE],
             )
+            val positionPercent = SettingsSanitizer.normalizePositionPercent(
+                preferences[Keys.POSITION_PERCENT],
+            )
+            val averageCostUsdt = SettingsSanitizer.normalizeAverageCostUsdt(
+                preferences[Keys.AVERAGE_COST_USDT],
+            )
             val firstDiscount = preferences[Keys.BATCH_FIRST_ORDER_DISCOUNT]
                 ?.let(SettingsSanitizer::clampBatchFirstOrderDiscountPercent)
                 ?: CryptoRadarSettings.DEFAULT_BATCH_FIRST_ORDER_DISCOUNT_PERCENT
@@ -145,6 +154,8 @@ class DataStoreSettingsRepository(
                 deepseekModel = deepseekModel,
                 backgroundScanIntervalMinutes = scanInterval,
                 tradingDiscipline = tradingDiscipline,
+                positionPercent = positionPercent,
+                averageCostUsdt = averageCostUsdt,
                 batchFirstOrderDiscountPercent = firstDiscount,
                 batchStepDeclinePercent = stepDecline,
                 batchTierCount = tierCount,
@@ -237,6 +248,15 @@ class DataStoreSettingsRepository(
     override suspend fun updateTradingDiscipline(text: String) {
         val normalized = SettingsSanitizer.normalizeTradingDiscipline(text)
         dataStore.edit { it[Keys.TRADING_DISCIPLINE] = normalized }
+    }
+
+    override suspend fun updateHoldRisk(positionPercent: Double?, averageCostUsdt: Double?) {
+        val pct = SettingsSanitizer.normalizePositionPercent(positionPercent)
+        val cost = SettingsSanitizer.normalizeAverageCostUsdt(averageCostUsdt)
+        dataStore.edit {
+            if (pct == null) it.remove(Keys.POSITION_PERCENT) else it[Keys.POSITION_PERCENT] = pct
+            if (cost == null) it.remove(Keys.AVERAGE_COST_USDT) else it[Keys.AVERAGE_COST_USDT] = cost
+        }
     }
 
     override suspend fun updateBatchStrategy(
@@ -414,6 +434,8 @@ class DataStoreSettingsRepository(
         val DEEPSEEK_MODEL = stringPreferencesKey("deepseek_model")
         val BACKGROUND_SCAN_INTERVAL_MINUTES = intPreferencesKey("background_scan_interval_minutes")
         val TRADING_DISCIPLINE = stringPreferencesKey("trading_discipline")
+        val POSITION_PERCENT = doublePreferencesKey("position_percent")
+        val AVERAGE_COST_USDT = doublePreferencesKey("average_cost_usdt")
         val BATCH_FIRST_ORDER_DISCOUNT = intPreferencesKey("batch_first_order_discount_percent")
         val BATCH_STEP_DECLINE = intPreferencesKey("batch_step_decline_percent")
         val BATCH_TIER_COUNT = intPreferencesKey("batch_tier_count")
