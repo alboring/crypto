@@ -1,12 +1,12 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T09:51:40Z
+生成时间: 2026-12-07T09:53:45Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 7006 | 136ad0ea21d8e71b |
 | CHANGELOG.md | 5881 | 2c84dad459278cd1 |
-| DELIVERY_MANIFEST.md | 17313 | 675a87e9c72b61b1 |
+| DELIVERY_MANIFEST.md | 17430 | 9096838d1c555947 |
 | README.md | 3324 | 772174fbec731cd5 |
 | STATUS.md | 4102 | 3fd091587c99b329 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
@@ -186,11 +186,14 @@
 | SRC/audit/README.md | 1288 | 025c9601a9e74f0c |
 | SRC/audit/_tidy.py | 5319 | 23daa29d90564c0d |
 | SRC/audit/_tidy2.py | 5602 | 7941d753e2eb7188 |
+| SRC/audit/_tidy3.py | 4218 | 587bb247573b6bc6 |
 | SRC/audit/attribution.py | 1042 | 26ad4a227e404a45 |
-| SRC/audit/audit_probe.py | 3405 | 5b613543b96a23b0 |
+| SRC/audit/audit_probe.py | 3479 | d8cdba5b8fe6982a |
 | SRC/audit/audit_registry_probe.py | 2325 | 02f064df825ebf80 |
 | SRC/audit/check_admission_state.py | 1014 | cad64be85ee9b133 |
+| SRC/audit/check_snapshot_ratchet.py | 1238 | 352bf16f67b0a053 |
 | SRC/audit/repo_tidiness_probe.py | 2144 | 1c486c2e35bfa46d |
+| SRC/audit/snapshot_baseline.json | 315 | 25e3f1f30468dea7 |
 | SRC/audit/statistics.py | 6093 | bae8cb3b1d2ebe2c |
 | SRC/backtest/benchmarks.py | 5324 | 0f0204fe496a2835 |
 | SRC/backtest/engine.py | 16768 | 570d2731b1a1a252 |
@@ -227,7 +230,7 @@
 | SRC/portfolio/position.py | 4654 | 53ba15f82599dd50 |
 | SRC/strategies/regime_gate.py | 4256 | 6a127658b9ce61ba |
 
-文件数: **222**，合计 **27.29 MB**（不含原始行情快照与构建产物）
+文件数: **225**，合计 **27.30 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 

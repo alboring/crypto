@@ -17,6 +17,7 @@ for ds in man["datasets"]:
     else:
         ok += 1
 print("  匹配:", ok, "| 哈希不符:", len(bad), "| 缺失:", len(missing))
+print("MISMATCH_COUNT=%d" % (len(bad) + len(missing)))  # MISMATCH_COUNT
 # STRICT_EXIT: doubles as a CI gate - non-zero exit means the snapshot manifest
 # no longer describes the bytes on disk (audit issue SNAP-01).
 import sys
