@@ -1,5 +1,5 @@
 {
-  "selected_at_utc": "2026-12-07T07:53:06.353716+00:00",
+  "selected_at_utc": "2026-12-07T12:48:07.586782+00:00",
   "activation_thresholds": {
     "activate_p": 0.55,
     "activate_confidence": 0.5
@@ -310,17 +310,17 @@
     "BTC": {
       "bull_high": {
         "n": 54,
-        "hit_rate": 1.0,
+        "hit_rate": 0.0,
         "status": "OK"
       },
       "bull_low": {
-        "n": 155,
-        "hit_rate": 0.9870967741935484,
+        "n": 67,
+        "hit_rate": 0.0,
         "status": "OK"
       },
       "bull_normal": {
-        "n": 87,
-        "hit_rate": 0.9655172413793104,
+        "n": 85,
+        "hit_rate": 0.0,
         "status": "OK"
       },
       "range_high": {
@@ -335,45 +335,40 @@
       },
       "range_normal": {
         "n": 31,
-        "hit_rate": 1.0,
+        "hit_rate": 0.0,
         "status": "OK"
       }
     },
     "ETH": {
       "bear_high": {
         "n": 113,
-        "hit_rate": 1.0,
+        "hit_rate": 0.5132743362831859,
         "status": "OK"
       },
       "bear_normal": {
-        "n": 73,
-        "hit_rate": 1.0,
+        "n": 71,
+        "hit_rate": 0.6197183098591549,
         "status": "OK"
       },
       "bull_high": {
-        "n": 38,
-        "hit_rate": 1.0,
-        "status": "OK"
-      },
-      "bull_low": {
-        "n": 6,
+        "n": 17,
         "hit_rate": 0.5,
         "status": "INSUFFICIENT_SAMPLES"
       },
       "bull_normal": {
-        "n": 30,
-        "hit_rate": 1.0,
-        "status": "OK"
+        "n": 19,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
       },
       "range_high": {
         "n": 50,
-        "hit_rate": 1.0,
+        "hit_rate": 0.68,
         "status": "OK"
       },
       "range_normal": {
-        "n": 53,
-        "hit_rate": 1.0,
-        "status": "OK"
+        "n": 3,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
       }
     },
     "SOL": {
@@ -383,14 +378,14 @@
         "status": "INSUFFICIENT_SAMPLES"
       },
       "bear_low": {
-        "n": 41,
+        "n": 38,
         "hit_rate": 1.0,
         "status": "OK"
       },
       "bear_normal": {
-        "n": 41,
-        "hit_rate": 1.0,
-        "status": "OK"
+        "n": 28,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
       },
       "bull_high": {
         "n": 26,
@@ -398,12 +393,12 @@
         "status": "INSUFFICIENT_SAMPLES"
       },
       "bull_low": {
-        "n": 9,
+        "n": 7,
         "hit_rate": 0.5,
         "status": "INSUFFICIENT_SAMPLES"
       },
       "bull_normal": {
-        "n": 74,
+        "n": 68,
         "hit_rate": 1.0,
         "status": "OK"
       },
@@ -413,14 +408,14 @@
         "status": "OK"
       },
       "range_low": {
-        "n": 45,
+        "n": 30,
         "hit_rate": 1.0,
         "status": "OK"
       },
       "range_normal": {
-        "n": 78,
-        "hit_rate": 1.0,
-        "status": "OK"
+        "n": 27,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
       }
     }
   }

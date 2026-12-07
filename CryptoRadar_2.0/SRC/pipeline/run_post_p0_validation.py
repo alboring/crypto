@@ -24,11 +24,13 @@ if SRC not in sys.path:
 
 from analysis.sample_records import build_sample_records
 from pipeline.pipeline_common import build_all, load_config, split_masks
+from pipeline.run_context import (FRAMEWORK_WINDOWS_CSV, SELECTION_JSON,  # noqa: E402
+                                  VALIDATION_DIR)
 from pipeline.run_strategies import (_apply_regime_support, _regime_support,
                                      _run_backtest, build_signal_frames)
 from strategies.regime_gate import PointInTimeGate
 
-OUT = "D:/crypto/CryptoRadar_2.0/EXPERIMENTS/results/post_p0_fix"
+OUT = VALIDATION_DIR
 WINDOWS = [
     ("W1", "2021-12-01", "2022-05-31"), ("W2", "2022-06-01", "2022-11-30"),
     ("W3", "2022-12-01", "2023-05-31"), ("W4", "2023-06-01", "2023-11-30"),
@@ -74,8 +76,7 @@ def main():
     print("label-exit leakage across splits: %s" % json.dumps(leakage))
     leakage_total = sum(leakage.values())
 
-    with open(os.path.join(os.path.dirname(SRC), "EXPERIMENTS", "results",
-                           "stage45_selection.json"), encoding="utf-8") as fh:
+    with open(SELECTION_JSON, encoding="utf-8") as fh:
         selection = json.load(fh)
     plan = selection["best_plan"]
     weights = {k: v for k, v in selection["best_weights"].items() if k.startswith("w_")}

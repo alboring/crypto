@@ -97,6 +97,7 @@ python SRC/pipeline/run_framework.py        # 框架 v2：10 窗口 + 风险匹�
 python SRC/analysis/build_drift_expectations.py
 python SRC/pipeline/run_app_bundle.py       # 生成 App 只读数据包
 python SRC/audit/check_confidence_regime_support.py   # 门禁：confidence 的 regime 项必须跟随 VAL 支撑表
+python -m unittest discover -s SRC/tests               # 单测（决策层缺陷回归）
 python SRC/pipeline/build_delivery_manifest.py
 ```
 
@@ -126,6 +127,7 @@ cd D:\crypto
 | App 展示什么 | `RELEASE/app_research_bundle.json` |
 | 激活计数排查 | `REPORTS/audit/activation_intersection_discrepancy.md` |
 | confidence 修复 | `REPORTS/audit/conf_regime_support_fix.md` |
+| run3 验证（校准链修复后） | `REPORTS/audit/run3_validation_report.md` |
 
 ## 7. 常见坑（都踩过）
 
@@ -136,3 +138,8 @@ cd D:\crypto
 - `Series.items()` 产出 **(index, value)**：按 (regime, row) 解包会让查表键变成时间戳，
   静默落默认值（CONF-01）。改决策层 confidence 会连带改变激活集合与回测暴露，
   重跑后必须同步重出 App bundle 与 release APK。
+- **一轮一目录**：新轮次的全部产物必须落在 `EXPERIMENTS/results/<run_id>/`（`SRC/pipeline/run_context.py`，
+  环境变量 `CRYPTO_RADAR_RUN_ID`）。禁止写回上一轮目录；实验登记表是**唯一**的跨轮共享台账。
+- **登记表只追加**：早期轮次的行不得删除或替换；旧轮 SELECTED 标 SUPERSEDED，新轮行带自己的 run_id。
+- **校准器不得在 VAL 内自证**：校准拟合与族别选择只能用 TRAIN 的 out-of-fold 分数，
+  VAL/OOS 只做评价（否则 VAL_ECE 会假性为 0）。

@@ -7,13 +7,14 @@ import pandas as pd
 SRC = "D:/crypto/CryptoRadar_2.0/SRC"
 sys.path.insert(0, SRC)
 from pipeline.pipeline_common import build_all, load_config
+from pipeline.run_context import ACTIVATION_DEBUG_DIR  # noqa: E402
 from pipeline.run_strategies import (_apply_regime_support, _regime_support,
                                      build_signal_frames)
 
 ROOT = "D:/crypto/CryptoRadar_2.0"
 # Optional output directory: python run_activation_debug.py [out_dir]
 # The default keeps the original (pre confidence-regime-fix) evidence intact.
-OUT = sys.argv[1] if len(sys.argv) > 1 else ROOT + "/EXPERIMENTS/results/post_p0_retrain/activation_debug"
+OUT = sys.argv[1] if len(sys.argv) > 1 else ACTIVATION_DEBUG_DIR
 os.makedirs(OUT, exist_ok=True)
 
 cfg = load_config()

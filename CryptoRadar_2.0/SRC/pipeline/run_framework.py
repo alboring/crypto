@@ -19,6 +19,9 @@ from backtest.benchmarks import equal_exposure_benchmark, exposure_check, vol_ta
 from common import metrics as M
 from common.util import RESULTS, ensure_dir, log
 from pipeline.pipeline_common import build_all, load_config
+from pipeline.run_context import (CANONICAL_FRAMEWORK_WINDOWS_CSV,  # noqa: E402
+                                  FRAMEWORK_DIR, FRAMEWORK_SUMMARY_JSON,
+                                  FRAMEWORK_WINDOWS_CSV, SELECTION_JSON)
 from pipeline.run_strategies import (_apply_regime_support, _regime_support,
                                      _run_backtest, build_signal_frames)
 
@@ -34,7 +37,7 @@ WINDOWS = [
 def main():
     cfg = load_config()
     data = build_all(cfg)
-    with open(os.path.join(RESULTS, "stage45_selection.json"), encoding="utf-8") as fh:
+    with open(SELECTION_JSON, encoding="utf-8") as fh:
         selection = json.load(fh)
     plan = selection["best_plan"]
     weights = {k: v for k, v in selection["best_weights"].items() if k.startswith("w_")}
@@ -88,8 +91,9 @@ def main():
             + " alpha_eq_t=" + (("%.2f" % attr_bh["t_alpha"]) if attr_bh["t_alpha"] is not None else "-"))
 
     df = pd.DataFrame(rows)
-    ensure_dir(RESULTS)
-    df.to_csv(os.path.join(RESULTS, "framework_v2_windows.csv"), index=False, encoding="utf-8")
+    ensure_dir(FRAMEWORK_DIR)
+    df.to_csv(FRAMEWORK_WINDOWS_CSV, index=False, encoding="utf-8")
+    df.to_csv(CANONICAL_FRAMEWORK_WINDOWS_CSV, index=False, encoding="utf-8")
     comparable = df[~df["degenerate"]]
     summary = {
         "windows": int(len(df)),
@@ -112,7 +116,7 @@ def main():
             "exposure_floor": "avg exposure >= 2% AND fills >= 3",
         },
     }
-    with open(os.path.join(RESULTS, "framework_v2_summary.json"), "w", encoding="utf-8") as fh:
+    with open(FRAMEWORK_SUMMARY_JSON, "w", encoding="utf-8") as fh:
         json.dump(summary, fh, ensure_ascii=False, indent=2)
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     print(df[["window", "regime", "strategy_return", "eq_bh_return", "vt_bh_return",

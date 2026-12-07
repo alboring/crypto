@@ -9,10 +9,12 @@ sys.path.insert(0, SRC)
 from pipeline.pipeline_common import build_all, build_task_frame, load_config, split_masks
 from pipeline.run_strategies import (_apply_regime_support, _regime_support,
                                      build_signal_frames)
+from pipeline.run_context import (MODEL_DIR, PRED_DIR, PROB_ANALYSIS_DIR,  # noqa: E402
+                                  RUN_ID)
 
 ROOT = "D:/crypto/CryptoRadar_2.0"
 RES = ROOT + "/EXPERIMENTS/results"
-OUT = RES + "/post_p0_retrain/prob_analysis"
+OUT = PROB_ANALYSIS_DIR
 os.makedirs(OUT, exist_ok=True)
 
 cfg = load_config()
@@ -43,7 +45,7 @@ for symbol in cfg["symbols"]:
     for horizon in cfg["horizons"]:
         for task in cfg["tasks"]:
             tag = "%s_%s_%s" % (symbol, horizon, task)
-            pkl = "%s/models/%s_model.pkl" % (RES, tag)
+            pkl = os.path.join(MODEL_DIR, tag + "_model.pkl")
             if not os.path.exists(pkl):
                 continue
             blob = pickle.load(open(pkl, "rb"))
@@ -120,7 +122,7 @@ for symbol in cfg["symbols"]:
         for task in cfg["tasks"]:
             tag = "%s_%s_%s" % (symbol, horizon, task)
             old = "%s/run1_pre_p0/predictions/%s_oos_predictions.csv" % (RES, tag)
-            new = "%s/predictions/%s_oos_predictions.csv" % (RES, tag)
+            new = os.path.join(PRED_DIR, tag + "_oos_predictions.csv")
             if not (os.path.exists(old) and os.path.exists(new)):
                 continue
             o = pd.read_csv(old); n = pd.read_csv(new)
@@ -137,7 +139,7 @@ for symbol in cfg["symbols"]:
                 "run2_share_gt_055": round(float((n["p_calibrated"] > 0.55).mean()), 5),
                 "run2_std": round(float(n["p_calibrated"].std(ddof=1)), 5),
             })
-pd.DataFrame(cmp_rows).to_csv(OUT + "/run1_vs_run2_oos.csv", index=False, encoding="utf-8")
+pd.DataFrame(cmp_rows).to_csv(OUT + "/run1_vs_%s_oos.csv" % RUN_ID, index=False, encoding="utf-8")
 
 summary = {"decision_layer": conf_rows, "counterfactual_p90": counter,
            "quantiles_rows": len(rows), "calibration_rows": len(raw_cal),

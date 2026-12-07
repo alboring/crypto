@@ -28,6 +28,7 @@ from backtest.engine import BacktestConfig, Backtester  # noqa: E402
 from common import metrics as M  # noqa: E402
 from common.util import RESULTS, ensure_dir, log, write_json  # noqa: E402
 from pipeline.pipeline_common import build_all, load_config, split_masks  # noqa: E402
+from pipeline.run_context import MODEL_DIR, SUMMARY_JSON  # noqa: E402
 from strategies.regime_gate import (MIN_TARGET_WEIGHT, MIN_TARGET_WEIGHT_MODERATE,  # noqa: E402
                                     PointInTimeGate, load_gate, lookup)
 
@@ -55,9 +56,8 @@ def point_in_time_gate(data):
         _GATE_CACHE["signature"] = signature
     return _GATE_CACHE["pit_gate"]
 
-MODEL_DIR = os.path.join(RESULTS, "models")
-PRED_DIR = os.path.join(RESULTS, "predictions")
-REGISTRY = os.path.join(os.path.dirname(MODEL_DIR), "experiment_registry.csv")
+# MODEL_DIR comes from pipeline.run_context (A-12): the decision layer always
+# loads the models of the active run, never those of an earlier one.
 
 
 def _load_model(tag: str):
@@ -90,8 +90,11 @@ def _calibration_confidence(cfg: dict, symbol: str):
     """Calibration confidence and unconditional base rate from the Stage 3 summary.
 
     Both are VAL/TRAIN artefacts - no OOS information is used.
+    Under A-12 the calibrator is fitted on TRAIN-only out-of-fold scores, so
+    the VAL ECE read here is an OUT-OF-SAMPLE ECE (the previous protocol fitted
+    the calibrator on VAL itself and produced VAL_ECE = 0).
     """
-    path = os.path.join(RESULTS, "stage3_model_summary.json")
+    path = SUMMARY_JSON
     summary = {}
     if os.path.exists(path):
         import json as _json

@@ -1,0 +1,95 @@
+{
+  "decision_layer": [
+    {
+      "split": "val",
+      "p_n": 819,
+      "p_min": 0.47448,
+      "p_p25": 0.47535,
+      "p_p50": 0.49261,
+      "p_p75": 0.49569,
+      "p_p90": 0.50643,
+      "p_p95": 0.51292,
+      "p_max": 0.53484,
+      "p_mean": 0.48994,
+      "p_std": 0.01265,
+      "p_share_gt_050": 0.1685,
+      "p_share_gt_055": 0.0,
+      "p_share_gt_060": 0.0,
+      "p_share_gt_070": 0.0,
+      "conf_n": 819,
+      "conf_min": 0.0,
+      "conf_p25": 0.0,
+      "conf_p50": 0.01024,
+      "conf_p75": 0.0699,
+      "conf_p90": 0.12171,
+      "conf_p95": 0.1424,
+      "conf_max": 0.22522,
+      "conf_mean": 0.03824,
+      "conf_std": 0.05063,
+      "conf_share_gt_050": 0.0,
+      "conf_share_gt_055": 0.0,
+      "conf_share_gt_060": 0.0,
+      "conf_share_gt_070": 0.0,
+      "gate_ok_days": 5,
+      "activation_met": 0,
+      "p_ge_055_only": 0,
+      "conf_ge_050_only": 0
+    },
+    {
+      "split": "oos",
+      "p_n": 1296,
+      "p_min": 0.44568,
+      "p_p25": 0.47535,
+      "p_p50": 0.47816,
+      "p_p75": 0.49277,
+      "p_p90": 0.49404,
+      "p_p95": 0.49586,
+      "p_max": 0.52761,
+      "p_mean": 0.48268,
+      "p_std": 0.01162,
+      "p_share_gt_050": 0.03472,
+      "p_share_gt_055": 0.0,
+      "p_share_gt_060": 0.0,
+      "p_share_gt_070": 0.0,
+      "conf_n": 1296,
+      "conf_min": 0.0,
+      "conf_p25": 0.00512,
+      "conf_p50": 0.05572,
+      "conf_p75": 0.12339,
+      "conf_p90": 0.1843,
+      "conf_p95": 0.20552,
+      "conf_max": 0.29794,
+      "conf_mean": 0.06652,
+      "conf_std": 0.07196,
+      "conf_share_gt_050": 0.0,
+      "conf_share_gt_055": 0.0,
+      "conf_share_gt_060": 0.0,
+      "conf_share_gt_070": 0.0,
+      "gate_ok_days": 84,
+      "activation_met": 0,
+      "p_ge_055_only": 0,
+      "conf_ge_050_only": 0
+    }
+  ],
+  "counterfactual_p90": {
+    "BTC": {
+      "p90": 0.49459,
+      "share_ge_p90": 0.10071
+    },
+    "ETH": {
+      "p90": 0.51005,
+      "share_ge_p90": 0.10071
+    },
+    "SOL": {
+      "p90": 0.47535,
+      "share_ge_p90": 1.0
+    },
+    "ALL": {
+      "p90": 0.49788,
+      "share_ge_p90": 0.1
+    }
+  },
+  "quantiles_rows": 36,
+  "calibration_rows": 36,
+  "comparison_rows": 18
+}

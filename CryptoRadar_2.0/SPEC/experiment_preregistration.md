@@ -410,3 +410,56 @@ Target_Position = f(E, R, Q, V, C, H)
 
 只允许 `PASS` / `FAIL` / `INSUFFICIENT_EVIDENCE` / `BLOCKED` / `NOT_RUN`。
 「代码完成」「训练成功」「回测有盈利」**不等于**模型有效。
+
+## 21. Amendment A-12：run3 校准链修复与双路径对照
+
+登记时间 2026-12-07，**在任何 run3 结果产生之前**写入。只使用 TRAIN/VAL 与研究窗口的描述性统计，
+不使用任何 OOS 标签、收益或绩效结果。本 amendment **不修改任何交易阈值、不降低任何准入门槛**。
+
+### 21.1 修复的三个工程缺陷（都不涉及交易参数）
+
+| 编号 | 缺陷 | 证据 | 修复 |
+|---|---|---|---|
+| CONF-01 | `run_strategies._apply_regime_support` 把 `Series.items()` 的 (index, value) 解包为 (regime, row)，时间戳被当作 regime 查支撑表，恒回退默认 0.5 → `confidence_overall` 上限被锁死在 0.5（ETH 锁死在 0.454846 < 0.50） | `REPORTS/audit/conf_regime_support_fix.md` | 按取值遍历；新增只读门禁 `SRC/audit/check_confidence_regime_support.py` |
+| CONF-02 | SOL 入选模型为零特征（M0 常数基准），`factors.loc[days, []].notna().mean(axis=1)` 在空列集合上返回 NaN → `confidence_data` 整列 NaN | 同上 | 特征为空时 data availability 取 1.0（因子集平凡完整） |
+| CAL-01 | 校准器在 **VAL 样本内**拟合并按 VAL Brier 选型；`VAL_ECE = 0` 本身就是样本内证据，`confidence_calibration = clip(1 − VAL_ECE)` 因此不具样本外含义 | `REPORTS/audit/post_p0_prob_analysis.md` §3 | 见 21.2 |
+
+### 21.2 校准协议 v3（TRAIN 内交叉拟合，样本外 ECE）
+
+| 项 | 定义 |
+|---|---|
+| 校准器拟合集 | **TRAIN 内 K=5 折交叉拟合**：每折用 TRAINold_k 之外的数据拟合基模型，得到 TRAIN 全量的 **out-of-fold 原始概率**；校准器（等渗 / Platt）只在这组 out-of-fold 概率上拟合 |
+| 校准器族别选择 | **在 TRAIN 内完成**：等渗与 Platt 各自做同样的嵌套交叉拟合，比较 pooled out-of-fold Brier，Brier 更低者胜出；持平取 Platt（更稳、更少造档位） |
+| VAL / OOS 的角色 | **不参与校准器的拟合或选择**，只用于评价 → 因此 VAL 上的 ECE 是**样本外 ECE** |
+| `confidence_calibration` | `clip(1 − ECE_VAL, 0, 1)`（样本外 VAL ECE）；同时记录 TRAIN 交叉拟合 OOF 的 ECE 与 OOS ECE；**禁止**再使用样本内 ECE |
+| CONSTANT_BASELINE | 原始概率标准差为 0（最优模型即无条件基准 M0）的任务，在 stage3 汇总、run3 产物与**所有概率阈值触发统计**中显式标注 `CONSTANT_BASELINE`，**不计入**概率阈值触发统计（单独列示） |
+| 种子 / 折数 | 种子 20261207，K=5，折按时间顺序连续切分（不打乱） |
+
+### 21.3 双路径：正式准入路径 A 与事后观察性对照路径 B
+
+| 路径 | 触发规则 | 地位 |
+|---|---|---|
+| **A（正式准入路径）** | `PointInTimeGate ∈ {STRONG, MODERATE}` ∧ `p_positive ≥ 0.55` ∧ `confidence_overall ≥ 0.50` —— **触发规则不变** | 唯一的准入判定路径。对照 C0（无条件基准率）、C2（等暴露 B&H）、C3（40% 年化 vol-target B&H）；判据沿用 A-04：alpha 的 95% CI 下界 > 0 且通过暴露地板（平均暴露 ≥ 2% 且成交 ≥ 3 笔） |
+| **B（事后观察性对照 / Exploratory Counterfactual）** | **仅以事前** `PointInTimeGate ∈ {STRONG, MODERATE}` **作为开仓许可**（概率与置信度阈值不约束），用于归因诊断 | **不属于正式准入路径**：**不得**用于判定策略通过准入，**不代表**已更换触发规则，其结果**不得**写入任何准入结论。单独落盘并单独分节标注 |
+
+### 21.4 运行隔离
+
+| 项 | 定义 |
+|---|---|
+| 运行编号 / 目录 | `run3` → `EXPERIMENTS/results/run3/`；`run1_pre_p0/` 与 `post_p0_retrain/` 原样保留，**不得覆写** |
+| 实验登记 | `EXPERIMENTS/experiment_registry.csv` 仍是**单一 append-only 台账**：追加 run3 记录，旧行保留，旧 SELECTED 标 `SUPERSEDED` |
+| 公共输入 | `DATA/processed/`（特征/标签缓存）与 `DATA/conditional_statistics.csv`（描述性表）不随 run 改变，**不重跑**（重跑只会覆写活产物而无收益） |
+
+### 21.5 止损线（触发即停止策略优化方向，禁止调参挽救）
+
+若 run3 在修复 CONF-01 / CONF-02 / CAL-01 之后仍满足**任一**：
+
+1. **0 个任务**在 OOS Brier 优于 M0 且通过样本门禁与 ECE 门槛；
+2. **正式路径 A 依然零暴露 / 零有效超额**，且观察对照路径 B 在悲观成本下亦无法给出相对 C2 的 CI 下界 > 0 的 alpha；
+
+则立即停止策略优化方向，在 `STATUS.md` 正式定性为 **「纯描述性 Regime 观察工具」**，不再尝试生成主动买入信号。
+
+### 21.6 本次明确不做
+
+不改四维模型定义 / 阈值 / 权重；不改成本口径；不降低任何 PASS 门槛；不在 OOS 上调参；
+不把已用过的 OOS 窗口重新包装为独立测试集；不删除任何历史 FAIL / VOID / SELECTED 记录。

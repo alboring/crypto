@@ -1,0 +1,422 @@
+{
+  "selected_at_utc": "2026-12-07T12:48:07.586782+00:00",
+  "activation_thresholds": {
+    "activate_p": 0.55,
+    "activate_confidence": 0.5
+  },
+  "activation_ranking": [],
+  "activation_eligible_count": 0,
+  "selection_window": {
+    "warmup_start": "2017-08-01",
+    "train_start": "2017-08-17",
+    "train_end": "2024-06-30",
+    "purge_after_train_days": 90,
+    "val_start": "2024-10-01",
+    "val_end": "2025-06-30",
+    "purge_after_val_days": 90,
+    "oos_start": "2025-10-01",
+    "oos_end": "2026-12-06"
+  },
+  "best_plan": {
+    "id": "B0",
+    "name": "four_dimension_baseline",
+    "weights": [
+      15,
+      20,
+      30,
+      35
+    ],
+    "drawdowns": [
+      0,
+      5,
+      10,
+      15
+    ],
+    "trigger": "price_drawdown"
+  },
+  "best_weights": {
+    "id": "g01",
+    "w_E": 0.5,
+    "w_R": 0.25,
+    "w_Q": 0.25,
+    "w_V": 0.0,
+    "w_H": 0.25
+  },
+  "best_risk_budget": {
+    "max_single_position": 0.25,
+    "max_total_position": 0.6,
+    "min_cash_reserve": 0.1,
+    "max_single_add": 0.1,
+    "max_portfolio_drawdown": 0.25
+  },
+  "neutral_defaults_used_during_selection": {
+    "weights": {
+      "w_E": 0.5,
+      "w_R": 0.25,
+      "w_Q": 0.25,
+      "w_V": 0.0,
+      "w_H": 0.25
+    },
+    "risk_budget": {
+      "max_single_position": 0.4,
+      "max_total_position": 0.8,
+      "min_cash_reserve": 0.2,
+      "max_single_add": 0.2,
+      "max_portfolio_drawdown": 0.35
+    }
+  },
+  "plan_ranking": [
+    {
+      "plan_id": "B0",
+      "name": "four_dimension_baseline",
+      "status": "DEGENERATE_NO_TRADES",
+      "total_return": 0.0,
+      "annualized_return": 0.0,
+      "max_drawdown": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "profit_factor": NaN,
+      "win_rate": 0.0,
+      "avg_win_loss_ratio": NaN,
+      "n_orders": 0,
+      "constraint_violations": 0
+    },
+    {
+      "plan_id": "B1",
+      "name": "three_tier",
+      "status": "DEGENERATE_NO_TRADES",
+      "total_return": 0.0,
+      "annualized_return": 0.0,
+      "max_drawdown": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "profit_factor": NaN,
+      "win_rate": 0.0,
+      "avg_win_loss_ratio": NaN,
+      "n_orders": 0,
+      "constraint_violations": 0
+    },
+    {
+      "plan_id": "B2",
+      "name": "five_tier",
+      "status": "DEGENERATE_NO_TRADES",
+      "total_return": 0.0,
+      "annualized_return": 0.0,
+      "max_drawdown": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "profit_factor": NaN,
+      "win_rate": 0.0,
+      "avg_win_loss_ratio": NaN,
+      "n_orders": 0,
+      "constraint_violations": 0
+    },
+    {
+      "plan_id": "B3",
+      "name": "time_interval",
+      "status": "DEGENERATE_NO_TRADES",
+      "total_return": 0.0,
+      "annualized_return": 0.0,
+      "max_drawdown": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "profit_factor": NaN,
+      "win_rate": 0.0,
+      "avg_win_loss_ratio": NaN,
+      "n_orders": 0,
+      "constraint_violations": 0
+    },
+    {
+      "plan_id": "B4",
+      "name": "probability_gated",
+      "status": "DEGENERATE_NO_TRADES",
+      "total_return": 0.0,
+      "annualized_return": 0.0,
+      "max_drawdown": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "profit_factor": NaN,
+      "win_rate": 0.0,
+      "avg_win_loss_ratio": NaN,
+      "n_orders": 0,
+      "constraint_violations": 0
+    },
+    {
+      "plan_id": "B5",
+      "name": "risk_adjusted",
+      "status": "DEGENERATE_NO_TRADES",
+      "total_return": 0.0,
+      "annualized_return": 0.0,
+      "max_drawdown": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "profit_factor": NaN,
+      "win_rate": 0.0,
+      "avg_win_loss_ratio": NaN,
+      "n_orders": 0,
+      "constraint_violations": 0
+    }
+  ],
+  "weights_ranking": [
+    {
+      "weights_id": "g01",
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "w_E": 0.5,
+      "w_R": 0.25,
+      "w_Q": 0.25,
+      "w_V": 0.0,
+      "w_H": 0.25
+    },
+    {
+      "weights_id": "g02",
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "w_E": 0.5,
+      "w_R": 0.5,
+      "w_Q": 0.25,
+      "w_V": 0.0,
+      "w_H": 0.25
+    },
+    {
+      "weights_id": "g03",
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "w_E": 1.0,
+      "w_R": 0.25,
+      "w_Q": 0.25,
+      "w_V": 0.0,
+      "w_H": 0.0
+    },
+    {
+      "weights_id": "g04",
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "w_E": 1.0,
+      "w_R": 0.5,
+      "w_Q": 0.25,
+      "w_V": 0.0,
+      "w_H": 0.25
+    },
+    {
+      "weights_id": "g05",
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "w_E": 0.5,
+      "w_R": 0.25,
+      "w_Q": 0.5,
+      "w_V": 0.0,
+      "w_H": 0.25
+    }
+  ],
+  "risk_budget_ranking": [
+    {
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "max_single_position": 0.25,
+      "max_total_position": 0.6,
+      "min_cash_reserve": 0.1,
+      "max_single_add": 0.1,
+      "max_portfolio_drawdown": 0.25
+    },
+    {
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "max_single_position": 0.25,
+      "max_total_position": 0.6,
+      "min_cash_reserve": 0.1,
+      "max_single_add": 0.1,
+      "max_portfolio_drawdown": 0.35
+    },
+    {
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "max_single_position": 0.25,
+      "max_total_position": 0.6,
+      "min_cash_reserve": 0.1,
+      "max_single_add": 0.2,
+      "max_portfolio_drawdown": 0.25
+    },
+    {
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "max_single_position": 0.25,
+      "max_total_position": 0.6,
+      "min_cash_reserve": 0.1,
+      "max_single_add": 0.2,
+      "max_portfolio_drawdown": 0.35
+    },
+    {
+      "status": "OK",
+      "total_return": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "max_drawdown": 0.0,
+      "n_orders": 0,
+      "constraint_violations": 0,
+      "max_single_position": 0.25,
+      "max_total_position": 0.6,
+      "min_cash_reserve": 0.2,
+      "max_single_add": 0.1,
+      "max_portfolio_drawdown": 0.25
+    }
+  ],
+  "regime_support_val": {
+    "BTC": {
+      "bull_high": {
+        "n": 54,
+        "hit_rate": 0.0,
+        "status": "OK"
+      },
+      "bull_low": {
+        "n": 67,
+        "hit_rate": 0.0,
+        "status": "OK"
+      },
+      "bull_normal": {
+        "n": 85,
+        "hit_rate": 0.0,
+        "status": "OK"
+      },
+      "range_high": {
+        "n": 27,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      },
+      "range_low": {
+        "n": 9,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      },
+      "range_normal": {
+        "n": 31,
+        "hit_rate": 0.0,
+        "status": "OK"
+      }
+    },
+    "ETH": {
+      "bear_high": {
+        "n": 113,
+        "hit_rate": 0.5132743362831859,
+        "status": "OK"
+      },
+      "bear_normal": {
+        "n": 71,
+        "hit_rate": 0.6197183098591549,
+        "status": "OK"
+      },
+      "bull_high": {
+        "n": 17,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      },
+      "bull_normal": {
+        "n": 19,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      },
+      "range_high": {
+        "n": 50,
+        "hit_rate": 0.68,
+        "status": "OK"
+      },
+      "range_normal": {
+        "n": 3,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      }
+    },
+    "SOL": {
+      "bear_high": {
+        "n": 18,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      },
+      "bear_low": {
+        "n": 38,
+        "hit_rate": 1.0,
+        "status": "OK"
+      },
+      "bear_normal": {
+        "n": 28,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      },
+      "bull_high": {
+        "n": 26,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      },
+      "bull_low": {
+        "n": 7,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      },
+      "bull_normal": {
+        "n": 68,
+        "hit_rate": 1.0,
+        "status": "OK"
+      },
+      "range_high": {
+        "n": 31,
+        "hit_rate": 1.0,
+        "status": "OK"
+      },
+      "range_low": {
+        "n": 30,
+        "hit_rate": 1.0,
+        "status": "OK"
+      },
+      "range_normal": {
+        "n": 27,
+        "hit_rate": 0.5,
+        "status": "INSUFFICIENT_SAMPLES"
+      }
+    }
+  }
+}

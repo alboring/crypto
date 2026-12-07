@@ -46,6 +46,53 @@ def code_manifest():
     return rows
 
 
+def build_model_card(tag: str, v: dict) -> str:
+    """Model card text (shared by the release script and the per-run card writer)."""
+    card = f"""# 模型卡：{tag}
+
+| 项 | 值 |
+|---|---|
+| 任务 | {v['task']}（{v['symbol']}，{v['horizon']} 天） |
+| 模型版本 | {v['selected_model']} |
+| 模型族 | {v['family']} |
+| 特征数 | {v['n_features']} |
+| 特征集合 | {', '.join(v['features']) if v['features'] else '（无特征：无条件基准）'} |
+| 训练样本 | {v['n_train']} 行（N_eff {v['neff_train']['n_eff']:.1f}） |
+| 验证样本 | {v['n_val']} 行（N_eff {v['neff_val']['n_eff']:.1f}） |
+| OOS 样本 | {v['n_oos']} 行（N_eff {v['neff_oos']['n_eff']:.1f}） |
+| 校准器 | {v['calibration'].get('chosen')}（状态 {v['calibration'].get('status')}） |
+| VAL Brier / ECE | {v['metrics_val']['brier']:.5f} / {v['metrics_val']['ece']:.4f} |
+| OOS Brier / ECE | {v['metrics_oos']['brier']:.5f} / {v['metrics_oos']['ece']:.4f} |
+| 基准 M0 OOS Brier | {v['benchmarks'].get('M0_oos_brier', float('nan')):.5f} |
+| 四维基线 M1 OOS Brier | {v['benchmarks'].get('M1_oos_brier', float('nan')):.5f} |
+| 准入判定 | **{v['decision']}** |
+| 数据快照 | stage1_data_snapshot_manifest |
+| 规则版本 | prereg_v1.0（amendment A-01/A-02/A-03） |
+| 生成时间 | {v['generated_at_utc']} |
+
+## 准入门槛逐项
+
+| 门槛 | 结果 |
+|---|---|
+| 样本门禁（TRAIN≥30 / VAL≥15） | {v['admission_checks']['sample_gate']} |
+| OOS 样本门禁（≥10） | {v['admission_checks']['oos_sample_gate']} |
+| OOS Brier 优于 M0 | {v['admission_checks']['beats_M0_brier']} |
+| OOS Brier 优于四维基线 M1 | {v['admission_checks']['beats_M1_four_dimension_brier']} |
+| 对数损失相对 M0 改善 ≥0.01 | {v['admission_checks']['log_loss_gain_vs_M0']} |
+| OOS ECE ≤ 0.10 | {v['admission_checks']['calibration_ece_ok']} |
+| VAL 三子块稳定性 | {v['admission_checks']['stable_on_val']} |
+| 概率已校准 | {v['admission_checks']['calibration_is_calibrated']} |
+
+## 使用限制
+
+- 状态：**{'研究观察（未准入）' if v['decision'] != 'PASS' else '已准入'}**。
+- 本模型**不得**用于产生正式买入、加或调仓建议；不得作为实盘信号。
+- 输出的概率若未完成校准，必须以「原始模型分数」标注。
+- Hold Risk 不属于本模型输出，只在决策层计算。
+"""
+    return card
+
+
 def main():
     cfg = load_config()
     with open(os.path.join(RESULTS, "stage3_model_summary.json"), encoding="utf-8") as fh:
@@ -135,50 +182,9 @@ display:
     # ---------------------------------------------------------------- model cards
     cards_dir = ensure_dir(os.path.join(RELEASE, "model_cards"))
     for tag, v in sorted(models.items()):
-        card = f"""# 模型卡：{tag}
-
-| 项 | 值 |
-|---|---|
-| 任务 | {v['task']}（{v['symbol']}，{v['horizon']} 天） |
-| 模型版本 | {v['selected_model']} |
-| 模型族 | {v['family']} |
-| 特征数 | {v['n_features']} |
-| 特征集合 | {', '.join(v['features']) if v['features'] else '（无特征：无条件基准）'} |
-| 训练样本 | {v['n_train']} 行（N_eff {v['neff_train']['n_eff']:.1f}） |
-| 验证样本 | {v['n_val']} 行（N_eff {v['neff_val']['n_eff']:.1f}） |
-| OOS 样本 | {v['n_oos']} 行（N_eff {v['neff_oos']['n_eff']:.1f}） |
-| 校准器 | {v['calibration'].get('chosen')}（状态 {v['calibration'].get('status')}） |
-| VAL Brier / ECE | {v['metrics_val']['brier']:.5f} / {v['metrics_val']['ece']:.4f} |
-| OOS Brier / ECE | {v['metrics_oos']['brier']:.5f} / {v['metrics_oos']['ece']:.4f} |
-| 基准 M0 OOS Brier | {v['benchmarks'].get('M0_oos_brier', float('nan')):.5f} |
-| 四维基线 M1 OOS Brier | {v['benchmarks'].get('M1_oos_brier', float('nan')):.5f} |
-| 准入判定 | **{v['decision']}** |
-| 数据快照 | stage1_data_snapshot_manifest |
-| 规则版本 | prereg_v1.0（amendment A-01/A-02/A-03） |
-| 生成时间 | {v['generated_at_utc']} |
-
-## 准入门槛逐项
-
-| 门槛 | 结果 |
-|---|---|
-| 样本门禁（TRAIN≥30 / VAL≥15） | {v['admission_checks']['sample_gate']} |
-| OOS 样本门禁（≥10） | {v['admission_checks']['oos_sample_gate']} |
-| OOS Brier 优于 M0 | {v['admission_checks']['beats_M0_brier']} |
-| OOS Brier 优于四维基线 M1 | {v['admission_checks']['beats_M1_four_dimension_brier']} |
-| 对数损失相对 M0 改善 ≥0.01 | {v['admission_checks']['log_loss_gain_vs_M0']} |
-| OOS ECE ≤ 0.10 | {v['admission_checks']['calibration_ece_ok']} |
-| VAL 三子块稳定性 | {v['admission_checks']['stable_on_val']} |
-| 概率已校准 | {v['admission_checks']['calibration_is_calibrated']} |
-
-## 使用限制
-
-- 状态：**{'研究观察（未准入）' if v['decision'] != 'PASS' else '已准入'}**。
-- 本模型**不得**用于产生正式买入、加或调仓建议；不得作为实盘信号。
-- 输出的概率若未完成校准，必须以「原始模型分数」标注。
-- Hold Risk 不属于本模型输出，只在决策层计算。
-"""
         with open(os.path.join(cards_dir, tag + "_model_card.md"), "w", encoding="utf-8") as fh:
-            fh.write(card)
+            fh.write(build_model_card(tag, v))
+
 
     # ---------------------------------------------------------------- frozen versions
     codes = code_manifest()

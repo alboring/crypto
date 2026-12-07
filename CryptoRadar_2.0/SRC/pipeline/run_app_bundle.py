@@ -21,6 +21,7 @@ if SRC_ROOT not in sys.path:
 
 from common.util import RELEASE, RESULTS, ROOT, ensure_dir, sha256_file, write_json  # noqa: E402
 from pipeline.pipeline_common import build_all, load_config  # noqa: E402
+from pipeline.run_context import SELECTION_JSON, SUMMARY_JSON  # noqa: E402
 from pipeline.run_strategies import (_apply_regime_support, _regime_support,  # noqa: E402
                                      build_signal_frames)
 
@@ -42,9 +43,9 @@ def _f(value, digits=6):
 def main():
     cfg = load_config()
     data = build_all(cfg)
-    with open(os.path.join(RESULTS, "stage3_model_summary.json"), encoding="utf-8") as fh:
+    with open(SUMMARY_JSON, encoding="utf-8") as fh:
         models = json.load(fh)
-    with open(os.path.join(RESULTS, "stage45_selection.json"), encoding="utf-8") as fh:
+    with open(SELECTION_JSON, encoding="utf-8") as fh:
         selection = json.load(fh)
     with open(os.path.join(RESULTS, "oos_summary.json"), encoding="utf-8") as fh:
         oos = json.load(fh)

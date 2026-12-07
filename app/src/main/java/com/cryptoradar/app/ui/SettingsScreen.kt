@@ -385,6 +385,11 @@ private fun AdvancedSettingsSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = RadarTextSecondary,
             )
+            Text(
+                stringResource(R.string.research_notice_alerts),
+                style = MaterialTheme.typography.labelSmall,
+                color = RadarCrash,
+            )
             StatusText(
                 message = stringResource(
                     if (notificationsEnabled) R.string.notifications_enabled else R.string.notifications_disabled,

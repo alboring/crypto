@@ -19,7 +19,7 @@
 | STAT-05 | 统计 | **P1** | 评价标准在见到结果后引入 |
 | STAT-06 | 统计 | **P2** | A-04 声明的 40pp 规则未实现 |
 | QUAR-01 | 治理 | **P1** | 预注册的隔离区被用于拟合 |
-| CAL-01 | 代码 | **P1** | 决策层校准置信度取自样本内 ECE（恒 0） |
+| CAL-01 | 代码 | **P1** | 决策层校准置信度取自样本内 ECE（恒 0）—— 2026-12-07 已修复 |
 | CONF-01 | 代码 | **P1** | 决策层 confidence 的 regime 项恒为 0.5（2026-12-07 已修复） |
 | CONF-02 | 代码 | **P2** | SOL 零特征模型 → confidence_data 整列 NaN（2026-12-07 已修复） |
 | NEF-01 | 代码 | **P2** | n_eff 上限口径两处不一致 |
@@ -186,3 +186,13 @@ run_strategies.py 哈希均不符；research_config_sha256 与 prereg_sha256 亦
 > CONF-01 修复说明：修复前冻结激活条件（p≥0.55 且 conf≥0.50）在**机制上不可达**（conf 上限恒为 0.5），
 > 10/10 评估窗口零暴露因此**不是**「信号弱」的证据。修复后 4/10 窗口出现暴露、25 笔成交、约束违规 0；
 > 底层 18 个任务仍 0/18 准入，**暴露的出现不构成任何有效性结论**。
+
+## 16. Amendment A-12：run3 校准链修复与隔离重跑（2026-12-07）
+
+| ID | 严重度 | 问题 | 证据 | 状态 |
+|---|---|---|---|---|
+| CAL-01 | High | 校准器在 VAL 样本内拟合并按 VAL Brier 选型，VAL_ECE = 0 使 confidence_calibration 不具样本外含义 | `REPORTS/audit/post_p0_prob_analysis.md` §3；`REPORTS/audit/run3_validation_report.md` §2 | **已修复**：TRAIN 内 5 折交叉拟合，族别在 TRAIN 内按 pooled OOF Brier 选；VAL/OOS 不参与拟合与选型；证据门禁取 min(train_n_eff, val_n_eff) ≥ 15（比原门禁更严） |
+| REG-02 | High | 实验登记表只给失败行写 run_id，且同 experiment_id 的旧轮次行被**替换**而非保留，违反 append-only | `SRC/pipeline/run_models.py` 合并段（修复前） | **已修复**：每行写 run_id；合并改为 append-only（只替换同轮同 id，旧轮 SELECTED 标 SUPERSEDED）。run3 后：372 行 / 18 SELECTED 全为 run3 / 20 SUPERSEDED / 1 VOID 保留 |
+| ISO-02 | High | 审计脚本用 BTC 索引掩码 SOL（历史长度不同）→ 崩溃，`check_split_isolation.py` 与 `check_gate_point_in_time.py` 长期处于「跑不起来」状态 | `SRC/audit/check_split_isolation.py` / `check_gate_point_in_time.py` / `run_oos.py`（修复前 IndexError） | **已修复**：按币种各自建掩码；现 9/9 组合 0 泄漏、0 前瞻违规 |
+| RUN-01 | Medium | 全部阶段共用 `EXPERIMENTS/results/`，新轮次会覆写旧轮次产物 | `SRC/common/util.py:RESULTS` 与 6 处硬编码路径 | **已修复**：新增 `SRC/pipeline/run_context.py`（一轮一目录，环境变量 `CRYPTO_RADAR_RUN_ID`）；run3 产物全部在 `EXPERIMENTS/results/run3/` |
+| — | — | **run3 结果（事实）**：18 任务 1 PASS / 9 FAIL / 8 证据不足；ETH_7_top_risk 通过全部门禁；正式路径 A 仍 0 暴露、0 可比窗口；非准入观察性路径 B 有暴露但不判准入；止损线不触发 | `REPORTS/audit/run3_validation_report.md` | 记录 |

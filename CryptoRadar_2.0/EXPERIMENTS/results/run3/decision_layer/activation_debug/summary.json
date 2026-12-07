@@ -1,0 +1,12 @@
+{
+  "path_A_rows": 1296,
+  "path_A_act": 0,
+  "path_B_rows": 5496,
+  "path_B_act": 0,
+  "common_days": 1296,
+  "differing_days": 64,
+  "only_in_A": 0,
+  "only_in_B": 4200,
+  "activation_threshold_p": 0.55,
+  "activation_threshold_conf": 0.5
+}

@@ -23,6 +23,8 @@ if SRC_ROOT not in sys.path:
 
 from common.util import RESULTS, ensure_dir, log, write_json  # noqa: E402
 from pipeline.pipeline_common import build_all, load_config  # noqa: E402
+from pipeline.run_context import (CANONICAL_SELECTION_JSON, RUN_DIR,  # noqa: E402
+                                  SELECTION_JSON)
 import json  # noqa: E402
 from pipeline.run_strategies import (_apply_regime_support, _regime_support,  # noqa: E402
                                      _run_backtest, buy_and_hold, cash_benchmark,
@@ -49,7 +51,7 @@ def main() -> int:
     support = _regime_support(signals, "val")
     _apply_regime_support(signals, support)
 
-    ensure_dir(RESULTS)
+    ensure_dir(RUN_DIR)
     comparison_rows = []
 
     # --- 0. activation thresholds (amendment A-03) ----------------------------------
@@ -184,7 +186,7 @@ def main() -> int:
                                 "avg_win_loss_ratio": m["avg_win_loss_ratio"],
                                 "n_orders": m["n_orders"], "constraint_violations": 0})
 
-    pd.DataFrame(comparison_rows).to_csv(os.path.join(RESULTS, "strategy_comparison_val.csv"),
+    pd.DataFrame(comparison_rows).to_csv(os.path.join(RUN_DIR, "strategy_comparison_val.csv"),
                                          index=False, encoding="utf-8")
     selection = {
         "selected_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -202,7 +204,10 @@ def main() -> int:
         "risk_budget_ranking": budget_rows_sorted[:5],
         "regime_support_val": support,
     }
-    write_json(os.path.join(RESULTS, "stage45_selection.json"), selection)
+    write_json(SELECTION_JSON, selection)
+    # The canonical pointer follows the active run; run2's own copy stays in
+    # its run directory (A-12).
+    write_json(CANONICAL_SELECTION_JSON, selection)
     log("stage4/5 selection written")
     return 0
 

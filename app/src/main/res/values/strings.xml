@@ -240,10 +240,12 @@
     <string name="notification_foreground_title">CryptoRadar 后台巡检</string>
     <string name="notification_foreground_text">正在拉取公开行情并评估底部与顶部评分…</string>
     <string name="notification_alert_title">%1$s 底部共振 %2$d 分%3$s</string>
-    <string name="notification_alert_text">已达到 %1$d 分报警阈值，点击查看实时行情与四维评分。</string>
+    <string name="notification_alert_text">已达到 %1$d 分报警阈值，点击查看实时行情与四维评分。研究观察状态，仅作观察提示，不构成买入建议。</string>
     <string name="notification_top_alert_title">🔥 顶部过热预警：%1$s 达到 %2$d 分%3$s</string>
-    <string name="notification_top_alert_text">已达到 %1$d 分顶部过热阈值，点击查看实时行情与四维评分。</string>
+    <string name="notification_top_alert_text">已达到 %1$d 分顶部过热阈值，点击查看实时行情与四维评分。研究观察状态，仅作观察提示，不构成买卖建议。</string>
     <string name="notification_test_title">CryptoRadar 测试报警</string>
+    <string name="research_notice_short">研究观察状态 · 仅作观察，不构成投资建议</string>
+    <string name="research_notice_alerts">四维共振告警基于研究阶段的评分模型（研究观察状态，未获准入许可），仅用于观察状态变化，不产生买入信号，也不构成投资建议。</string>
     <string name="notification_test_suffix"> · 测试</string>
     <string name="notification_test_no_symbols">监控列表为空，请先添加币种。</string>
     <string name="notification_test_scan_failed">后台巡检失败，请检查网络与接口配置。</string>

@@ -55,6 +55,10 @@ jobs:
         working-directory: CryptoRadar_2.0
         run: python SRC/audit/check_confidence_regime_support.py
 
+      - name: Decision-layer unit tests (CONF-01 / CAL-01 regressions)
+        working-directory: CryptoRadar_2.0
+        run: python -m unittest discover -s SRC/tests -v
+
       - name: Admission state must stay research-observation (no model admitted)
         working-directory: CryptoRadar_2.0
         run: python SRC/audit/check_admission_state.py

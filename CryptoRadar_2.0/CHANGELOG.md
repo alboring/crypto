@@ -1,5 +1,22 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
+## v1.3 — 2026-12-07 run3：校准链修复 + 隔离重跑（Amendment A-12）
+
+| 项 | 内容 |
+|---|---|
+| 预注册 | `SPEC/experiment_preregistration.md` §21 新增 Amendment A-12（登记于任何 run3 结果产生之前） |
+| CONF-01 | 决策层 confidence 的 regime 项恒为 0.5（`Series.items()` 解包顺序）→ 改为遍历取值；新增只读门禁并接入 CI |
+| CONF-02 | SOL 零特征模型导致 confidence 整列 NaN → 特征为空时 data availability = 1.0 |
+| CAL-01 | 校准器改为 **TRAIN 内 5 折交叉拟合**，族别在 TRAIN 内选；VAL ECE 成为样本外 ECE（不再恒为 0） |
+| 隔离 | 新增 `SRC/pipeline/run_context.py`：run3 产物全部在 `EXPERIMENTS/results/run3/`；`run1_pre_p0/`、`post_p0_retrain/` 未被覆写 |
+| 登记表 | 改为 append-only（每行 run_id；旧轮 SELECTED 标 SUPERSEDED）→ 372 行 |
+| 门禁修复 | `check_split_isolation.py` / `check_gate_point_in_time.py` / `run_oos.py` 的跨币种掩码崩溃修复 |
+| 单测 | `SRC/tests/test_decision_layer_fixes.py`（8 项） |
+| 结果 | **18 任务 1 PASS / 9 FAIL / 8 证据不足**（ETH_7_top_risk 通过）；正式路径 A 0 暴露 / 0 可比窗口；非准入观察性路径 B 9 窗口有暴露、79 笔成交、0 违规；**止损线不触发** |
+| App | 版本 0.3 → **0.4**；告警文案与设置页补「研究观察状态 · 仅作观察，不构成投资建议」提示（未改任何研究参数、未引入下单接口） |
+
+详见 `REPORTS/audit/run3_validation_report.md`。
+
 ## v1.2 — 2026-12-07 决策层 confidence 修复（CONF-01）
 
 | 项 | 内容 |
