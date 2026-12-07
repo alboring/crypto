@@ -42,11 +42,12 @@ SNAPSHOT_ID = "stage1_data_snapshot_manifest"
 def baseline_signal_frame(cfg, data, split, factors_by_symbol):
     """Four-dimension baseline strategy: trigger on the frozen baseline score."""
     from pipeline.pipeline_common import split_masks
-    masks = split_masks(data[cfg["symbols"][0]]["factors"].index, cfg)
-    mask = masks[split]
     out = {}
     for symbol in cfg["symbols"]:
         factors = factors_by_symbol[symbol]
+        # Per-symbol mask: the three calendars differ in length (BTC/ETH from
+        # 2017-08, SOL from 2020-08), so a BTC-sized mask cannot index SOL rows.
+        mask = split_masks(factors.index, cfg)[split]
         days = factors.index[mask]
         frame = pd.DataFrame(index=days)
         bottom = factors.loc[days, "baseline_bottom_score"].astype(float)

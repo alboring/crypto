@@ -43,6 +43,10 @@ def main():
     print("%-6s %-4s %8s %10s %12s" % ("sym", "h", "train", "train_leak", "val_leak"))
     for symbol in cfg["symbols"]:
         calendar = data[symbol]["factors"].index
+        # The mask must be built on THIS symbol's index: BTC/ETH start 2017-08
+        # while SOL starts 2020-08, so the three calendars differ in length and
+        # a BTC-sized boolean mask cannot index SOL's rows.
+        symbol_masks = split_masks(calendar, cfg)
         position = {stamp: i for i, stamp in enumerate(calendar)}
         for horizon in cfg["horizons"]:
             train_leak = 0
@@ -51,7 +55,7 @@ def main():
             val_rows = 0
             for split, limit, counter in (("train", val_start, "train"),
                                            ("val", oos_start, "val")):
-                for stamp in data[symbol]["factors"].index[masks[split]]:
+                for stamp in data[symbol]["factors"].index[symbol_masks[split]]:
                     i = position[stamp]
                     exit_index = i + 1 + int(horizon)
                     if exit_index >= len(calendar):

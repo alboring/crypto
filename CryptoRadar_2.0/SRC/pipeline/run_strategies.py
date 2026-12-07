@@ -235,7 +235,13 @@ def _apply_regime_support(signals: dict, support: dict) -> None:
         if frame is None:
             continue
         vals = []
-        for regime, row in frame["market_regime"].items():
+        # NB: Series.items() yields (index, value). Unpacking it as (regime, row)
+        # bound the *timestamp* to `regime`, so the per-regime lookup always
+        # missed and every row silently fell back to 0.5 - the regime term of
+        # confidence_overall was inert (see REPORTS/audit/
+        # activation_intersection_discrepancy.md, finding B). Iterate the
+        # values so `regime` is the regime label.
+        for regime in frame["market_regime"].to_numpy():
             info = support.get(symbol, {}).get(regime)
             vals.append(info["hit_rate"] if info else 0.5)
         frame["confidence_regime_support"] = vals

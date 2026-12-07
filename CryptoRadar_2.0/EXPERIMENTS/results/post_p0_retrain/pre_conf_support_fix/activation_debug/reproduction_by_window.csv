@@ -1,0 +1,11 @@
+path,symbol_days,act_days,gate_ok_days,gate_and_activation_days,oos_range_act_days,archived_activation_met_days,archived_gate_ok_days,archived_gate_and_activation_days,act_matches_archive,gate_matches_archive
+W1,546,14,21,0,0,14,21,0,True,True
+W10,567,24,30,0,24,24,30,0,True,True
+W2,549,13,56,0,0,13,56,0,True,True
+W3,546,46,21,0,0,46,21,0,True,True
+W4,549,41,2,0,0,41,2,0,True,True
+W5,549,63,0,0,0,63,0,0,True,True
+W6,549,38,1,0,0,38,1,0,True,True
+W7,546,36,5,0,0,36,5,0,True,True
+W8,549,10,3,0,0,10,3,0,True,True
+W9,546,9,51,0,9,9,51,0,True,True

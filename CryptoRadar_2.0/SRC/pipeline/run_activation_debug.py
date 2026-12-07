@@ -11,7 +11,9 @@ from pipeline.run_strategies import (_apply_regime_support, _regime_support,
                                      build_signal_frames)
 
 ROOT = "D:/crypto/CryptoRadar_2.0"
-OUT = ROOT + "/EXPERIMENTS/results/post_p0_retrain/activation_debug"
+# Optional output directory: python run_activation_debug.py [out_dir]
+# The default keeps the original (pre confidence-regime-fix) evidence intact.
+OUT = sys.argv[1] if len(sys.argv) > 1 else ROOT + "/EXPERIMENTS/results/post_p0_retrain/activation_debug"
 os.makedirs(OUT, exist_ok=True)
 
 cfg = load_config()

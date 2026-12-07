@@ -36,7 +36,9 @@ def main():
     problems = 0
     for symbol in cfg["symbols"]:
         factors = data[symbol]["factors"]
-        days = factors.index[masks["oos"]]
+        # Per-symbol mask: the three calendars have different lengths.
+        symbol_masks = split_masks(factors.index, cfg)
+        days = factors.index[symbol_masks["oos"]]
         changed = 0
         total = 0
         future_violations = 0

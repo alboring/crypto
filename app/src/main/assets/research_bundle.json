@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at_utc": "2026-12-07T07:53:21.450475+00:00",
+    "generated_at_utc": "2026-12-07T12:07:20.856881+00:00",
     "bundle_version": "1.0",
     "research_status": "RESEARCH_OBSERVATION",
     "rule_version": "prereg_v1.0 (A-01/A-02/A-03)",
@@ -26,144 +26,144 @@
     "tasks": [
       {
         "task": "BTC_30_bottom_opportunity",
-        "model": "M1_four_dimension",
+        "model": "M4_hgb_depth2",
         "decision": "FAIL",
-        "oos_brier": 0.416212,
-        "m0_brier": 0.258149,
-        "m1_brier": 0.262632,
-        "oos_ece": 0.386307,
+        "oos_brier": 0.486994,
+        "m0_brier": 0.251536,
+        "m1_brier": 0.251707,
+        "oos_ece": 0.447613,
         "calibration": "isotonic",
         "neff_oos": 27.1,
         "sample_gate": true
       },
       {
         "task": "BTC_30_top_risk",
-        "model": "M0_unconditional",
+        "model": "M4_hgb_depth2",
         "decision": "FAIL",
-        "oos_brier": 0.266854,
-        "m0_brier": 0.258833,
-        "m1_brier": 0.255656,
-        "oos_ece": 0.136188,
+        "oos_brier": 0.462735,
+        "m0_brier": 0.252211,
+        "m1_brier": 0.249434,
+        "oos_ece": 0.425365,
         "calibration": "isotonic",
         "neff_oos": 25.4,
         "sample_gate": true
       },
       {
         "task": "BTC_7_bottom_opportunity",
-        "model": "M1_four_dimension",
+        "model": "M3_logistic_subset_k3",
         "decision": "FAIL",
-        "oos_brier": 0.263195,
-        "m0_brier": 0.253137,
-        "m1_brier": 0.25332,
-        "oos_ece": 0.150508,
+        "oos_brier": 0.253796,
+        "m0_brier": 0.248706,
+        "m1_brier": 0.248562,
+        "oos_ece": 0.120526,
         "calibration": "isotonic",
         "neff_oos": 92.8,
         "sample_gate": true
       },
       {
         "task": "BTC_7_top_risk",
-        "model": "M0_unconditional",
+        "model": "M3_logistic_subset_k3",
         "decision": "FAIL",
-        "oos_brier": 0.275172,
-        "m0_brier": 0.25675,
-        "m1_brier": 0.253595,
-        "oos_ece": 0.179947,
+        "oos_brier": 0.255947,
+        "m0_brier": 0.252338,
+        "m1_brier": 0.249149,
+        "oos_ece": 0.124197,
         "calibration": "isotonic",
         "neff_oos": 86.7,
         "sample_gate": true
       },
       {
         "task": "BTC_90_bottom_opportunity",
-        "model": "M0_unconditional",
+        "model": "M1_four_dimension",
         "decision": "INSUFFICIENT_EVIDENCE",
-        "oos_brier": 0.287033,
-        "m0_brier": 0.287033,
-        "m1_brier": 0.297221,
-        "oos_ece": 0.250153,
+        "oos_brier": 0.27208,
+        "m0_brier": 0.260146,
+        "m1_brier": 0.27208,
+        "oos_ece": 0.218959,
         "calibration": null,
         "neff_oos": 10.9,
         "sample_gate": false
       },
       {
         "task": "BTC_90_top_risk",
-        "model": "M1_four_dimension",
+        "model": "M4_hgb_depth2",
         "decision": "INSUFFICIENT_EVIDENCE",
-        "oos_brier": 0.289336,
-        "m0_brier": 0.2893,
-        "m1_brier": 0.289336,
-        "oos_ece": 0.251083,
+        "oos_brier": 0.291824,
+        "m0_brier": 0.262705,
+        "m1_brier": 0.261263,
+        "oos_ece": 0.277394,
         "calibration": null,
         "neff_oos": 10.6,
         "sample_gate": false
       },
       {
         "task": "ETH_30_bottom_opportunity",
-        "model": "M0_unconditional",
+        "model": "M3_logistic_subset_k5",
         "decision": "INSUFFICIENT_EVIDENCE",
-        "oos_brier": 0.255825,
-        "m0_brier": 0.255825,
-        "m1_brier": 0.272093,
-        "oos_ece": 0.094726,
+        "oos_brier": 0.2373,
+        "m0_brier": 0.254111,
+        "m1_brier": 0.266902,
+        "oos_ece": 0.093102,
         "calibration": null,
         "neff_oos": 20.6,
         "sample_gate": false
       },
       {
         "task": "ETH_30_top_risk",
-        "model": "M1_four_dimension",
+        "model": "M3_logistic_subset_k3",
         "decision": "INSUFFICIENT_EVIDENCE",
-        "oos_brier": 0.252248,
-        "m0_brier": 0.256338,
-        "m1_brier": 0.252248,
-        "oos_ece": 0.067682,
+        "oos_brier": 0.246975,
+        "m0_brier": 0.254549,
+        "m1_brier": 0.251114,
+        "oos_ece": 0.076467,
         "calibration": null,
         "neff_oos": 20.9,
         "sample_gate": false
       },
       {
         "task": "ETH_7_bottom_opportunity",
-        "model": "M0_unconditional",
+        "model": "M2_logistic_full_C0.1",
         "decision": "FAIL",
-        "oos_brier": 0.258495,
-        "m0_brier": 0.251852,
-        "m1_brier": 0.251784,
-        "oos_ece": 0.140567,
+        "oos_brier": 0.353759,
+        "m0_brier": 0.251795,
+        "m1_brier": 0.251708,
+        "oos_ece": 0.321979,
         "calibration": "isotonic",
         "neff_oos": 84.6,
         "sample_gate": true
       },
       {
         "task": "ETH_7_top_risk",
-        "model": "M0_unconditional",
+        "model": "M2_logistic_full_C0.1",
         "decision": "FAIL",
-        "oos_brier": 0.259356,
-        "m0_brier": 0.254532,
-        "m1_brier": 0.25112,
-        "oos_ece": 0.125643,
+        "oos_brier": 0.373269,
+        "m0_brier": 0.254679,
+        "m1_brier": 0.250639,
+        "oos_ece": 0.334009,
         "calibration": "isotonic",
         "neff_oos": 84.0,
         "sample_gate": true
       },
       {
         "task": "ETH_90_bottom_opportunity",
-        "model": "M4_hgb_depth3",
+        "model": "M0_unconditional",
         "decision": "INSUFFICIENT_EVIDENCE",
-        "oos_brier": 0.178112,
-        "m0_brier": 0.293828,
-        "m1_brier": 0.295448,
-        "oos_ece": 0.211336,
+        "oos_brier": 0.277063,
+        "m0_brier": 0.277063,
+        "m1_brier": 0.281672,
+        "oos_ece": 0.231414,
         "calibration": null,
         "neff_oos": 10.7,
         "sample_gate": false
       },
       {
         "task": "ETH_90_top_risk",
-        "model": "M4_hgb_depth3",
+        "model": "M0_unconditional",
         "decision": "INSUFFICIENT_EVIDENCE",
-        "oos_brier": 0.187125,
-        "m0_brier": 0.2949,
-        "m1_brier": 0.282451,
-        "oos_ece": 0.220018,
+        "oos_brier": 0.278146,
+        "m0_brier": 0.278146,
+        "m1_brier": 0.264665,
+        "oos_ece": 0.233742,
         "calibration": null,
         "neff_oos": 10.7,
         "sample_gate": false
@@ -172,10 +172,10 @@
         "task": "SOL_30_bottom_opportunity",
         "model": "M0_unconditional",
         "decision": "FAIL",
-        "oos_brier": 0.27482,
-        "m0_brier": 0.251826,
-        "m1_brier": 0.253296,
-        "oos_ece": 0.201693,
+        "oos_brier": 0.25548,
+        "m0_brier": 0.244073,
+        "m1_brier": 0.247231,
+        "oos_ece": 0.146082,
         "calibration": "isotonic",
         "neff_oos": 26.3,
         "sample_gate": true
@@ -184,10 +184,10 @@
         "task": "SOL_30_top_risk",
         "model": "M0_unconditional",
         "decision": "FAIL",
-        "oos_brier": 0.275548,
-        "m0_brier": 0.252678,
-        "m1_brier": 0.239336,
-        "oos_ece": 0.201954,
+        "oos_brier": 0.256445,
+        "m0_brier": 0.24506,
+        "m1_brier": 0.238898,
+        "oos_ece": 0.147251,
         "calibration": "isotonic",
         "neff_oos": 25.5,
         "sample_gate": true
@@ -196,10 +196,10 @@
         "task": "SOL_7_bottom_opportunity",
         "model": "M0_unconditional",
         "decision": "FAIL",
-        "oos_brier": 0.253589,
-        "m0_brier": 0.249778,
-        "m1_brier": 0.250199,
-        "oos_ece": 0.126001,
+        "oos_brier": 0.243496,
+        "m0_brier": 0.24531,
+        "m1_brier": 0.245966,
+        "oos_ece": 0.076051,
         "calibration": "isotonic",
         "neff_oos": 120.1,
         "sample_gate": true
@@ -208,10 +208,10 @@
         "task": "SOL_7_top_risk",
         "model": "M0_unconditional",
         "decision": "FAIL",
-        "oos_brier": 0.255746,
-        "m0_brier": 0.250999,
-        "m1_brier": 0.243674,
-        "oos_ece": 0.122869,
+        "oos_brier": 0.24651,
+        "m0_brier": 0.246897,
+        "m1_brier": 0.243224,
+        "oos_ece": 0.076552,
         "calibration": "isotonic",
         "neff_oos": 124.2,
         "sample_gate": true
@@ -220,10 +220,10 @@
         "task": "SOL_90_bottom_opportunity",
         "model": "M0_unconditional",
         "decision": "INSUFFICIENT_EVIDENCE",
-        "oos_brier": 0.282365,
-        "m0_brier": 0.282365,
-        "m1_brier": 0.275879,
-        "oos_ece": 0.256824,
+        "oos_brier": 0.254063,
+        "m0_brier": 0.254063,
+        "m1_brier": 0.256828,
+        "oos_ece": 0.194051,
         "calibration": null,
         "neff_oos": 10.0,
         "sample_gate": false
@@ -232,10 +232,10 @@
         "task": "SOL_90_top_risk",
         "model": "M0_unconditional",
         "decision": "INSUFFICIENT_EVIDENCE",
-        "oos_brier": 0.283752,
-        "m0_brier": 0.283752,
-        "m1_brier": 0.253388,
-        "oos_ece": 0.25951,
+        "oos_brier": 0.255072,
+        "m0_brier": 0.255072,
+        "m1_brier": 0.238273,
+        "oos_ece": 0.196635,
         "calibration": null,
         "neff_oos": 10.0,
         "sample_gate": false
@@ -286,56 +286,56 @@
       "confidence": {
         "data_completeness": 1.0,
         "calibration_confidence": 1.0,
-        "model_uncertainty": 0.960519,
-        "model_certainty": 0.039481,
+        "model_uncertainty": 0.460117,
+        "model_certainty": 0.539883,
         "regime_support": 0.5,
-        "combined": 0.019741
+        "combined": 0.269941
       },
-      "horizon_agreement": 0.666667,
+      "horizon_agreement": 0.333333,
       "horizons": [
         {
           "horizon_days": 7,
-          "p_positive": 0.545455,
-          "p_negative": 0.404959,
-          "expected_return": 0.011375,
-          "expected_drawdown": -0.020802,
+          "p_positive": 0.431818,
+          "p_negative": 0.625,
+          "expected_return": -0.003993,
+          "expected_drawdown": -0.033274,
           "tail_risk": 0.0,
-          "model": "M1_four_dimension",
+          "model": "M3_logistic_subset_k3",
           "decision": "FAIL",
           "calibration": "isotonic",
           "probability_label": "校准概率",
-          "oos_brier": 0.263195,
-          "oos_brier_baseline": 0.253137,
+          "oos_brier": 0.253796,
+          "oos_brier_baseline": 0.248706,
           "neff_oos": 92.8
         },
         {
           "horizon_days": 30,
-          "p_positive": 0.0,
-          "p_negative": 0.404959,
-          "expected_return": 0.039625,
-          "expected_drawdown": -0.056278,
-          "tail_risk": 0.043618,
-          "model": "M1_four_dimension",
+          "p_positive": 0.704918,
+          "p_negative": 0.267442,
+          "expected_return": 0.08403,
+          "expected_drawdown": -0.04972,
+          "tail_risk": 0.052653,
+          "model": "M4_hgb_depth2",
           "decision": "FAIL",
           "calibration": "isotonic",
           "probability_label": "校准概率",
-          "oos_brier": 0.416212,
-          "oos_brier_baseline": 0.258149,
+          "oos_brier": 0.486994,
+          "oos_brier_baseline": 0.251536,
           "neff_oos": 27.1
         },
         {
           "horizon_days": 90,
-          "p_positive": 0.590329,
-          "p_negative": 0.40287,
-          "expected_return": 0.070199,
-          "expected_drawdown": -0.108357,
-          "tail_risk": 0.305785,
-          "model": "M0_unconditional",
+          "p_positive": 0.278334,
+          "p_negative": 0.469856,
+          "expected_return": 0.133972,
+          "expected_drawdown": -0.091455,
+          "tail_risk": 0.260073,
+          "model": "M1_four_dimension",
           "decision": "INSUFFICIENT_EVIDENCE",
           "calibration": "identity_raw_model_score",
           "probability_label": "原始模型分数（未校准）",
-          "oos_brier": 0.287033,
-          "oos_brier_baseline": 0.287033,
+          "oos_brier": 0.27208,
+          "oos_brier_baseline": 0.260146,
           "neff_oos": 10.9
         }
       ]
@@ -349,58 +349,58 @@
       "baseline_bottom_score": 65,
       "baseline_top_score": 0,
       "confidence": {
-        "data_completeness": null,
-        "calibration_confidence": 0.971025,
-        "model_uncertainty": 0.972125,
-        "model_certainty": 0.027875,
-        "regime_support": 0.5,
-        "combined": null
+        "data_completeness": 1.0,
+        "calibration_confidence": 0.909693,
+        "model_uncertainty": 0.614737,
+        "model_certainty": 0.385263,
+        "regime_support": 0.566372,
+        "combined": 0.198497
       },
-      "horizon_agreement": 1.0,
+      "horizon_agreement": 0.666667,
       "horizons": [
         {
           "horizon_days": 7,
-          "p_positive": 0.534435,
-          "p_negative": 0.454545,
-          "expected_return": 0.013928,
-          "expected_drawdown": -0.040237,
-          "tail_risk": 0.071625,
-          "model": "M0_unconditional",
+          "p_positive": 0.586882,
+          "p_negative": 0.440678,
+          "expected_return": 0.019518,
+          "expected_drawdown": -0.038767,
+          "tail_risk": 0.109566,
+          "model": "M2_logistic_full_C0.1",
           "decision": "FAIL",
           "calibration": "isotonic",
           "probability_label": "校准概率",
-          "oos_brier": 0.258495,
-          "oos_brier_baseline": 0.251852,
+          "oos_brier": 0.353759,
+          "oos_brier_baseline": 0.251795,
           "neff_oos": 84.6
         },
         {
           "horizon_days": 30,
-          "p_positive": 0.538617,
-          "p_negative": 0.483767,
-          "expected_return": 0.067601,
-          "expected_drawdown": -0.109293,
-          "tail_risk": 0.325069,
-          "model": "M0_unconditional",
+          "p_positive": 0.43209,
+          "p_negative": 0.29993,
+          "expected_return": 0.049795,
+          "expected_drawdown": -0.127669,
+          "tail_risk": 0.418335,
+          "model": "M3_logistic_subset_k5",
           "decision": "INSUFFICIENT_EVIDENCE",
           "calibration": "identity_raw_model_score",
           "probability_label": "原始模型分数（未校准）",
-          "oos_brier": 0.255825,
-          "oos_brier_baseline": 0.255825,
+          "oos_brier": 0.2373,
+          "oos_brier_baseline": 0.254111,
           "neff_oos": 20.6
         },
         {
           "horizon_days": 90,
-          "p_positive": 0.877075,
-          "p_negative": 0.050633,
-          "expected_return": 0.416817,
-          "expected_drawdown": -0.155191,
-          "tail_risk": 0.457698,
-          "model": "M4_hgb_depth3",
+          "p_positive": 0.568658,
+          "p_negative": 0.429015,
+          "expected_return": 0.201673,
+          "expected_drawdown": -0.238076,
+          "tail_risk": 0.582418,
+          "model": "M0_unconditional",
           "decision": "INSUFFICIENT_EVIDENCE",
           "calibration": "identity_raw_model_score",
           "probability_label": "原始模型分数（未校准）",
-          "oos_brier": 0.178112,
-          "oos_brier_baseline": 0.293828,
+          "oos_brier": 0.277063,
+          "oos_brier_baseline": 0.277063,
           "neff_oos": 10.7
         }
       ]
@@ -416,56 +416,56 @@
       "confidence": {
         "data_completeness": null,
         "calibration_confidence": 1.0,
-        "model_uncertainty": 0.946001,
-        "model_certainty": 0.053999,
-        "regime_support": 0.5,
+        "model_uncertainty": 0.943146,
+        "model_certainty": 0.056854,
+        "regime_support": 0.0,
         "combined": null
       },
-      "horizon_agreement": 1.0,
+      "horizon_agreement": 0.666667,
       "horizons": [
         {
           "horizon_days": 7,
-          "p_positive": 0.515152,
-          "p_negative": 0.473829,
-          "expected_return": 0.011745,
-          "expected_drawdown": -0.050936,
-          "tail_risk": 0.07989,
+          "p_positive": 0.465201,
+          "p_negative": 0.520147,
+          "expected_return": 0.004621,
+          "expected_drawdown": -0.055514,
+          "tail_risk": 0.095238,
           "model": "M0_unconditional",
           "decision": "FAIL",
           "calibration": "isotonic",
           "probability_label": "校准概率",
-          "oos_brier": 0.253589,
-          "oos_brier_baseline": 0.249778,
+          "oos_brier": 0.243496,
+          "oos_brier_baseline": 0.24531,
           "neff_oos": 120.1
         },
         {
           "horizon_days": 30,
-          "p_positive": 0.575758,
-          "p_negative": 0.421488,
-          "expected_return": 0.044643,
-          "expected_drawdown": -0.127251,
-          "tail_risk": 0.37741,
+          "p_positive": 0.520147,
+          "p_negative": 0.47619,
+          "expected_return": 0.035991,
+          "expected_drawdown": -0.140034,
+          "tail_risk": 0.43956,
           "model": "M0_unconditional",
           "decision": "FAIL",
           "calibration": "isotonic",
           "probability_label": "校准概率",
-          "oos_brier": 0.27482,
-          "oos_brier_baseline": 0.251826,
+          "oos_brier": 0.25548,
+          "oos_brier_baseline": 0.244073,
           "neff_oos": 26.3
         },
         {
           "horizon_days": 90,
-          "p_positive": 0.573539,
-          "p_negative": 0.423774,
-          "expected_return": 0.006348,
-          "expected_drawdown": -0.237213,
-          "tail_risk": 0.603306,
+          "p_positive": 0.510767,
+          "p_negative": 0.486649,
+          "expected_return": 0.047336,
+          "expected_drawdown": -0.237337,
+          "tail_risk": 0.615385,
           "model": "M0_unconditional",
           "decision": "INSUFFICIENT_EVIDENCE",
           "calibration": "identity_raw_model_score",
           "probability_label": "原始模型分数（未校准）",
-          "oos_brier": 0.282365,
-          "oos_brier_baseline": 0.282365,
+          "oos_brier": 0.254063,
+          "oos_brier_baseline": 0.254063,
           "neff_oos": 10.0
         }
       ]
@@ -475,8 +475,8 @@
     {
       "date": "2026-11-07",
       "symbol": "BTC",
-      "p_positive_30": 0.590909,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 5,
       "baseline_top_score": 0,
       "market_regime": "bull_normal"
@@ -484,8 +484,8 @@
     {
       "date": "2026-11-08",
       "symbol": "BTC",
-      "p_positive_30": 0.590909,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 5,
       "baseline_top_score": 0,
       "market_regime": "bull_normal"
@@ -493,8 +493,8 @@
     {
       "date": "2026-11-09",
       "symbol": "BTC",
-      "p_positive_30": 0.590909,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 5,
       "baseline_top_score": 5,
       "market_regime": "bull_normal"
@@ -502,8 +502,8 @@
     {
       "date": "2026-11-10",
       "symbol": "BTC",
-      "p_positive_30": 0.590909,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 0,
       "baseline_top_score": 0,
       "market_regime": "bull_normal"
@@ -511,8 +511,8 @@
     {
       "date": "2026-11-11",
       "symbol": "BTC",
-      "p_positive_30": 0.590909,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 5,
       "baseline_top_score": 0,
       "market_regime": "bull_normal"
@@ -520,8 +520,8 @@
     {
       "date": "2026-11-12",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 20,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -529,8 +529,8 @@
     {
       "date": "2026-11-13",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 27,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -538,8 +538,8 @@
     {
       "date": "2026-11-14",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 37,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -547,8 +547,8 @@
     {
       "date": "2026-11-15",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 50,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -556,8 +556,8 @@
     {
       "date": "2026-11-16",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 45,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -565,8 +565,8 @@
     {
       "date": "2026-11-17",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 45,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -574,8 +574,8 @@
     {
       "date": "2026-11-18",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 45,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -583,8 +583,8 @@
     {
       "date": "2026-11-19",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 45,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -592,8 +592,8 @@
     {
       "date": "2026-11-20",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 45,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -601,8 +601,8 @@
     {
       "date": "2026-11-21",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 45,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -610,8 +610,8 @@
     {
       "date": "2026-11-22",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 60,
       "baseline_top_score": 0,
       "market_regime": "range_high"
@@ -619,8 +619,8 @@
     {
       "date": "2026-11-23",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_high"
@@ -628,8 +628,8 @@
     {
       "date": "2026-11-24",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_high"
@@ -637,8 +637,8 @@
     {
       "date": "2026-11-25",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 47,
       "baseline_top_score": 0,
       "market_regime": "range_high"
@@ -646,8 +646,8 @@
     {
       "date": "2026-11-26",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_high"
@@ -655,8 +655,8 @@
     {
       "date": "2026-11-27",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_high"
@@ -664,8 +664,8 @@
     {
       "date": "2026-11-28",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -673,8 +673,8 @@
     {
       "date": "2026-11-29",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -682,8 +682,8 @@
     {
       "date": "2026-11-30",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 47,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -691,8 +691,8 @@
     {
       "date": "2026-12-01",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -700,8 +700,8 @@
     {
       "date": "2026-12-02",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "bear_normal"
@@ -709,8 +709,8 @@
     {
       "date": "2026-12-03",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 57,
       "baseline_top_score": 0,
       "market_regime": "bear_high"
@@ -718,8 +718,8 @@
     {
       "date": "2026-12-04",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 75,
       "baseline_top_score": 0,
       "market_regime": "bear_high"
@@ -727,8 +727,8 @@
     {
       "date": "2026-12-05",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 1.0,
+      "p_negative_30": 0.0,
       "baseline_bottom_score": 75,
       "baseline_top_score": 0,
       "market_regime": "bear_high"
@@ -736,8 +736,8 @@
     {
       "date": "2026-12-06",
       "symbol": "BTC",
-      "p_positive_30": 0.0,
-      "p_negative_30": 0.404959,
+      "p_positive_30": 0.704918,
+      "p_negative_30": 0.267442,
       "baseline_bottom_score": 65,
       "baseline_top_score": 0,
       "market_regime": "bear_high"
@@ -745,8 +745,8 @@
     {
       "date": "2026-11-07",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.523911,
+      "p_negative_30": 0.483384,
       "baseline_bottom_score": 5,
       "baseline_top_score": 0,
       "market_regime": "bull_low"
@@ -754,8 +754,8 @@
     {
       "date": "2026-11-08",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.533469,
+      "p_negative_30": 0.48756,
       "baseline_bottom_score": 5,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -763,8 +763,8 @@
     {
       "date": "2026-11-09",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.534986,
+      "p_negative_30": 0.494029,
       "baseline_bottom_score": 5,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -772,8 +772,8 @@
     {
       "date": "2026-11-10",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.525185,
+      "p_negative_30": 0.507683,
       "baseline_bottom_score": 20,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -781,8 +781,8 @@
     {
       "date": "2026-11-11",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.531311,
+      "p_negative_30": 0.517163,
       "baseline_bottom_score": 20,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -790,8 +790,8 @@
     {
       "date": "2026-11-12",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.514789,
+      "p_negative_30": 0.485477,
       "baseline_bottom_score": 20,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -799,8 +799,8 @@
     {
       "date": "2026-11-13",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.51144,
+      "p_negative_30": 0.470724,
       "baseline_bottom_score": 37,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -808,8 +808,8 @@
     {
       "date": "2026-11-14",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.507932,
+      "p_negative_30": 0.462348,
       "baseline_bottom_score": 37,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -817,8 +817,8 @@
     {
       "date": "2026-11-15",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.50153,
+      "p_negative_30": 0.440348,
       "baseline_bottom_score": 60,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -826,8 +826,8 @@
     {
       "date": "2026-11-16",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.500734,
+      "p_negative_30": 0.433656,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -835,8 +835,8 @@
     {
       "date": "2026-11-17",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.485177,
+      "p_negative_30": 0.418082,
       "baseline_bottom_score": 60,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -844,8 +844,8 @@
     {
       "date": "2026-11-18",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.472384,
+      "p_negative_30": 0.434086,
       "baseline_bottom_score": 60,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -853,8 +853,8 @@
     {
       "date": "2026-11-19",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.455512,
+      "p_negative_30": 0.452871,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -862,8 +862,8 @@
     {
       "date": "2026-11-20",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.457767,
+      "p_negative_30": 0.441311,
       "baseline_bottom_score": 70,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -871,8 +871,8 @@
     {
       "date": "2026-11-21",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.458165,
+      "p_negative_30": 0.396824,
       "baseline_bottom_score": 65,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -880,8 +880,8 @@
     {
       "date": "2026-11-22",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.457552,
+      "p_negative_30": 0.411978,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -889,8 +889,8 @@
     {
       "date": "2026-11-23",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.460988,
+      "p_negative_30": 0.402471,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -898,8 +898,8 @@
     {
       "date": "2026-11-24",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.458461,
+      "p_negative_30": 0.409842,
       "baseline_bottom_score": 70,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -907,8 +907,8 @@
     {
       "date": "2026-11-25",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.457508,
+      "p_negative_30": 0.433922,
       "baseline_bottom_score": 47,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -916,8 +916,8 @@
     {
       "date": "2026-11-26",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.462029,
+      "p_negative_30": 0.470575,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -925,8 +925,8 @@
     {
       "date": "2026-11-27",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.459403,
+      "p_negative_30": 0.45112,
       "baseline_bottom_score": 70,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -934,8 +934,8 @@
     {
       "date": "2026-11-28",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.467135,
+      "p_negative_30": 0.479753,
       "baseline_bottom_score": 65,
       "baseline_top_score": 0,
       "market_regime": "bear_normal"
@@ -943,8 +943,8 @@
     {
       "date": "2026-11-29",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.469604,
+      "p_negative_30": 0.484613,
       "baseline_bottom_score": 65,
       "baseline_top_score": 0,
       "market_regime": "bear_normal"
@@ -952,8 +952,8 @@
     {
       "date": "2026-11-30",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.468431,
+      "p_negative_30": 0.489036,
       "baseline_bottom_score": 57,
       "baseline_top_score": 0,
       "market_regime": "bear_normal"
@@ -961,8 +961,8 @@
     {
       "date": "2026-12-01",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.467789,
+      "p_negative_30": 0.473282,
       "baseline_bottom_score": 65,
       "baseline_top_score": 0,
       "market_regime": "bear_normal"
@@ -970,8 +970,8 @@
     {
       "date": "2026-12-02",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.461905,
+      "p_negative_30": 0.484223,
       "baseline_bottom_score": 65,
       "baseline_top_score": 0,
       "market_regime": "bear_normal"
@@ -979,8 +979,8 @@
     {
       "date": "2026-12-03",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.437048,
+      "p_negative_30": 0.421487,
       "baseline_bottom_score": 57,
       "baseline_top_score": 0,
       "market_regime": "bear_normal"
@@ -988,8 +988,8 @@
     {
       "date": "2026-12-04",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.420861,
+      "p_negative_30": 0.374246,
       "baseline_bottom_score": 65,
       "baseline_top_score": 0,
       "market_regime": "bear_normal"
@@ -997,8 +997,8 @@
     {
       "date": "2026-12-05",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.425368,
+      "p_negative_30": 0.313977,
       "baseline_bottom_score": 75,
       "baseline_top_score": 0,
       "market_regime": "bear_normal"
@@ -1006,8 +1006,8 @@
     {
       "date": "2026-12-06",
       "symbol": "ETH",
-      "p_positive_30": 0.538617,
-      "p_negative_30": 0.483767,
+      "p_positive_30": 0.43209,
+      "p_negative_30": 0.29993,
       "baseline_bottom_score": 65,
       "baseline_top_score": 0,
       "market_regime": "bear_high"
@@ -1015,8 +1015,8 @@
     {
       "date": "2026-11-07",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 5,
       "baseline_top_score": 0,
       "market_regime": "bull_low"
@@ -1024,8 +1024,8 @@
     {
       "date": "2026-11-08",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 20,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -1033,8 +1033,8 @@
     {
       "date": "2026-11-09",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 20,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -1042,8 +1042,8 @@
     {
       "date": "2026-11-10",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 20,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -1051,8 +1051,8 @@
     {
       "date": "2026-11-11",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 20,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -1060,8 +1060,8 @@
     {
       "date": "2026-11-12",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 20,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -1069,8 +1069,8 @@
     {
       "date": "2026-11-13",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 37,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -1078,8 +1078,8 @@
     {
       "date": "2026-11-14",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 52,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -1087,8 +1087,8 @@
     {
       "date": "2026-11-15",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 70,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -1096,8 +1096,8 @@
     {
       "date": "2026-11-16",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 60,
       "baseline_top_score": 0,
       "market_regime": "range_low"
@@ -1105,8 +1105,8 @@
     {
       "date": "2026-11-17",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 60,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1114,8 +1114,8 @@
     {
       "date": "2026-11-18",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 60,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1123,8 +1123,8 @@
     {
       "date": "2026-11-19",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1132,8 +1132,8 @@
     {
       "date": "2026-11-20",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 70,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1141,8 +1141,8 @@
     {
       "date": "2026-11-21",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 80,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1150,8 +1150,8 @@
     {
       "date": "2026-11-22",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 55,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1159,8 +1159,8 @@
     {
       "date": "2026-11-23",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 30,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1168,8 +1168,8 @@
     {
       "date": "2026-11-24",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 70,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1177,8 +1177,8 @@
     {
       "date": "2026-11-25",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 27,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1186,8 +1186,8 @@
     {
       "date": "2026-11-26",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 30,
       "baseline_top_score": 5,
       "market_regime": "range_normal"
@@ -1195,8 +1195,8 @@
     {
       "date": "2026-11-27",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 30,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1204,8 +1204,8 @@
     {
       "date": "2026-11-28",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 30,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1213,8 +1213,8 @@
     {
       "date": "2026-11-29",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 30,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1222,8 +1222,8 @@
     {
       "date": "2026-11-30",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 27,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1231,8 +1231,8 @@
     {
       "date": "2026-12-01",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 35,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1240,8 +1240,8 @@
     {
       "date": "2026-12-02",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 35,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1249,8 +1249,8 @@
     {
       "date": "2026-12-03",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 37,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1258,8 +1258,8 @@
     {
       "date": "2026-12-04",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 70,
       "baseline_top_score": 0,
       "market_regime": "range_high"
@@ -1267,8 +1267,8 @@
     {
       "date": "2026-12-05",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 70,
       "baseline_top_score": 0,
       "market_regime": "range_normal"
@@ -1276,8 +1276,8 @@
     {
       "date": "2026-12-06",
       "symbol": "SOL",
-      "p_positive_30": 0.575758,
-      "p_negative_30": 0.421488,
+      "p_positive_30": 0.520147,
+      "p_negative_30": 0.47619,
       "baseline_bottom_score": 45,
       "baseline_top_score": 0,
       "market_regime": "range_high"
@@ -7502,7 +7502,7 @@
     ]
   },
   "versions": {
-    "data_snapshot_sha256": "7d910db1f4e9d0137e58440a8a3b6d04e74eef4afd1f501025adc1915e3ea4fa",
+    "data_snapshot_sha256": "0e6e503672ad026861221e30940275336d844142eb18486039b9870c5910fddc",
     "research_config_sha256": "3e99ffec41347564c04cc636ae0144283972d102b6c34edd6f04b0af91e5a732",
     "prereg_sha256": "ffb8f56af8bee687a90877638c88131c1343dd30ed488f0e07694acb00b87a38",
     "baseline_sha256": "be2ed4e8fbe0815197a054e410d272f1dd26ca3129d5a00936dc5f966fee324f"

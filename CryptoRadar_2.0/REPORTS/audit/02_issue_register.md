@@ -20,6 +20,8 @@
 | STAT-06 | 统计 | **P2** | A-04 声明的 40pp 规则未实现 |
 | QUAR-01 | 治理 | **P1** | 预注册的隔离区被用于拟合 |
 | CAL-01 | 代码 | **P1** | 决策层校准置信度取自样本内 ECE（恒 0） |
+| CONF-01 | 代码 | **P1** | 决策层 confidence 的 regime 项恒为 0.5（2026-12-07 已修复） |
+| CONF-02 | 代码 | **P2** | SOL 零特征模型 → confidence_data 整列 NaN（未修） |
 | NEF-01 | 代码 | **P2** | n_eff 上限口径两处不一致 |
 | MODEL-01 | 模型 | **P1** | 0/18 优于无条件基准（待重验） |
 | MODEL-02 | 模型 | **P2** | 因子数与 OOS 劣化正相关 ρ=0.685 |
@@ -168,9 +170,19 @@ run_strategies.py 哈希均不符；research_config_sha256 与 prereg_sha256 亦
 | App 不得修改研究参数/输出 | PASS | 无 FileOutputStream/writeText/openFileOutput/cacheDir/filesDir 写入命中；ResearchBundle.kt:152-155 只读资产；SettingsDataStore.kt:406-420 无研究键 |
 | 无下单/私有 API/钱包 | PASS | OkxApiService.kt 仅 4 个 public @GET；FearGreedApiService 仅 fng/；grep trade/order/passphrase/OK-ACCESS/hmac/mnemonic/wallet 命中 0；唯一 POST 是 DeepSeek chat/completions |
 | AI 只读边界 | PASS | DeepSeekRepository.kt:63-80 只返回文本；:212-217 提示词禁止下单/改预测/改仓位；RadarViewModel.kt:884-918 仅写 audit 文本状态；suggested_tiers 在该路径从不生效 |
-| 资产已随 APK 发布且三方一致 | PASS | assets/research_bundle.json SHA256 01E45073…0BBA8 == RELEASE/app_research_bundle.json == APK 内条目 |
+| 资产已随 APK 发布且三方一致 | PASS | assets/research_bundle.json SHA256 `e8bad8ae…` == RELEASE/app_research_bundle.json == APK 内条目（2026-12-07 随 CONF-01 修复重出并重建 release APK：2251616 字节，SHA-256 `0a972a77…`，v2+v3 签名通过） |
 | 概率口径标注（研究页 horizon 行） | PASS | ResearchScreen.kt:309 输出 probabilityLabel |
 
 > 附注：bundle 由 Python json.dump 产生 4 个字面量 NaN（非标准 JSON），AOSP org.json 解析成字符串 NaN
 > 并被 optDoubleOrNull 的 isFinite() 过滤；但更严格的解析器可能整体加载失败（见 APP-08）。
 
+## 15. CONF-01 / CONF-02（决策层 confidence 链）
+
+| ID | 严重度 | 问题 | 证据 | 状态 |
+|---|---|---|---|---|
+| CONF-01 | High | `confidence_overall` 的 regime 项恒为 0.5：`_apply_regime_support` 把 `Series.items()` 的 (index, value) 解包成 (regime, row)，时间戳被当作 regime 去查支撑表，恒 miss → 每次落默认 0.5 | `SRC/pipeline/run_strategies.py:238`（修复前）；修复前 VAL/OOS × 3 币共 6 个 frame 的 `confidence_regime_support` nunique 均为 1；`REPORTS/audit/activation_intersection_discrepancy.md` 附带发现 B | **已修复（2026-12-07）**：改为遍历取值；新增只读门禁 `SRC/audit/check_confidence_regime_support.py` 并接入 CI；前后对照见 `REPORTS/audit/conf_regime_support_fix.md` |
+| CONF-02 | Medium | SOL 入选模型为零特征（M0 常数基准），`factors.loc[days, []].notna().mean(axis=1)` 返回 NaN → `confidence_data` / `confidence_overall` 整列为 NaN | `EXPERIMENTS/results/models/SOL_*_model.pkl` 的 `features == []`；SOL OOS 432/432 行 conf 为 NaN；App bundle 因此含 4 个字段级 NaN（非标准 JSON，见 §14 附注） | **未修**：不影响激活判定（SOL 的 `confidence_model_uncertainty` ≤ 0.0569，conf 仍远低于 0.5），但严格 JSON 解析器可能整体加载失败；列入校准链修复（任务 1.1–1.6 / 草案 A-07…A-11） |
+
+> CONF-01 修复说明：修复前冻结激活条件（p≥0.55 且 conf≥0.50）在**机制上不可达**（conf 上限恒为 0.5），
+> 10/10 评估窗口零暴露因此**不是**「信号弱」的证据。修复后 4/10 窗口出现暴露、25 笔成交、约束违规 0；
+> 底层 18 个任务仍 0/18 准入，**暴露的出现不构成任何有效性结论**。

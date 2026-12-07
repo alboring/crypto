@@ -1,0 +1,5 @@
+scope,metric,pre,post
+PATH_A_full_OOS_split,symbol_days,1296,1296
+PATH_A_full_OOS_split,activation_met,33,36
+PATH_B_all_10_windows,symbol_days,5496,5496
+PATH_B_all_10_windows,activation_met,294,371

@@ -1,0 +1,11 @@
+window,pre_activation_met_days,post_activation_met_days,pre_gate_and_activation_days,post_gate_and_activation_days,pre_gate_ok_days,post_gate_ok_days,pre_orders,post_orders,pre_avg_exposure,post_avg_exposure,pre_total_return,post_total_return,post_constraint_violations,post_degenerate
+W1,14,15,0,0,21,21,0,0,0.0,0.0,0.0,0.0,0,True
+W2,13,47,0,14,56,56,0,7,0.0,0.08562174382742883,0.0,0.03838610019338051,0,False
+W3,46,48,0,0,21,21,0,0,0.0,0.0,0.0,0.0,0,True
+W4,41,41,0,0,2,2,0,0,0.0,0.0,0.0,0.0,0,True
+W5,63,65,0,0,0,0,0,0,0.0,0.0,0.0,0.0,0,True
+W6,38,45,0,1,1,1,0,15,0.0,0.00140635647977357,0.0,0.001922078689896134,0,True
+W7,36,64,0,2,5,5,0,2,0.0,0.020797177169047023,0.0,0.03487819829225991,0,True
+W8,10,10,0,0,3,3,0,0,0.0,0.0,0.0,0.0,0,True
+W9,9,11,0,0,51,51,0,0,0.0,0.0,0.0,0.0,0,True
+W10,24,25,0,1,30,30,0,1,0.0,6.830902263919293e-05,0.0,0.0009040713270012102,0,True

@@ -1,5 +1,21 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
+## v1.2 — 2026-12-07 决策层 confidence 修复（CONF-01）
+
+| 项 | 内容 |
+|---|---|
+| 缺陷 | `run_strategies._apply_regime_support` 把 `Series.items()` 的 (index, value) 解包成 (regime, row)，时间戳被当作 regime 查支撑表，恒 miss → `confidence_regime_support` 恒为 0.5，`confidence_overall` 上限被钉死在 0.5 |
+| 后果 | 冻结激活条件（p≥0.55 且 conf≥0.50）在**机制上不可达**；修复前 10/10 评估窗口零暴露**不是**「信号弱」的证据 |
+| 修复 | 改为遍历取值；**未改动任何阈值、权重、模型、门控参数**，未重训、未重选 |
+| 前后对比 | OOS 激活日 33 → 36；十窗口激活日 294 → 371；门控∧激活 0 → 18；成交 0 → 25 笔（4/10 窗口有暴露）；约束违规 0 → 0；隔离/前瞻违规 0 → 0 |
+| 门禁 | 新增只读门禁 `SRC/audit/check_confidence_regime_support.py` 并接入 `.github/workflows/research-verify.yml` |
+| 顺带修复 | `check_split_isolation.py` / `check_gate_point_in_time.py` / `run_oos.py` 用 BTC 索引掩码 SOL（历史长度不同 → 崩溃），改为按币种建掩码；快照棘轮基线收紧 5 → 0 |
+| App | 研究数据包重出（199038 字节，SHA-256 `e8bad8aef2fc12c6b69ed03bae50001ded04b35dd72364ebdb1d6d0086545b05`）；release APK 重出（2251616 字节，SHA-256 `0a972a77838fc58f4d840fa33ec68473047664c72bafc2c9d8f984e68e0c3f78`，v2+v3 签名通过，APK 内资产与 RELEASE 副本三方一致） |
+| 结论口径 | **不构成任何准入或有效性结论**：底层 18 个任务仍 0/18 准入，暴露的出现只是判定式恢复可判定的机械结果 |
+
+详见 `REPORTS/audit/conf_regime_support_fix.md` 与 `REPORTS/audit/activation_intersection_discrepancy.md`。
+
+
 ## v1.1 — 2026-12-07 事后清理与审计缺陷修复
 
 本节记录验收（Stage 8）之后、交付之前所做的**非研究结论性**变更。

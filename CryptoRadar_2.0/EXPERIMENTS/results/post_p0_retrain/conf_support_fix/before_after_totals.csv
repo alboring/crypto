@@ -1,0 +1,6 @@
+metric,pre,post,delta
+activation_met_days,294,371,77
+gate_and_activation_days,0,18,18
+gate_ok_days,190,190,0
+orders,0,25,25
+windows_with_exposure,0,4,4

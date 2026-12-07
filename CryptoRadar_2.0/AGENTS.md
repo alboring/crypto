@@ -91,6 +91,7 @@ python SRC/pipeline/run_selection.py        # VAL 选择：门控阈值/方案/�
 python SRC/pipeline/run_framework.py        # 框架 v2：10 窗口 + 风险匹配基准 + alpha 归因
 python SRC/analysis/build_drift_expectations.py
 python SRC/pipeline/run_app_bundle.py       # 生成 App 只读数据包
+python SRC/audit/check_confidence_regime_support.py   # 门禁：confidence 的 regime 项必须跟随 VAL 支撑表
 python SRC/pipeline/build_delivery_manifest.py
 ```
 
@@ -118,6 +119,8 @@ cd D:\crypto
 | 逐窗 alpha | `EXPERIMENTS/results/framework_v2_windows.csv` |
 | 条件概率表 | `DATA/conditional_statistics.csv` |
 | App 展示什么 | `RELEASE/app_research_bundle.json` |
+| 激活计数排查 | `REPORTS/audit/activation_intersection_discrepancy.md` |
+| confidence 修复 | `REPORTS/audit/conf_regime_support_fix.md` |
 
 ## 7. 常见坑（都踩过）
 
@@ -125,3 +128,6 @@ cd D:\crypto
 - 脚本名不要用下划线开头（曾把一次性补丁混进源码树，已清理）。
 - 登记表是 append-only：`run_models.py` 已改为按 `experiment_id` 合并，不要改回覆盖。
 - OKX 在本机不可达；研究用 Binance/Gate.io 替代，**已在数据字典与基线偏离表登记**。
+- `Series.items()` 产出 **(index, value)**：按 (regime, row) 解包会让查表键变成时间戳，
+  静默落默认值（CONF-01）。改决策层 confidence 会连带改变激活集合与回测暴露，
+  重跑后必须同步重出 App bundle 与 release APK。

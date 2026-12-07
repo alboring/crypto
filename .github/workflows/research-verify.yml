@@ -51,6 +51,10 @@ jobs:
           test -s EXPERIMENTS/experiment_registry.csv
           test -s EXPERIMENTS/results/stage3_model_summary.json
 
+      - name: Confidence regime support must follow the VAL support table
+        working-directory: CryptoRadar_2.0
+        run: python SRC/audit/check_confidence_regime_support.py
+
       - name: Admission state must stay research-observation (no model admitted)
         working-directory: CryptoRadar_2.0
         run: python SRC/audit/check_admission_state.py

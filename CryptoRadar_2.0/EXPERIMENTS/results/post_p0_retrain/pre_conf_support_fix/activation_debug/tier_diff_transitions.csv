@@ -1,0 +1,4 @@
+tier_A,tier_B,days,gate_ok_A,gate_ok_B,gate_ok_changed
+INACTIVE,WEAK,30,False,False,False
+MODERATE,STRONG,11,True,True,False
+STRONG,MODERATE,23,True,True,False

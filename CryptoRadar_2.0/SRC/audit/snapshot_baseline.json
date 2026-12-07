@@ -1,6 +1,7 @@
 {
-  "known_mismatches": 5,
-  "note": "Audit issue SNAP-01: the snapshot manifest still describes the pre-extension snapshot. CI fails only when this count GROWS; update it when task 0.1 (rebuild manifest) lands.",
+  "known_mismatches": 0,
+  "note": "Task 0.1 (rebuild manifest) landed on 2026-12-07: the snapshot manifest now matches disk for all datasets, so the ratchet baseline is tightened to 0 - any new drift fails CI.",
   "opened_at": "2026-12-07",
+  "tightened_at": "2026-12-07",
   "related_issue": "REPORTS/audit/02_issue_register.md#SNAP-01"
 }

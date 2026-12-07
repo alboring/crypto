@@ -1,0 +1,5 @@
+scope,date_from,date_to,symbol_days,distinct_symbol_dates,act_days,gate_ok_days,gate_and_activation_days,note
+PATH_A_full_OOS_split,2025-10-01,2026-12-06,1296,1296,33,84,0,"run_prob_analysis.py decision layer, split=oos"
+PATH_B_all_10_windows,2021-12-01,2026-12-06,5496,5496,294,190,0,"run_post_p0_validation.py, 2021-12-01..2026-12-06"
+PATH_B_inside_OOS_range,2025-10-01,2026-12-06,1296,1296,33,84,0,subset of PATH B whose date falls in the OOS split
+PATH_B_before_OOS_start,2021-12-01,2025-09-30,4200,4200,261,106,0,subset of PATH B outside the OOS split (earlier windows)

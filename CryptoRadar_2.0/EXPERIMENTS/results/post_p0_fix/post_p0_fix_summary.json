@@ -1,12 +1,12 @@
 {
-  "generated_at_utc": "2026-12-07T11:20:12.634569+00:00",
+  "generated_at_utc": "2026-12-07T12:05:01.161759+00:00",
   "purpose": "chain verification only - not an admission result",
   "windows": 10,
-  "degenerate_windows_post_fix": 10,
+  "degenerate_windows_post_fix": 9,
   "degenerate_windows_pre_fix": 10,
-  "windows_with_exposure_post_fix": 0,
+  "windows_with_exposure_post_fix": 4,
   "windows_with_exposure_pre_fix": 0,
-  "total_orders_post_fix": 0,
+  "total_orders_post_fix": 25,
   "total_orders_pre_fix": 0,
   "label_exit_leakage_total": 0,
   "label_exit_leakage_detail": {
