@@ -1,12 +1,12 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T11:22:49Z
+生成时间: 2026-12-07T11:42:09Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 7006 | 136ad0ea21d8e71b |
 | CHANGELOG.md | 5881 | 2c84dad459278cd1 |
-| DELIVERY_MANIFEST.md | 18712 | c59287e38752e688 |
+| DELIVERY_MANIFEST.md | 31122 | 2cb8665adf26d5d8 |
 | README.md | 3324 | 772174fbec731cd5 |
 | STATUS.md | 4102 | 3fd091587c99b329 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
@@ -122,6 +122,11 @@
 | EXPERIMENTS/results/post_p0_retrain/model_cards/SOL_7_top_risk_model_card.md | 874 | 189b0582b1f75075 |
 | EXPERIMENTS/results/post_p0_retrain/model_cards/SOL_90_bottom_opportunity_model_card.md | 925 | fdad39bef1051c94 |
 | EXPERIMENTS/results/post_p0_retrain/model_cards/SOL_90_top_risk_model_card.md | 905 | edfd367d1fb60f47 |
+| EXPERIMENTS/results/post_p0_retrain/prob_analysis/calibration_spread.csv | 2434 | cbed9b161363bf9f |
+| EXPERIMENTS/results/post_p0_retrain/prob_analysis/decision_layer_activation.csv | 735 | 1ed9b94736308425 |
+| EXPERIMENTS/results/post_p0_retrain/prob_analysis/prob_quantiles.csv | 5146 | 49f288d5c7707c63 |
+| EXPERIMENTS/results/post_p0_retrain/prob_analysis/run1_vs_run2_oos.csv | 1721 | de72044ab1f1be52 |
+| EXPERIMENTS/results/post_p0_retrain/prob_analysis/summary.json | 2263 | 750e1770cdbfb2cc |
 | EXPERIMENTS/results/predictions/BTC_30_bottom_opportunity_oos_predictions.csv | 41819 | 2e9a165753898890 |
 | EXPERIMENTS/results/predictions/BTC_30_top_risk_oos_predictions.csv | 44113 | bc9fa139cfee4805 |
 | EXPERIMENTS/results/predictions/BTC_7_bottom_opportunity_oos_predictions.csv | 41207 | 77682e3d7b3052ed |
@@ -290,6 +295,7 @@
 | REPORTS/audit/FIX_NOTES_iso01_leak01.md | 5418 | f6332804a0680a5f |
 | REPORTS/audit/README.md | 1739 | 47b165b5a92a6ad5 |
 | REPORTS/audit/post_p0_fix_validation.md | 5139 | 860fa9e1dcda4e3c |
+| REPORTS/audit/post_p0_prob_analysis.md | 9949 | b263f7b2834ff552 |
 | REPORTS/audit/post_p0_retrain_report.md | 4919 | 39a057e3c85d341a |
 | SPEC/data_dictionary.md | 6957 | 54e097684c2dafe3 |
 | SPEC/evaluation_framework_v2_plan.md | 8529 | 76eb06791e005703 |
@@ -352,11 +358,13 @@
 | SRC/pipeline/_fix_helper.py | 666 | 121790a75682f4b3 |
 | SRC/pipeline/_fix_masks.py | 2972 | 3782c019813e5815 |
 | SRC/pipeline/_fix_out.py | 863 | 13f2e28d23434e8e |
+| SRC/pipeline/_fix_prob.py | 844 | 519576dd5053e687 |
 | SRC/pipeline/_fix_report.py | 412 | 40ee018ca5dbaa3b |
 | SRC/pipeline/_fix_warmup.py | 1412 | f6bb74cf76a69694 |
 | SRC/pipeline/_prep_run2.py | 2974 | 1a6ce2e9792e1dca |
 | SRC/pipeline/_run2_chain.ps1 | 639 | 8c8f02a39d56c121 |
 | SRC/pipeline/_run_retrain_final.py | 4659 | 1a66ce06623162a2 |
+| SRC/pipeline/_write_prob_report.py | 11130 | ed8d5fdf2d673d64 |
 | SRC/pipeline/_write_report.py | 8464 | 5e985ca07586be7e |
 | SRC/pipeline/build_delivery_manifest.py | 3013 | 93022e6f4e068d46 |
 | SRC/pipeline/pipeline_common.py | 7318 | 573fb6af1121ad69 |
@@ -367,6 +375,7 @@
 | SRC/pipeline/run_models.py | 16289 | f593c809f94078a0 |
 | SRC/pipeline/run_oos.py | 18925 | 0af164c60f3382d1 |
 | SRC/pipeline/run_post_p0_validation.py | 9913 | 715526958bbc6c0b |
+| SRC/pipeline/run_prob_analysis.py | 8976 | b5b38ffb56da7967 |
 | SRC/pipeline/run_release.py | 11352 | 734df4b15d0ee5ce |
 | SRC/pipeline/run_selection.py | 11508 | 66f7229cdf1ddd88 |
 | SRC/pipeline/run_strategies.py | 15619 | d8293cd25ad9f92d |
@@ -374,7 +383,7 @@
 | SRC/portfolio/position.py | 4654 | 53ba15f82599dd50 |
 | SRC/strategies/regime_gate.py | 9446 | 54927799bb247e94 |
 
-文件数: **369**，合计 **30.43 MB**（不含原始行情快照与构建产物）
+文件数: **378**，合计 **30.48 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 
