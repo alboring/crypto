@@ -1,14 +1,14 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T14:16:35Z
+生成时间: 2026-12-07T14:29:04Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
-| AGENTS.md | 9022 | fe2b83964abfdb8d |
-| CHANGELOG.md | 9578 | 6f575bd57eeb45d4 |
-| DELIVERY_MANIFEST.md | 46509 | df042516bb847483 |
+| AGENTS.md | 9195 | cb67e44974a9ccbe |
+| CHANGELOG.md | 11012 | ee509571c718804a |
+| DELIVERY_MANIFEST.md | 48305 | 6429155cc1489b05 |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 7805 | 802151933c6a2aee |
+| STATUS.md | 10184 | 6c39757873b880a2 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 669720 | 85a2fb6c88047e30 |
@@ -34,7 +34,7 @@
 | DATA/snapshot_manifest/audit_summary.json | 13300 | 6b890614b032fc52 |
 | DATA/snapshot_manifest/stage1_data_snapshot_manifest.csv | 4261 | 9023724c9acb10fd |
 | DATA/snapshot_manifest/stage1_data_snapshot_manifest.json | 7207 | 0e6e503672ad0268 |
-| EXPERIMENTS/experiment_registry.csv | 84864 | c04a93a4990de8aa |
+| EXPERIMENTS/experiment_registry.csv | 123769 | 55fa1131832183e0 |
 | EXPERIMENTS/logs/01_data_acquisition.log | 2950 | 86566629c7736a6c |
 | EXPERIMENTS/logs/09_apk_build.log | 5324 | c8ed91553f18f6d8 |
 | EXPERIMENTS/logs/09_apk_release_build.log | 6838 | 5bac8091f614d143 |
@@ -51,12 +51,12 @@
 | EXPERIMENTS/logs/14d_run2_chain.log | 3142 | 834851f28fe51666 |
 | EXPERIMENTS/logs/16_gcm_device_login.log | 0 | e3b0c44298fc1c14 |
 | EXPERIMENTS/logs/16_gcm_device_login.log.err | 0 | e3b0c44298fc1c14 |
-| EXPERIMENTS/logs/pipeline.log | 32212 | 37ed723f3d1cad45 |
+| EXPERIMENTS/logs/pipeline.log | 37305 | 372a53c531277188 |
 | EXPERIMENTS/results/conflict_log.csv | 89724 | 55157fd688763f8e |
 | EXPERIMENTS/results/framework_spike_summary.json | 395 | fa35cb955dc0cd4f |
 | EXPERIMENTS/results/framework_spike_windows.csv | 3296 | e83b521a20a276a8 |
 | EXPERIMENTS/results/framework_v2_summary.json | 695 | 7d4ed7773d3308b5 |
-| EXPERIMENTS/results/framework_v2_windows.csv | 1656 | 6c091dcd0be08d07 |
+| EXPERIMENTS/results/framework_v2_windows.csv | 1910 | 38ea60963d921653 |
 | EXPERIMENTS/results/history_extension.json | 479 | 18871cf93b608c34 |
 | EXPERIMENTS/results/oos_cost_sensitivity.csv | 362 | 6c5dc18f76d85d5d |
 | EXPERIMENTS/results/oos_nav_frozen.csv | 54635 | 16a8f324a9811146 |
@@ -66,10 +66,11 @@
 | EXPERIMENTS/results/oos_summary.json | 5177 | 317b9110869b8457 |
 | EXPERIMENTS/results/oos_summary_v2_first.json | 5177 | 317b9110869b8457 |
 | EXPERIMENTS/results/post_study_diagnostics.json | 6404 | eb213d0e4d2eea8b |
-| EXPERIMENTS/results/stage3_model_summary.json | 157686 | 999d44bcf2a12bd0 |
+| EXPERIMENTS/results/stage3_model_summary.json | 157686 | b3abb87a5b9cb75b |
 | EXPERIMENTS/results/stage3_model_summary_run2.json | 148180 | 9c9347f6c9034a07 |
 | EXPERIMENTS/results/stage3_model_summary_run3.json | 157686 | 999d44bcf2a12bd0 |
-| EXPERIMENTS/results/stage45_selection.json | 9773 | aef458bfd2cd9398 |
+| EXPERIMENTS/results/stage3_model_summary_run4.json | 157686 | b3abb87a5b9cb75b |
+| EXPERIMENTS/results/stage45_selection.json | 9773 | 05d7a661ded1b68d |
 | EXPERIMENTS/results/statistics_overfit.json | 1049 | 7ced1540fe8fa913 |
 | EXPERIMENTS/results/strategy_comparison_val.csv | 9577 | 231825c2c7c012c1 |
 | EXPERIMENTS/results/models/BTC_30_bottom_opportunity_model.pkl | 159719 | 055123d5d6c39105 |
@@ -364,6 +365,76 @@
 | EXPERIMENTS/results/run3/validation/post_p0_fix_summary.json | 978 | e944385b1eb8dddf |
 | EXPERIMENTS/results/run3/validation/post_p0_fix_vs_pre_fix.csv | 367 | d71b9104ae9f567a |
 | EXPERIMENTS/results/run3/validation/post_p0_fix_windows.csv | 638 | 6c3fe032dd1ff29d |
+| EXPERIMENTS/results/run4/stage3_model_summary.json | 157686 | b3abb87a5b9cb75b |
+| EXPERIMENTS/results/run4/stage45_selection.json | 9773 | 05d7a661ded1b68d |
+| EXPERIMENTS/results/run4/strategy_comparison_val.csv | 9575 | ba9ba2868c9b5e61 |
+| EXPERIMENTS/results/run4/decision_layer/activation_debug/day_level_diffs.csv | 7917 | d53808d33bfbfdea |
+| EXPERIMENTS/results/run4/decision_layer/activation_debug/path_A_full_split_days.csv | 103908 | 541e022e6bed5fb8 |
+| EXPERIMENTS/results/run4/decision_layer/activation_debug/path_B_window_days.csv | 432460 | 845747528b32a687 |
+| EXPERIMENTS/results/run4/decision_layer/activation_debug/summary.json | 253 | df9b5c02d588cc14 |
+| EXPERIMENTS/results/run4/decision_layer/prob_analysis/calibration_spread.csv | 2416 | 4b3d33ece7906ada |
+| EXPERIMENTS/results/run4/decision_layer/prob_analysis/decision_layer_activation.csv | 735 | a7cf9be655b8d1aa |
+| EXPERIMENTS/results/run4/decision_layer/prob_analysis/prob_quantiles.csv | 5170 | 89a25468ab5ef6a5 |
+| EXPERIMENTS/results/run4/decision_layer/prob_analysis/run1_vs_run4_oos.csv | 1736 | be85364abfe2f55d |
+| EXPERIMENTS/results/run4/decision_layer/prob_analysis/summary.json | 2272 | bfd450dbed01f9eb |
+| EXPERIMENTS/results/run4/framework_v2/framework_v2_summary.json | 1127 | 43f443519360d1e8 |
+| EXPERIMENTS/results/run4/framework_v2/framework_v2_windows.csv | 1910 | 38ea60963d921653 |
+| EXPERIMENTS/results/run4/framework_v2/exploratory/exploratory_gate_only_summary.json | 11928 | b9cbc5f69ce3f760 |
+| EXPERIMENTS/results/run4/framework_v2/exploratory/exploratory_gate_only_windows.csv | 4507 | ee27ffdd0435c786 |
+| EXPERIMENTS/results/run4/models/BTC_30_bottom_opportunity_model.pkl | 159795 | 71f7567af24eb2c4 |
+| EXPERIMENTS/results/run4/models/BTC_30_top_risk_model.pkl | 159459 | 8fac25a45e5a3a0c |
+| EXPERIMENTS/results/run4/models/BTC_7_bottom_opportunity_model.pkl | 3468 | 98e9c8c9177515d9 |
+| EXPERIMENTS/results/run4/models/BTC_7_top_risk_model.pkl | 3488 | 67cfa470d740b2ec |
+| EXPERIMENTS/results/run4/models/BTC_90_bottom_opportunity_model.pkl | 3143 | 864f73451e15f35a |
+| EXPERIMENTS/results/run4/models/BTC_90_top_risk_model.pkl | 155633 | f2ed25ec148e7444 |
+| EXPERIMENTS/results/run4/models/ETH_30_bottom_opportunity_model.pkl | 3317 | c32b9991011b5c15 |
+| EXPERIMENTS/results/run4/models/ETH_30_top_risk_model.pkl | 3207 | a8d29d286b7e59fe |
+| EXPERIMENTS/results/run4/models/ETH_7_bottom_opportunity_model.pkl | 4887 | 0e47957483496570 |
+| EXPERIMENTS/results/run4/models/ETH_7_top_risk_model.pkl | 4887 | 7e99a009fd7b2b21 |
+| EXPERIMENTS/results/run4/models/ETH_90_bottom_opportunity_model.pkl | 1932 | c093b01c7a06903e |
+| EXPERIMENTS/results/run4/models/ETH_90_top_risk_model.pkl | 1932 | b99cba359f28f966 |
+| EXPERIMENTS/results/run4/models/SOL_30_bottom_opportunity_model.pkl | 2606 | 8c1bc95ccb3048c5 |
+| EXPERIMENTS/results/run4/models/SOL_30_top_risk_model.pkl | 2606 | bef986a529faf1a4 |
+| EXPERIMENTS/results/run4/models/SOL_7_bottom_opportunity_model.pkl | 2606 | 02dd5a43c5a5ca28 |
+| EXPERIMENTS/results/run4/models/SOL_7_top_risk_model.pkl | 2606 | 41f440b418fdc725 |
+| EXPERIMENTS/results/run4/models/SOL_90_bottom_opportunity_model.pkl | 1932 | 7ddd7f2a0a7899a4 |
+| EXPERIMENTS/results/run4/models/SOL_90_top_risk_model.pkl | 1932 | fe582bc56413dd08 |
+| EXPERIMENTS/results/run4/model_cards/BTC_30_bottom_opportunity_model_card.md | 1908 | 332e12edbc3120fc |
+| EXPERIMENTS/results/run4/model_cards/BTC_30_top_risk_model_card.md | 1888 | 26cbc4816fa3a812 |
+| EXPERIMENTS/results/run4/model_cards/BTC_7_bottom_opportunity_model_card.md | 1450 | 98594e96331455f1 |
+| EXPERIMENTS/results/run4/model_cards/BTC_7_top_risk_model_card.md | 1452 | 52bcd7474a925617 |
+| EXPERIMENTS/results/run4/model_cards/BTC_90_bottom_opportunity_model_card.md | 1479 | fb81d1ab6b6fdf76 |
+| EXPERIMENTS/results/run4/model_cards/BTC_90_top_risk_model_card.md | 1922 | a3f88fa2aa93eccf |
+| EXPERIMENTS/results/run4/model_cards/ETH_30_bottom_opportunity_model_card.md | 1528 | 1012dfc4ea6f6776 |
+| EXPERIMENTS/results/run4/model_cards/ETH_30_top_risk_model_card.md | 1472 | 71905c7ded304dd4 |
+| EXPERIMENTS/results/run4/model_cards/ETH_7_bottom_opportunity_model_card.md | 1911 | ae5def83b38b7425 |
+| EXPERIMENTS/results/run4/model_cards/ETH_7_top_risk_model_card.md | 1872 | dd0e2b556728e14b |
+| EXPERIMENTS/results/run4/model_cards/ETH_90_bottom_opportunity_model_card.md | 1489 | cf3c61ce3d251a52 |
+| EXPERIMENTS/results/run4/model_cards/ETH_90_top_risk_model_card.md | 1470 | ddd58df9632d56a4 |
+| EXPERIMENTS/results/run4/model_cards/SOL_30_bottom_opportunity_model_card.md | 1452 | bf99b633c90efefa |
+| EXPERIMENTS/results/run4/model_cards/SOL_30_top_risk_model_card.md | 1432 | 8c262cd1b9ab97c8 |
+| EXPERIMENTS/results/run4/model_cards/SOL_7_bottom_opportunity_model_card.md | 1452 | b7a01887f51840a0 |
+| EXPERIMENTS/results/run4/model_cards/SOL_7_top_risk_model_card.md | 1432 | 1189148cd69a76f5 |
+| EXPERIMENTS/results/run4/model_cards/SOL_90_bottom_opportunity_model_card.md | 1488 | 6135a9e916acb9dc |
+| EXPERIMENTS/results/run4/model_cards/SOL_90_top_risk_model_card.md | 1469 | de19de1222689775 |
+| EXPERIMENTS/results/run4/predictions/BTC_30_bottom_opportunity_oos_predictions.csv | 45324 | 60378f7bd03230ab |
+| EXPERIMENTS/results/run4/predictions/BTC_30_top_risk_oos_predictions.csv | 45790 | ebb5393ffeb0ad24 |
+| EXPERIMENTS/results/run4/predictions/BTC_7_bottom_opportunity_oos_predictions.csv | 43177 | 9c3448c3d25d14b5 |
+| EXPERIMENTS/results/run4/predictions/BTC_7_top_risk_oos_predictions.csv | 43152 | e378032b4ab57d40 |
+| EXPERIMENTS/results/run4/predictions/BTC_90_bottom_opportunity_oos_predictions.csv | 39114 | f23ceb1b70aa93f3 |
+| EXPERIMENTS/results/run4/predictions/BTC_90_top_risk_oos_predictions.csv | 39213 | 64e86e35bd5322ef |
+| EXPERIMENTS/results/run4/predictions/ETH_30_bottom_opportunity_oos_predictions.csv | 46338 | 2c520fd6fea8c255 |
+| EXPERIMENTS/results/run4/predictions/ETH_30_top_risk_oos_predictions.csv | 46039 | 0f4ef9c1f94caa9c |
+| EXPERIMENTS/results/run4/predictions/ETH_7_bottom_opportunity_oos_predictions.csv | 49947 | 2f7c9d2f50253073 |
+| EXPERIMENTS/results/run4/predictions/ETH_7_top_risk_oos_predictions.csv | 49530 | 7a9f7613997932ea |
+| EXPERIMENTS/results/run4/predictions/ETH_90_bottom_opportunity_oos_predictions.csv | 38954 | befe85d86c93d65a |
+| EXPERIMENTS/results/run4/predictions/ETH_90_top_risk_oos_predictions.csv | 39636 | 0763e74b3de5cac7 |
+| EXPERIMENTS/results/run4/predictions/SOL_30_bottom_opportunity_oos_predictions.csv | 46195 | cc505ce94a9fe8b5 |
+| EXPERIMENTS/results/run4/predictions/SOL_30_top_risk_oos_predictions.csv | 45794 | 300deb9b5d45a47d |
+| EXPERIMENTS/results/run4/predictions/SOL_7_bottom_opportunity_oos_predictions.csv | 49688 | b199e45ea4d899ac |
+| EXPERIMENTS/results/run4/predictions/SOL_7_top_risk_oos_predictions.csv | 49264 | b755b0bc2db78965 |
+| EXPERIMENTS/results/run4/predictions/SOL_90_bottom_opportunity_oos_predictions.csv | 38954 | 181c6da723b1510a |
+| EXPERIMENTS/results/run4/predictions/SOL_90_top_risk_oos_predictions.csv | 39636 | 60d75bb039d23a20 |
 | EXPERIMENTS/results/run4/probe/coinmetrics_btc_BTC.csv | 180793 | 6b37747b3d3c2a97 |
 | EXPERIMENTS/results/run4/probe/coinmetrics_eth_ETH.csv | 125852 | 8fffd8ccd45ec8ce |
 | EXPERIMENTS/results/run4/probe/coverage.csv | 959 | 84cce8d7ff942a5c |
@@ -380,6 +451,28 @@
 | EXPERIMENTS/results/run4/probe/orthogonality.csv | 819 | f858d21e09e81dc2 |
 | EXPERIMENTS/results/run4/probe/source_matrix.csv | 5215 | d2e4d451ceea657e |
 | EXPERIMENTS/results/run4/probe/verdict.json | 23155 | 04b31575e3449c96 |
+| EXPERIMENTS/results/run4/screening/BTC_30_bottom_opportunity_screening.csv | 3697 | def1a947de3162f7 |
+| EXPERIMENTS/results/run4/screening/BTC_30_top_risk_screening.csv | 3699 | 6072771502441a89 |
+| EXPERIMENTS/results/run4/screening/BTC_7_bottom_opportunity_screening.csv | 3723 | 934c8f166c344880 |
+| EXPERIMENTS/results/run4/screening/BTC_7_top_risk_screening.csv | 3675 | 1d4fb3e95b65ddcf |
+| EXPERIMENTS/results/run4/screening/BTC_90_bottom_opportunity_screening.csv | 3754 | 5f5540a917814dd3 |
+| EXPERIMENTS/results/run4/screening/BTC_90_top_risk_screening.csv | 3750 | 87839a9625b8cde2 |
+| EXPERIMENTS/results/run4/screening/ETH_30_bottom_opportunity_screening.csv | 3636 | cb2366ab298717e0 |
+| EXPERIMENTS/results/run4/screening/ETH_30_top_risk_screening.csv | 3656 | cbad473562ad233e |
+| EXPERIMENTS/results/run4/screening/ETH_7_bottom_opportunity_screening.csv | 3685 | d88ea849e6e59638 |
+| EXPERIMENTS/results/run4/screening/ETH_7_top_risk_screening.csv | 3706 | 993e8a4f500a7fff |
+| EXPERIMENTS/results/run4/screening/ETH_90_bottom_opportunity_screening.csv | 3622 | 147ed75c562a1454 |
+| EXPERIMENTS/results/run4/screening/ETH_90_top_risk_screening.csv | 3639 | 8dfd5286542672a3 |
+| EXPERIMENTS/results/run4/screening/SOL_30_bottom_opportunity_screening.csv | 3760 | da57f23c3acf6b91 |
+| EXPERIMENTS/results/run4/screening/SOL_30_top_risk_screening.csv | 3772 | 009402a49270432d |
+| EXPERIMENTS/results/run4/screening/SOL_7_bottom_opportunity_screening.csv | 3667 | 6b6b5b7b3536219f |
+| EXPERIMENTS/results/run4/screening/SOL_7_top_risk_screening.csv | 3717 | f3225fe6e7507048 |
+| EXPERIMENTS/results/run4/screening/SOL_90_bottom_opportunity_screening.csv | 3717 | 340bc65c3f87717f |
+| EXPERIMENTS/results/run4/screening/SOL_90_top_risk_screening.csv | 3734 | a2a9d191d561a650 |
+| EXPERIMENTS/results/run4/validation/post_p0_fix_gate_tiers.csv | 546 | 3d29d7231886dcf1 |
+| EXPERIMENTS/results/run4/validation/post_p0_fix_summary.json | 978 | 936c90a784405ad4 |
+| EXPERIMENTS/results/run4/validation/post_p0_fix_vs_pre_fix.csv | 367 | d71b9104ae9f567a |
+| EXPERIMENTS/results/run4/validation/post_p0_fix_windows.csv | 638 | 6c3fe032dd1ff29d |
 | EXPERIMENTS/results/screening/BTC_30_bottom_opportunity_screening.csv | 3697 | def1a947de3162f7 |
 | EXPERIMENTS/results/screening/BTC_30_top_risk_screening.csv | 3699 | 6072771502441a89 |
 | EXPERIMENTS/results/screening/BTC_7_bottom_opportunity_screening.csv | 3723 | 934c8f166c344880 |
@@ -398,11 +491,11 @@
 | EXPERIMENTS/results/screening/SOL_7_top_risk_screening.csv | 3717 | f3225fe6e7507048 |
 | EXPERIMENTS/results/screening/SOL_90_bottom_opportunity_screening.csv | 3717 | 340bc65c3f87717f |
 | EXPERIMENTS/results/screening/SOL_90_top_risk_screening.csv | 3734 | a2a9d191d561a650 |
-| RELEASE/app_research_bundle.json | 199150 | 68f21e2693883999 |
+| RELEASE/app_research_bundle.json | 199150 | 27a0a657a542c315 |
 | RELEASE/conditional_statistics.json | 117634 | 44c405d03cc977fe |
 | RELEASE/drift_expectations.json | 6637 | 02efaeaa622a45f9 |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2252772 | c117563cfeeaeb65 |
+| RELEASE/apk/app-release.apk | 2252776 | b2730ce142d5a49c |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
@@ -436,7 +529,7 @@
 | REPORTS/post_study_diagnostics.md | 4270 | b2e437aa3cd6f1f6 |
 | REPORTS/strategy_report.md | 5937 | 0a6832ec28544ae6 |
 | REPORTS/audit/01_audit_report.md | 13215 | e229d84f1e82ed5d |
-| REPORTS/audit/02_issue_register.md | 17928 | f631a40c8cb45a4f |
+| REPORTS/audit/02_issue_register.md | 19070 | 79b658b9bea800b5 |
 | REPORTS/audit/03_capability_assessment.md | 5342 | 0c9ea182506f47e2 |
 | REPORTS/audit/04_next_stage_plan.md | 4738 | 8cf892e18c932ddc |
 | REPORTS/audit/05_task_backlog.md | 5333 | 5f981b96787113c6 |
@@ -450,6 +543,7 @@
 | REPORTS/audit/post_p0_prob_analysis.md | 9949 | b263f7b2834ff552 |
 | REPORTS/audit/post_p0_retrain_report.md | 4919 | 39a057e3c85d341a |
 | REPORTS/audit/run3_validation_report.md | 16842 | 1428342fdbd529fb |
+| REPORTS/audit/run4_validation_report.md | 8979 | 31cf39b05a3b7085 |
 | SPEC/data_dictionary.md | 6957 | 54e097684c2dafe3 |
 | SPEC/evaluation_framework_v2_plan.md | 8529 | 76eb06791e005703 |
 | SPEC/experiment_preregistration.md | 36324 | 8e3edd7340addf75 |
@@ -529,7 +623,7 @@
 | SRC/pipeline/run_context.py | 2798 | b7e83c344f78d324 |
 | SRC/pipeline/run_diagnostics.py | 4934 | de3358596cf21e60 |
 | SRC/pipeline/run_exploratory_gate_only.py | 8849 | 7ff103eabe21b947 |
-| SRC/pipeline/run_framework.py | 6430 | c4bb0dbee03563a8 |
+| SRC/pipeline/run_framework.py | 9302 | 9b7b3825e9445568 |
 | SRC/pipeline/run_framework_spike.py | 9106 | 95cdce2a0920ec99 |
 | SRC/pipeline/run_model_cards.py | 1318 | 53f5c33f998f6ecd |
 | SRC/pipeline/run_models.py | 19106 | 3569cbaae8a257c3 |
@@ -541,11 +635,12 @@
 | SRC/pipeline/run_strategies.py | 16678 | 6ee66248b0c33c0b |
 | SRC/pipeline/write_diagnostics_report.py | 6016 | 6517ef3d9761038b |
 | SRC/pipeline/write_probe_report.py | 7570 | e520086f01a6352e |
+| SRC/pipeline/write_run4_report.py | 11898 | d035336506243562 |
 | SRC/portfolio/position.py | 4654 | 53ba15f82599dd50 |
 | SRC/strategies/regime_gate.py | 9446 | 54927799bb247e94 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **540**，合计 **35.27 MB**（不含原始行情快照与构建产物）
+文件数: **635**，合计 **37.55 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 

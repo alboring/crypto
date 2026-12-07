@@ -34,8 +34,25 @@ WINDOWS = [
 ]
 
 
+def pessimistic_cfg(cfg):
+    """A-13 22.1: admission is decided on the pessimistic cost scenario.
+
+    The per-side fee/slippage are scaled so the round trip equals the
+    pre-registered pessimistic_round_trip (0.60% by default).
+    """
+    import copy
+    out = copy.deepcopy(cfg)
+    target = float(cfg["costs"]["pessimistic_round_trip"]) / 2.0
+    base = float(cfg["costs"]["fee_per_side"]) + float(cfg["costs"]["slippage_per_side"])
+    scale = (target / base) if base > 0 else 1.0
+    out["costs"]["fee_per_side"] = float(cfg["costs"]["fee_per_side"]) * scale
+    out["costs"]["slippage_per_side"] = float(cfg["costs"]["slippage_per_side"]) * scale
+    return out
+
+
 def main():
     cfg = load_config()
+    cfg_pess = pessimistic_cfg(cfg)
     data = build_all(cfg)
     with open(SELECTION_JSON, encoding="utf-8") as fh:
         selection = json.load(fh)
@@ -69,8 +86,33 @@ def main():
         attr_vt = attribute(sr, vt["returns"].to_numpy(), "vol_target_bh")
         regime = regime_of_window(data["BTC"]["factors"], start, end)
         br = base_rate_of_window(data["BTC"]["labels"], 30, start, end)
+        # pessimistic cost pass (A-13 22.1): the admission verdict uses these numbers
+        pess_alpha = pess_ci_lo = None
+        pess_exposure = pess_orders = None
+        pess_return = None
+        strat_p = _run_backtest(cfg_pess, data, signals, plan, weights, budget, "oos",
+                                date_range=(start, end))
+        if strat_p is not None:
+            nav_p = strat_p["nav"]
+            sm_p = strat_p["metrics"]
+            exp_p = exposure_check(nav_p, sm_p["n_orders"])
+            eq_p = equal_exposure_benchmark(cfg, data, start, end, exp_p["avg_exposure"])
+            if eq_p is not None:
+                attr_p = attribute(nav_p["daily_return"].to_numpy(),
+                                   eq_p["returns"].to_numpy(), "equal_exposure_bh")
+                pess_alpha = attr_p["alpha"]
+                pess_ci_lo = attr_p["alpha_ci_lo"]
+            pess_exposure = exp_p["avg_exposure"]
+            pess_orders = exp_p["n_orders"]
+            pess_return = sm_p["total_return"]
+
         rows.append({
             "window": tag, "start": start_s, "end": end_s, "regime": regime,
+            "pessimistic_avg_exposure": pess_exposure,
+            "pessimistic_n_orders": pess_orders,
+            "pessimistic_strategy_return": pess_return,
+            "pessimistic_alpha_vs_eq_bh": pess_alpha,
+            "pessimistic_alpha_vs_eq_bh_ci_lo": pess_ci_lo,
             "days": int(len(nav)),
             "strategy_return": sm["total_return"], "strategy_sharpe": sm["sharpe"],
             "strategy_maxdd": sm["max_drawdown"], "avg_exposure": exp["avg_exposure"],
@@ -95,10 +137,20 @@ def main():
     df.to_csv(FRAMEWORK_WINDOWS_CSV, index=False, encoding="utf-8")
     df.to_csv(CANONICAL_FRAMEWORK_WINDOWS_CSV, index=False, encoding="utf-8")
     comparable = df[~df["degenerate"]]
+    pess_comparable = df[~df["degenerate"]] if len(df) else df
     summary = {
+        "amendment": "A-13 (approved 2026-12-07)",
+        "run_id": os.environ.get("CRYPTO_RADAR_RUN_ID", "run3"),
+        "primary_evaluation": "rolling multi-window walk-forward (single OOS window is no longer the primary admission basis)",
+        "cost_scenarios": {"admission_basis": "pessimistic", 
+                           "pessimistic_round_trip": float(cfg["costs"]["pessimistic_round_trip"])},
         "windows": int(len(df)),
         "degenerate_windows": int(df["degenerate"].sum()),
         "comparable_windows": int(len(comparable)),
+        "pessimistic_alpha_ci_lower_bound_positive_windows": int(
+            (pess_comparable["pessimistic_alpha_vs_eq_bh_ci_lo"] > 0).sum()) if len(pess_comparable) else 0,
+        "pessimistic_total_orders": int(df["pessimistic_n_orders"].fillna(0).sum()) if len(df) else 0,
+        "pessimistic_windows_with_exposure": int((df["pessimistic_avg_exposure"].fillna(0) > 0).sum()) if len(df) else 0,
         "alpha_ci_lower_bound_positive_windows": int(
             (comparable["alpha_vs_eq_bh_ci_lo"] > 0).sum()) if len(comparable) else 0,
         "alpha_significant_windows": int(

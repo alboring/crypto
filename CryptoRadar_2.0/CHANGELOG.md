@@ -1,5 +1,19 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
+## v1.4 — 2026-12-07 Amendment A-13：正交因子探针（阶段 2）与 run4 终局判定（阶段 3）
+
+| 项 | 内容 |
+|---|---|
+| 预注册 | A-13 已于 2026-12-07 获批生效（§22），批准口径「按现有口径执行探针，未批准任何代理」 |
+| 阶段 2 | 新增只读探针 `SRC/data/probe_orthogonal_factors.py` + 报告生成器 `SRC/pipeline/write_probe_report.py`（数字全部由 verdict.json 生成）；结论：**4 类候选因子全部 DROP、0 个通过**（详见 `REPORTS/audit/orthogonal_factor_probe.md`） |
+| 阶段 3 | run4 隔离重跑（`EXPERIMENTS/results/run4/`）：主评估切换为滚动多窗口 Walk-Forward、准入改用悲观成本、**0 个新因子**；路径 A 10/10 窗口零暴露、0 可比窗口；**0 个底部机会任务通过准入** |
+| 硬退出 | A-13 §22.5 两个条件**均成立** → 系统正式定性为**「Regime 条件概率观察与仓位纪律工具」**，停止主动买入信号研发，后续转向 App 0.4 实盘信号快照回填与 A-06 漂移监控 |
+| 观察性对照 | 路径 B（非准入）9/10 窗口有暴露、79 笔成交、0 违规；按 A-13 明文规定不参与准入判定，也不能推翻硬退出 |
+| 登记表 | append-only：run4 追加，旧轮 SELECTED 标 SUPERSEDED，VOID 保留 |
+| App | 研究数据包随 run4 重出；release APK 随之重建 |
+
+详见 `REPORTS/audit/run4_validation_report.md`。
+
 ## v1.3 — 2026-12-07 run3：校准链修复 + 隔离重跑（Amendment A-12）
 
 | 项 | 内容 |

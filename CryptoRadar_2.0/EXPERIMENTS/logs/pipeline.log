@@ -292,3 +292,48 @@
 [2026-12-07T12:55:12Z] SOL_90_bottom_opportunity: model=M0_unconditional oos_brier=0.25406 vs M0=0.25406 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
 [2026-12-07T12:55:13Z] SOL_90_top_risk: model=M0_unconditional oos_brier=0.25507 vs M0=0.25507 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
 [2026-12-07T12:55:13Z] stage3 complete: 18 tasks, 173 registry rows
+[2026-12-07T14:20:40Z] BTC_7_bottom_opportunity: model=M3_logistic_subset_k3 oos_brier=0.24855 vs M0=0.24871 neff_oos=92.8 -> FAIL
+[2026-12-07T14:20:41Z] BTC_7_top_risk: model=M3_logistic_subset_k3 oos_brier=0.25241 vs M0=0.25234 neff_oos=86.7 -> FAIL
+[2026-12-07T14:20:44Z] BTC_30_bottom_opportunity: model=M4_hgb_depth2 oos_brier=0.26554 vs M0=0.25154 neff_oos=27.1 -> FAIL
+[2026-12-07T14:20:46Z] BTC_30_top_risk: model=M4_hgb_depth2 oos_brier=0.26546 vs M0=0.25221 neff_oos=25.4 -> FAIL
+[2026-12-07T14:20:48Z] BTC_90_bottom_opportunity: model=M1_four_dimension oos_brier=0.27208 vs M0=0.26015 neff_oos=10.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T14:20:50Z] BTC_90_top_risk: model=M4_hgb_depth2 oos_brier=0.29182 vs M0=0.2627 neff_oos=10.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T14:20:52Z] ETH_7_bottom_opportunity: model=M2_logistic_full_C0.1 oos_brier=0.24656 vs M0=0.2518 neff_oos=84.6 -> FAIL
+[2026-12-07T14:20:53Z] ETH_7_top_risk: model=M2_logistic_full_C0.1 oos_brier=0.24952 vs M0=0.25468 neff_oos=84.0 -> PASS
+[2026-12-07T14:20:55Z] ETH_30_bottom_opportunity: model=M3_logistic_subset_k5 oos_brier=0.2373 vs M0=0.25411 neff_oos=20.6 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T14:20:56Z] ETH_30_top_risk: model=M3_logistic_subset_k3 oos_brier=0.24698 vs M0=0.25455 neff_oos=20.9 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T14:20:57Z] ETH_90_bottom_opportunity: model=M0_unconditional oos_brier=0.27706 vs M0=0.27706 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T14:20:58Z] ETH_90_top_risk: model=M0_unconditional oos_brier=0.27815 vs M0=0.27815 neff_oos=10.7 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T14:21:00Z] SOL_7_bottom_opportunity: model=M0_unconditional oos_brier=0.24514 vs M0=0.24531 neff_oos=120.1 -> FAIL
+[2026-12-07T14:21:01Z] SOL_7_top_risk: model=M0_unconditional oos_brier=0.24676 vs M0=0.2469 neff_oos=124.2 -> FAIL
+[2026-12-07T14:21:03Z] SOL_30_bottom_opportunity: model=M0_unconditional oos_brier=0.2435 vs M0=0.24407 neff_oos=26.3 -> FAIL
+[2026-12-07T14:21:04Z] SOL_30_top_risk: model=M0_unconditional oos_brier=0.24454 vs M0=0.24506 neff_oos=25.5 -> FAIL
+[2026-12-07T14:21:05Z] SOL_90_bottom_opportunity: model=M0_unconditional oos_brier=0.25406 vs M0=0.25406 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T14:21:06Z] SOL_90_top_risk: model=M0_unconditional oos_brier=0.25507 vs M0=0.25507 neff_oos=10.0 -> INSUFFICIENT_EVIDENCE
+[2026-12-07T14:21:06Z] stage3 complete: 18 tasks, 173 registry rows
+[2026-12-07T14:21:27Z] activation selection: {"activate_p": 0.55, "activate_confidence": 0.5} (eligible=0)
+[2026-12-07T14:21:34Z] plan selection: best=B0
+[2026-12-07T14:21:47Z] weight selection: best=g01
+[2026-12-07T14:23:31Z] risk budget selection: best={'max_single_position': 0.25, 'max_total_position': 0.6, 'min_cash_reserve': 0.1, 'max_single_add': 0.1, 'max_portfolio_drawdown': 0.25}
+[2026-12-07T14:23:31Z] stage4/5 selection written
+[2026-12-07T14:23:40Z] W1 range_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:23:42Z] W2 bear_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:23:44Z] W3 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:23:46Z] W4 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:23:48Z] W5 bull_high exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:23:50Z] W6 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:23:52Z] W7 bull_normal exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:23:56Z] W8 bull_low exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:24:00Z] W9 bear_high exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:24:03Z] W10 bear_low exposure=0.0000 orders=0 degenerate=True alpha_eq_t=-
+[2026-12-07T14:25:02Z] pathB W1 exposure=0.0976 orders=13 alpha_eq=0.00022856829790300504 boot_lo=-0.00036165706193797155
+[2026-12-07T14:25:04Z] pathB W2 exposure=0.3183 orders=19 alpha_eq=0.0001761090401511341 boot_lo=-0.00033492898812566963
+[2026-12-07T14:25:06Z] pathB W3 exposure=0.2058 orders=4 alpha_eq=-0.00029007652226117203 boot_lo=-0.0008293194842539063
+[2026-12-07T14:25:08Z] pathB W4 exposure=0.0735 orders=4 alpha_eq=0.00034978172284496093 boot_lo=6.923313879046077e-05
+[2026-12-07T14:25:10Z] pathB W5 exposure=0.0000 orders=0 alpha_eq=None boot_lo=None
+[2026-12-07T14:25:13Z] pathB W6 exposure=0.0155 orders=1 alpha_eq=3.4006342231097275e-05 boot_lo=-4.1399641063042956e-05
+[2026-12-07T14:25:15Z] pathB W7 exposure=0.0850 orders=8 alpha_eq=0.0004706515867157463 boot_lo=6.678776320043659e-05
+[2026-12-07T14:25:19Z] pathB W8 exposure=0.0028 orders=3 alpha_eq=1.0509431466362122e-05 boot_lo=-6.269361705463694e-06
+[2026-12-07T14:25:23Z] pathB W9 exposure=0.2958 orders=15 alpha_eq=0.0004469131369145498 boot_lo=-0.0003014007739954018
+[2026-12-07T14:25:27Z] pathB W10 exposure=0.1908 orders=12 alpha_eq=0.00019046728071490224 boot_lo=-0.0002626233717591538
+[2026-12-07T14:25:28Z] model cards written: 18 -> D:\crypto\CryptoRadar_2.0\EXPERIMENTS\results\run4\model_cards

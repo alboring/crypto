@@ -196,3 +196,10 @@ run_strategies.py 哈希均不符；research_config_sha256 与 prereg_sha256 亦
 | ISO-02 | High | 审计脚本用 BTC 索引掩码 SOL（历史长度不同）→ 崩溃，`check_split_isolation.py` 与 `check_gate_point_in_time.py` 长期处于「跑不起来」状态 | `SRC/audit/check_split_isolation.py` / `check_gate_point_in_time.py` / `run_oos.py`（修复前 IndexError） | **已修复**：按币种各自建掩码；现 9/9 组合 0 泄漏、0 前瞻违规 |
 | RUN-01 | Medium | 全部阶段共用 `EXPERIMENTS/results/`，新轮次会覆写旧轮次产物 | `SRC/common/util.py:RESULTS` 与 6 处硬编码路径 | **已修复**：新增 `SRC/pipeline/run_context.py`（一轮一目录，环境变量 `CRYPTO_RADAR_RUN_ID`）；run3 产物全部在 `EXPERIMENTS/results/run3/` |
 | — | — | **run3 结果（事实）**：18 任务 1 PASS / 9 FAIL / 8 证据不足；ETH_7_top_risk 通过全部门禁；正式路径 A 仍 0 暴露、0 可比窗口；非准入观察性路径 B 有暴露但不判准入；止损线不触发 | `REPORTS/audit/run3_validation_report.md` | 记录 |
+
+## 17. A-13 阶段 2/3 结论（2026-12-07）
+
+| ID | 严重度 | 问题 | 证据 | 状态 |
+|---|---|---|---|---|
+| A-13-S2 | Info | 4 类正交候选因子的免费公开源可得性核查 | `REPORTS/audit/orthogonal_factor_probe.md`；`EXPERIMENTS/results/run4/probe/` | **全部 DROP、0 个通过**：唯一可交易量（年化永续资金费率代理）覆盖 6.2~6.9 年且归档不可变，但与四维量共线 max&#124;rho&#124; = 0.900，且项目因子池已含 funding_rate；3M 交割基差源（CM 归档 404 / Deribit 无过期清单 / OKX 无 USDT 交割）、稳定币借贷利率（CoinPaprika 402 / Aave 改版）、市值占比（总市值 400 / 历史 401、402）、链上宏观（CoinMetrics 403 + 实体聚类修订风险）均不可得 |
+| A-13-S3 | High | 滚动 Walk-Forward + 悲观成本下的终局判定 | `REPORTS/audit/run4_validation_report.md`；`EXPERIMENTS/results/run4/` | **硬退出条款触发**：路径 A 10/10 窗口零暴露、0 可比窗口；0 个底部机会任务通过准入 → 系统定性为「Regime 条件概率观察与仓位纪律工具」，停止主动买入信号研发 |

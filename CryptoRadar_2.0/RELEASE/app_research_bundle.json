@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at_utc": "2026-12-07T12:56:43.514714+00:00",
+    "generated_at_utc": "2026-12-07T14:25:37.336570+00:00",
     "bundle_version": "1.0",
     "research_status": "RESEARCH_OBSERVATION",
     "rule_version": "prereg_v1.0 (A-01/A-02/A-03)",
@@ -7504,7 +7504,7 @@
   "versions": {
     "data_snapshot_sha256": "0e6e503672ad026861221e30940275336d844142eb18486039b9870c5910fddc",
     "research_config_sha256": "3e99ffec41347564c04cc636ae0144283972d102b6c34edd6f04b0af91e5a732",
-    "prereg_sha256": "af1568cdb073b6e1f13cfc7f6a2ed03a3eb10c380d72e1ace55e1ffb402fd35f",
+    "prereg_sha256": "8e3edd7340addf7594cb69a7b0ebf0cd549a2aa9a89578b57fce4f7e2b720fee",
     "baseline_sha256": "be2ed4e8fbe0815197a054e410d272f1dd26ca3129d5a00936dc5f966fee324f"
   }
 }

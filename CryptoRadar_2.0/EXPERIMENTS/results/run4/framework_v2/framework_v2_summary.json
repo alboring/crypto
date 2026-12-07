@@ -1,0 +1,35 @@
+{
+  "amendment": "A-13 (approved 2026-12-07)",
+  "run_id": "run4",
+  "primary_evaluation": "rolling multi-window walk-forward (single OOS window is no longer the primary admission basis)",
+  "cost_scenarios": {
+    "admission_basis": "pessimistic",
+    "pessimistic_round_trip": 0.006
+  },
+  "windows": 10,
+  "degenerate_windows": 10,
+  "comparable_windows": 0,
+  "pessimistic_alpha_ci_lower_bound_positive_windows": 0,
+  "pessimistic_total_orders": 0,
+  "pessimistic_windows_with_exposure": 0,
+  "alpha_ci_lower_bound_positive_windows": 0,
+  "alpha_significant_windows": 0,
+  "strategy_beats_equal_exposure_windows": 0,
+  "strategy_beats_vol_target_windows": 0,
+  "constraint_violations_total": 0,
+  "base_rate_30d_min": 0.27472527472527475,
+  "base_rate_30d_max": 0.6721311475409836,
+  "regimes_covered": [
+    "bear_high",
+    "bear_low",
+    "bear_normal",
+    "bull_high",
+    "bull_low",
+    "bull_normal",
+    "range_normal"
+  ],
+  "gate_summary": {
+    "alpha_gate": "alpha vs equal-exposure B&H, 95% CI lower bound > 0",
+    "exposure_floor": "avg exposure >= 2% AND fills >= 3"
+  }
+}
