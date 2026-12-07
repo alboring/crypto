@@ -1,14 +1,14 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T11:42:09Z
+生成时间: 2026-12-07T12:02:32Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 7006 | 136ad0ea21d8e71b |
 | CHANGELOG.md | 5881 | 2c84dad459278cd1 |
-| DELIVERY_MANIFEST.md | 31122 | 2cb8665adf26d5d8 |
+| DELIVERY_MANIFEST.md | 31890 | e285abaaae0f377e |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 4102 | 3fd091587c99b329 |
+| STATUS.md | 4287 | 136f9e24e233b613 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 669720 | 85a2fb6c88047e30 |
@@ -104,6 +104,14 @@
 | EXPERIMENTS/results/post_p0_retrain/post_p0_fix_windows.csv | 647 | ad568b3da73d4591 |
 | EXPERIMENTS/results/post_p0_retrain/post_p0_retrain_report.md | 4919 | 39a057e3c85d341a |
 | EXPERIMENTS/results/post_p0_retrain/stage3_model_summary_run2.json | 148180 | 9c9347f6c9034a07 |
+| EXPERIMENTS/results/post_p0_retrain/activation_debug/activation_by_symbol.csv | 527 | 9d86af43f4040e21 |
+| EXPERIMENTS/results/post_p0_retrain/activation_debug/day_level_diffs.csv | 5535 | 7cfd66443093d1ad |
+| EXPERIMENTS/results/post_p0_retrain/activation_debug/path_A_full_split_days.csv | 89594 | 00703001c47df4f7 |
+| EXPERIMENTS/results/post_p0_retrain/activation_debug/path_B_window_days.csv | 382134 | 2c80a850fb69b923 |
+| EXPERIMENTS/results/post_p0_retrain/activation_debug/reproduction_by_scope.csv | 580 | ff773630bcd40761 |
+| EXPERIMENTS/results/post_p0_retrain/activation_debug/reproduction_by_window.csv | 560 | e479cca172add5bb |
+| EXPERIMENTS/results/post_p0_retrain/activation_debug/summary.json | 256 | a52b846bd6061627 |
+| EXPERIMENTS/results/post_p0_retrain/activation_debug/tier_diff_transitions.csv | 164 | d640c11ff419856f |
 | EXPERIMENTS/results/post_p0_retrain/model_cards/BTC_30_bottom_opportunity_model_card.md | 1347 | 0a2ccfbf5674093a |
 | EXPERIMENTS/results/post_p0_retrain/model_cards/BTC_30_top_risk_model_card.md | 1327 | a9cf39ce881064f0 |
 | EXPERIMENTS/results/post_p0_retrain/model_cards/BTC_7_bottom_opportunity_model_card.md | 893 | 3a2e50d86bcc5315 |
@@ -294,6 +302,7 @@
 | REPORTS/audit/05_task_backlog.md | 5333 | 5f981b96787113c6 |
 | REPORTS/audit/FIX_NOTES_iso01_leak01.md | 5418 | f6332804a0680a5f |
 | REPORTS/audit/README.md | 1739 | 47b165b5a92a6ad5 |
+| REPORTS/audit/activation_intersection_discrepancy.md | 13335 | 741a1e73eb03d269 |
 | REPORTS/audit/post_p0_fix_validation.md | 5139 | 860fa9e1dcda4e3c |
 | REPORTS/audit/post_p0_prob_analysis.md | 9949 | b263f7b2834ff552 |
 | REPORTS/audit/post_p0_retrain_report.md | 4919 | 39a057e3c85d341a |
@@ -368,6 +377,7 @@
 | SRC/pipeline/_write_report.py | 8464 | 5e985ca07586be7e |
 | SRC/pipeline/build_delivery_manifest.py | 3013 | 93022e6f4e068d46 |
 | SRC/pipeline/pipeline_common.py | 7318 | 573fb6af1121ad69 |
+| SRC/pipeline/run_activation_debug.py | 5143 | 975aabeb27105cbd |
 | SRC/pipeline/run_app_bundle.py | 10594 | 91572cd6f8c44538 |
 | SRC/pipeline/run_diagnostics.py | 4934 | de3358596cf21e60 |
 | SRC/pipeline/run_framework.py | 6208 | a408993cb14dddee |
@@ -383,7 +393,7 @@
 | SRC/portfolio/position.py | 4654 | 53ba15f82599dd50 |
 | SRC/strategies/regime_gate.py | 9446 | 54927799bb247e94 |
 
-文件数: **378**，合计 **30.48 MB**（不含原始行情快照与构建产物）
+文件数: **388**，合计 **30.96 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 

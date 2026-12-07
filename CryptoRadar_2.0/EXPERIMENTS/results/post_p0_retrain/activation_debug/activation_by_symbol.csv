@@ -1,0 +1,4 @@
+symbol,A_symbol_days,A_act_days,A_gate_ok_days,A_gate_and_act,B_symbol_days,B_act_days,B_gate_and_act,p_max,conf_max,ece_val,confidence_calibration,confidence_regime_support,cert_max_at_p_max,conf_ceiling_cal_x_0.5,can_reach_conf_050
+BTC,432,33,12,0,1832,294,0,0.7857142857142857,0.5,4.9614362272626046e-17,1.0,0.5,1.0,0.5,True
+ETH,432,0,39,0,1832,0,0,1.0,0.4548463786587617,0.09030724268247656,0.9096927573175234,0.5,1.0,0.454846,False
+SOL,432,0,33,0,1832,0,0,0.4652014652014652,,0.0,1.0,0.5,0.056853855303467725,0.5,True

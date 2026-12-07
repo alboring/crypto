@@ -9,6 +9,7 @@
 > （5 个数据集哈希失效）、报告与 18 张模型卡早于最后一次重训、门控使用了含评估窗口的
 > 全样本统计、VAL 与 OOS 之间存在隔离带方向错误。
 > 详见 REPORTS/audit/（6 份交付物）与 REPORTS/audit/02_issue_register.md（问题登记册）。
+> 激活计数口径已复核：OOS 上 p≥0.55 ∧ conf≥0.50 为 **33 天**（非 0），门控∧激活交集为 0；见 `REPORTS/audit/activation_intersection_discrepancy.md`。
 > **在 P0 修复完成前，本看板中的数字只能作为历史记录，不得用于任何准入或投资判断。**
 
 ## 一句话
