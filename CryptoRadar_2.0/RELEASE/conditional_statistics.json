@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-07T14:52:57.619379+00:00",
+ "generated_at_utc": "2026-12-07T16:10:57.470232+00:00",
  "source": "CryptoRadar_2.0 research dataset (Binance spot + Gate/Binance funding + F&G)",
  "disclaimer": "条件概率来自历史样本，不是预测保证；每格都给出独立事件数 n_eff，样本不足时该格不可用。研究模型未准入，本表仅用于解释历史关系。",
  "buckets": {

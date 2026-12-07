@@ -119,6 +119,49 @@ def write_json(path: str, payload) -> str:
     return path
 
 
+def sanitize_nonfinite(value):
+    """Recursively replace every non-finite float (NaN / Infinity) with None.
+
+    Python's json module writes bare ``NaN`` / ``Infinity`` tokens by default.
+    Those tokens are not valid RFC 8259 JSON and Android's org.json parser
+    rejects the whole document, which silently killed the research page.
+    """
+    import math
+    import numbers
+
+    if isinstance(value, dict):
+        return {str(key): sanitize_nonfinite(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [sanitize_nonfinite(item) for item in value]
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, numbers.Integral):
+        return int(value)
+    if isinstance(value, numbers.Real):
+        as_float = float(value)
+        return as_float if math.isfinite(as_float) else None
+    return value
+
+
+def write_json_strict(path: str, payload) -> str:
+    """Write RFC 8259 JSON: non-finite floats become null and NaN is rejected."""
+    ensure_dir(os.path.dirname(path))
+    cleaned = sanitize_nonfinite(payload)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(cleaned, fh, indent=2, ensure_ascii=False, default=str, allow_nan=False)
+    return path
+
+
+def load_json_strict(path: str):
+    """Load JSON and fail loudly on the NaN / Infinity / -Infinity tokens."""
+
+    def _reject(name):
+        raise ValueError("non-RFC 8259 constant in JSON: " + name)
+
+    with open(path, "r", encoding="utf-8") as fh:
+        return json.load(fh, parse_constant=_reject)
+
+
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 

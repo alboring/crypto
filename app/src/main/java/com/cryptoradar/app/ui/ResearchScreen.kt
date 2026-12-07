@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.data.local.ResearchBundle
+import com.cryptoradar.app.data.local.ResearchBundleLoadResult
 import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.domain.model.DriftStatus
 import com.cryptoradar.app.data.local.ResearchHorizon
@@ -61,9 +62,28 @@ private val TnumStyle = TextStyle(fontFeatureSettings = "tnum")
  * it never changes model rules - the admission banner is part of the layout so
  * a non-admitted model can never be read as a buy recommendation.
  */
+/**
+ * Human readable reason for a failed research bundle load.
+ *
+ * A missing asset and a malformed payload are different problems, and the
+ * malformed case must show the parser's own summary so the offending field can
+ * be found (the historical cause was a bare `NaN` token written by Python).
+ */
+internal fun describeResearchLoadFailure(result: ResearchBundleLoadResult): String? = when (result) {
+    is ResearchBundleLoadResult.Loaded -> null
+    is ResearchBundleLoadResult.AssetMissing ->
+        "未找到资产 ${result.assetName}。请先运行 CryptoRadar_2.0 流水线生成研究快照。"
+    is ResearchBundleLoadResult.ParseFailed ->
+        "JSON 解析失败（${result.assetName}）：${result.detail}\n" +
+            "研究数据包必须是严格 RFC 8259 JSON，不得含 NaN / Infinity 等非标准字面量。"
+    is ResearchBundleLoadResult.ReadFailed ->
+        "资产读取失败（${result.assetName}）：${result.detail}"
+}
+
 @Composable
 fun ResearchScreen(
     bundle: ResearchBundle?,
+    loadError: String? = null,
     driftAssessments: List<DriftAssessment> = emptyList(),
     onExportSnapshots: (() -> Unit)? = null,
     driftReviewText: String? = null,
@@ -86,7 +106,8 @@ fun ResearchScreen(
             Text("研究快照不可用", color = RadarCrash, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             Text(
-                "未找到 research_bundle.json 资产。请先运行 CryptoRadar_2.0 流水线生成研究快照。",
+                loadError
+                    ?: "未找到 research_bundle.json 资产。请先运行 CryptoRadar_2.0 流水线生成研究快照。",
                 color = RadarTextSecondary,
                 style = MaterialTheme.typography.bodySmall,
             )

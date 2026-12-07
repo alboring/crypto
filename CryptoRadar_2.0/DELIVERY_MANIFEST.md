@@ -1,14 +1,14 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T16:06:47Z
+生成时间: 2026-12-07T16:26:06Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 9673 | 726bf672c2616797 |
-| CHANGELOG.md | 16139 | 6424c554f5105050 |
-| DELIVERY_MANIFEST.md | 58005 | da86a514065fe73b |
+| CHANGELOG.md | 17801 | b8ab0ff668ca7b70 |
+| DELIVERY_MANIFEST.md | 58005 | d32b7d22ebe56576 |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 10484 | 90024c883e0fa5d7 |
+| STATUS.md | 10691 | 0fd5ab63395b7260 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 669720 | 85a2fb6c88047e30 |
@@ -51,7 +51,7 @@
 | EXPERIMENTS/logs/14d_run2_chain.log | 3142 | 834851f28fe51666 |
 | EXPERIMENTS/logs/16_gcm_device_login.log | 0 | e3b0c44298fc1c14 |
 | EXPERIMENTS/logs/16_gcm_device_login.log.err | 0 | e3b0c44298fc1c14 |
-| EXPERIMENTS/logs/pipeline.log | 37377 | 8f67394b22f73cb8 |
+| EXPERIMENTS/logs/pipeline.log | 37449 | 2f9e1c979a6d0ffd |
 | EXPERIMENTS/results/conflict_log.csv | 89724 | 55157fd688763f8e |
 | EXPERIMENTS/results/framework_spike_summary.json | 395 | fa35cb955dc0cd4f |
 | EXPERIMENTS/results/framework_spike_windows.csv | 3296 | e83b521a20a276a8 |
@@ -491,15 +491,15 @@
 | EXPERIMENTS/results/screening/SOL_7_top_risk_screening.csv | 3717 | f3225fe6e7507048 |
 | EXPERIMENTS/results/screening/SOL_90_bottom_opportunity_screening.csv | 3717 | 340bc65c3f87717f |
 | EXPERIMENTS/results/screening/SOL_90_top_risk_screening.csv | 3734 | a2a9d191d561a650 |
-| RELEASE/app_research_bundle.json | 198008 | 3dce410faf8ffa7e |
-| RELEASE/conditional_statistics.json | 116700 | 2eaa935cb254d957 |
-| RELEASE/drift_expectations.json | 6648 | e20a060cdeddeda4 |
+| RELEASE/app_research_bundle.json | 198012 | e27a2dac76e6bcc7 |
+| RELEASE/conditional_statistics.json | 116700 | 146623c7f588cb52 |
+| RELEASE/drift_expectations.json | 6648 | 26dc9684086b6205 |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2272868 | 35f5f309b2a40ad5 |
+| RELEASE/apk/app-release.apk | 2272736 | 8303e8a1c0aaff08 |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
-| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3148721 | 27920d0c5d8b3f41 |
+| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3150190 | 0d7343af52463b2f |
 | RELEASE/model_cards/BTC_30_bottom_opportunity_model_card.md | 1447 | 3c6b244d8f4f94d0 |
 | RELEASE/model_cards/BTC_30_top_risk_model_card.md | 1542 | 80c7e606c18ef07e |
 | RELEASE/model_cards/BTC_7_bottom_opportunity_model_card.md | 1457 | 68406cc6742ae2a7 |
@@ -584,7 +584,7 @@
 | SRC/backtest/engine.py | 16768 | 570d2731b1a1a252 |
 | SRC/calibration/calibration.py | 10281 | 8e1e5eae0ad64be5 |
 | SRC/common/metrics.py | 8717 | 834f93a91d32ed2c |
-| SRC/common/util.py | 4590 | f8db5f1aed1466d7 |
+| SRC/common/util.py | 6141 | 0c7b6f4e262340b4 |
 | SRC/data/build_manifest.py | 5920 | 2936ef69ab7b787c |
 | SRC/data/dataset.py | 9204 | a43631795e4ca16e |
 | SRC/data/extend_history.py | 6321 | 539d40654d72502d |
@@ -619,9 +619,9 @@
 | SRC/pipeline/build_delivery_manifest.py | 3013 | 93022e6f4e068d46 |
 | SRC/pipeline/compare_conf_support_fix.py | 7051 | 1772546046122d66 |
 | SRC/pipeline/pipeline_common.py | 7318 | 573fb6af1121ad69 |
-| SRC/pipeline/refresh_research_bundle.py | 3764 | 50d56b4d789f0c99 |
+| SRC/pipeline/refresh_research_bundle.py | 4752 | e895b9fcda746dbf |
 | SRC/pipeline/run_activation_debug.py | 5355 | e54fbc0f8e3947a7 |
-| SRC/pipeline/run_app_bundle.py | 10600 | f481724582c7a756 |
+| SRC/pipeline/run_app_bundle.py | 10829 | 3bd868dfdfce4677 |
 | SRC/pipeline/run_context.py | 2798 | b7e83c344f78d324 |
 | SRC/pipeline/run_diagnostics.py | 4934 | de3358596cf21e60 |
 | SRC/pipeline/run_exploratory_gate_only.py | 8849 | 7ff103eabe21b947 |
@@ -640,9 +640,10 @@
 | SRC/pipeline/write_run4_report.py | 11898 | d035336506243562 |
 | SRC/portfolio/position.py | 4654 | 53ba15f82599dd50 |
 | SRC/strategies/regime_gate.py | 9446 | 54927799bb247e94 |
+| SRC/tests/test_app_bundle_json_strict.py | 2248 | be6df20aa4ec0dc0 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **637**，合计 **37.63 MB**（不含原始行情快照与构建产物）
+文件数: **638**，合计 **37.63 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 

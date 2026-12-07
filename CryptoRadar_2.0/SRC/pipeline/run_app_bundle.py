@@ -19,7 +19,8 @@ SRC_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if SRC_ROOT not in sys.path:
     sys.path.insert(0, SRC_ROOT)
 
-from common.util import RELEASE, RESULTS, ROOT, ensure_dir, sha256_file, write_json  # noqa: E402
+from common.util import (RELEASE, RESULTS, ROOT, ensure_dir,  # noqa: E402
+                             load_json_strict, sha256_file, write_json_strict)
 from pipeline.pipeline_common import build_all, load_config  # noqa: E402
 from pipeline.run_context import SELECTION_JSON, SUMMARY_JSON  # noqa: E402
 from pipeline.run_strategies import (_apply_regime_support, _regime_support,  # noqa: E402
@@ -224,9 +225,12 @@ def main():
 
     ensure_dir(ASSET_DIR)
     out_asset = os.path.join(ASSET_DIR, "research_bundle.json")
-    write_json(out_asset, bundle)
+    write_json_strict(out_asset, bundle)
     out_release = os.path.join(RELEASE, "app_research_bundle.json")
-    write_json(out_release, bundle)
+    write_json_strict(out_release, bundle)
+    # RFC 8259 gate: re-read both files and fail loudly on NaN / Infinity tokens.
+    for path in (out_asset, out_release):
+        load_json_strict(path)
     print("bundle written:", out_asset, os.path.getsize(out_asset), "bytes")
     print("symbols:", [s["symbol"] for s in symbol_entries], "history:", len(history_rows))
     return 0

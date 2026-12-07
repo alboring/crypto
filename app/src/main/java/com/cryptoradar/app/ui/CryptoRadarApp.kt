@@ -36,6 +36,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.ResearchBundleLoader
+import com.cryptoradar.app.data.local.ResearchBundleLoadResult
 import com.cryptoradar.app.data.repository.SnapshotExporter
 import com.cryptoradar.app.ui.theme.RadarBackground
 import com.cryptoradar.app.ui.theme.RadarCard
@@ -64,7 +65,15 @@ fun CryptoRadarApp(
         stringResource(R.string.error_network_generic),
     )
     val testBlockedMessage = stringResource(R.string.msg_test_blocked)
-    val researchBundle = remember { ResearchBundleLoader.load(context) }
+    // The loader keeps the failure reason (missing asset vs. malformed JSON) so
+    // the research page can tell the user what is actually broken.
+    val researchLoadResult = remember { ResearchBundleLoader.load(context) }
+    val researchBundle = remember(researchLoadResult) {
+        (researchLoadResult as? ResearchBundleLoadResult.Loaded)?.bundle
+    }
+    val researchLoadError = remember(researchLoadResult) {
+        describeResearchLoadFailure(researchLoadResult)
+    }
     // The drift monitor (A-06.2) needs the read-only research bundle for the
     // expectations and the app's own Room snapshots for the observation.
     LaunchedEffect(researchBundle) { viewModel.setResearchBundle(researchBundle) }
@@ -192,6 +201,7 @@ fun CryptoRadarApp(
                 )
                 RadarDestination.RESEARCH -> ResearchScreen(
                     bundle = researchBundle,
+                    loadError = researchLoadError,
                     driftAssessments = driftAssessments,
                     onExportSnapshots = onExportSnapshots,
                     driftReviewText = driftReviewText,

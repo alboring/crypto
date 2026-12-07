@@ -4,7 +4,10 @@ import com.cryptoradar.app.domain.model.DriftExpectation
 import com.cryptoradar.app.domain.model.DriftThresholds
 
 import android.content.Context
+import java.io.FileNotFoundException
+import java.io.IOException
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 /**
@@ -193,14 +196,51 @@ data class ResearchBundle(
     }
 }
 
+/**
+ * Outcome of loading the read-only research bundle.
+ *
+ * The failure modes are kept apart on purpose: a missing asset and a malformed
+ * payload need different fixes. The loader used to collapse both into a silent
+ * `null` via `getOrNull()`, which is why a single bare `NaN` token degraded the
+ * whole research page to "unavailable" with no diagnostic at all.
+ */
+sealed interface ResearchBundleLoadResult {
+    data class Loaded(val bundle: ResearchBundle) : ResearchBundleLoadResult
+
+    data class AssetMissing(val assetName: String) : ResearchBundleLoadResult
+
+    data class ParseFailed(val assetName: String, val detail: String) : ResearchBundleLoadResult
+
+    data class ReadFailed(val assetName: String, val detail: String) : ResearchBundleLoadResult
+}
+
+/** Single-line, length-capped summary of a failure so the UI can show it. */
+private fun Throwable.describeForUser(): String {
+    val raw = message?.takeIf { it.isNotBlank() } ?: this::class.java.simpleName
+    return raw.replace(Regex("\\s+"), " ").trim().take(180)
+}
+
 object ResearchBundleLoader {
 
-    private const val ASSET_NAME = "research_bundle.json"
+    const val ASSET_NAME = "research_bundle.json"
 
-    fun load(context: Context): ResearchBundle? = runCatching {
+    /** Loads and parses the bundle while keeping the failure reason visible. */
+    fun load(context: Context): ResearchBundleLoadResult = try {
         val raw = context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() }
-        parse(JSONObject(raw))
-    }.getOrNull()
+        ResearchBundleLoadResult.Loaded(parse(JSONObject(raw)))
+    } catch (e: FileNotFoundException) {
+        ResearchBundleLoadResult.AssetMissing(ASSET_NAME)
+    } catch (e: JSONException) {
+        ResearchBundleLoadResult.ParseFailed(ASSET_NAME, e.describeForUser())
+    } catch (e: IOException) {
+        ResearchBundleLoadResult.ReadFailed(ASSET_NAME, e.describeForUser())
+    } catch (e: RuntimeException) {
+        ResearchBundleLoadResult.ParseFailed(ASSET_NAME, e.describeForUser())
+    }
+
+    /** Convenience accessor for callers that only need the bundle itself. */
+    fun loadBundle(context: Context): ResearchBundle? =
+        (load(context) as? ResearchBundleLoadResult.Loaded)?.bundle
 
     private fun parse(root: JSONObject): ResearchBundle {
         val meta = root.optJSONObject("meta") ?: JSONObject()

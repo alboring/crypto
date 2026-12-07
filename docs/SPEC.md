@@ -153,6 +153,7 @@ Uses post-ETF calibrated Mayer thresholds, and the same current price, daily/wee
 
 - **Navigation**: Bottom bar switching between **Radar Dashboard (`雷达看板`)** and **Settings (`参数设置`)**.
 - **Visual system**: Fixed deep-gray palette: background `#0B0E14`, cards `#131722`, sheets/dialogs `#1C2230`. Cards use zero elevation and a 1 dp `Color.White.copy(alpha = 0.06f)` border. Use only `#00C087` for entry, `#F6465D` for exit, and `#F0B90B` for high-risk emphasis. All Material typography uses `fontFeatureSettings = "tnum"`.
+- **Launcher icon**: The adaptive icon (`mipmap-anydpi-v26/ic_launcher*.xml`) is vector only - no raster launcher assets. The foreground is a single Bitcoin mark (one bold `B` with the two counters cut by `evenOdd`, plus the four axis ticks) in Bitcoin orange `#F7931A`; the background is the dark `#16212E → #080D14` gradient. Every element stays inside the 72 dp adaptive-icon safe zone (the ticks protrude only 5 dp), so no launcher mask clips the mark, and the monochrome (themed icon) layer reuses the same silhouette.
 - **Dashboard**:
   - Content order: all-market `MarketRadarRow`, market radar overview, primary bottom/top score ring, two-column four-factor grid with bottom/top tabs, native `Canvas` 90D close line + 200D SMA dashed line and current calculator tier overlays, optional AI diagnostic, and embedded batch calculator. Radar items sort by the selected mode's score and select the matching symbol. The calculator exposes only its input and result table; a top-right settings control opens the strategy sheet.
   - Coin summary: Symbol, live price, 24h %, live funding rate, a circular gauge for the primary score, compact bottom/top labels, and flash-crash state. The expanded details include the content order above and the existing delete gestures.
@@ -177,6 +178,7 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 3. **Math & Parsing Precision**: Verify OKX array ascending sort, Wilder RSI-14 formula accuracy, funding rate decimal scaling (`-0.0003` vs `-0.03`), and DCA calculator zero-input safety.
 4. **Android 13/14+ & Release Safety**: Verify `POST_NOTIFICATIONS` runtime permission flow, `FLAG_IMMUTABLE` on `PendingIntent`, `ON_STOP`/`ON_START` WebSocket lifecycle binding, `sample(250L)` UI throttling, `usesCleartextTraffic="false"`, and complete `proguard-rules.pro` (`-keep` on all DTOs/models/Retrofit interfaces).
 5. **Final Output**: Provide a concise audit table mapping each requirement to `[PASS]` or `[FIXED]` with exact file names.
+6. **Payload Integrity**: Verify `app/src/main/assets/research_bundle.json` and `CryptoRadar_2.0/RELEASE/app_research_bundle.json` are byte-identical strict RFC 8259 JSON (no `NaN` / `Infinity`), that `ResearchBundleLoader` reports asset-missing and parse-failure separately instead of collapsing both into `null`, and that every element of the adaptive launcher icon stays inside the 72 dp safe zone.
 
 ---
 
@@ -189,7 +191,14 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 
 - 入口：底部导航新增「研究快照」标签页（`RadarDestination.RESEARCH`）。
 - 数据源：内置资产 `app/src/main/assets/research_bundle.json`，由研究流水线
-  `SRC/pipeline/run_app_bundle.py` 生成（46 KB），只读、冻结、带版本哈希。
+  `SRC/pipeline/run_app_bundle.py` 生成（约 193 KB），只读、冻结、带版本哈希。
+- **严格 JSON 门禁**：研究数据包必须是严格 RFC 8259 JSON。Python 导出端在序列化前递归
+  把所有非有限浮点（`NaN` / `Inf` / `-Inf`）归一为 `null`，并以 `allow_nan=False` 写出，
+  写完立即以 `json.loads(..., parse_constant=...)` 复核；`SRC/tests/` 下的门禁单测与
+  `SRC/pipeline/refresh_research_bundle.py` 都会在 CI 中拒绝任何 `NaN` / `Infinity`。
+  App 侧 `ResearchBundleLoader` 区分「资产不存在」与「JSON 解析失败」并显示异常摘要，
+  不再用 `getOrNull()` 静默吞没；Android 单测直接读取仓库内的 `research_bundle.json`
+  做严格解析与非有限字面量扫描，任何非 RFC 8259 字符都在单测阶段直接失败。
 - 解析：`ResearchBundleLoader` 使用 `org.json` 手动解析，**不引入反射式 DTO**，
   不新增网络依赖。
 - 硬边界：

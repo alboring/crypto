@@ -338,3 +338,4 @@
 [2026-12-07T14:25:27Z] pathB W10 exposure=0.1908 orders=12 alpha_eq=0.00019046728071490224 boot_lo=-0.0002626233717591538
 [2026-12-07T14:25:28Z] model cards written: 18 -> D:\crypto\CryptoRadar_2.0\EXPERIMENTS\results\run4\model_cards
 [2026-12-07T14:52:57Z] conditional statistics rows=1179 actionable=365
+[2026-12-07T16:10:57Z] conditional statistics rows=1179 actionable=365

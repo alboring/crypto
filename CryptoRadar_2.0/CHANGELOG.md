@@ -1,6 +1,6 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
-## v1.6 — 2026-12-07 App 0.5：AI 只读审计升级（模式感知提示词 / 研究准入事实 / R1 兼容 / 漂移复盘）
+## v1.6 — 2026-12-07 App 0.5：AI 只读审计升级 + research_bundle 严格 JSON 修复 + 比特币标识图标
 
 | 项 | 内容 |
 |---|---|
@@ -11,12 +11,14 @@
 | 研究上下文 | 新增只读 `research_context`：研究状态 `RESEARCH_OBSERVATION`、准入任务列表、底部准入数、当前币种 `market_regime_v2`（标注为快照近似归属）、对应条件格 30 日胜率 + Wilson 95% CI + `n_eff`、当前 `DriftMonitor` 四态；系统提示要求 `counter_evidence` 交叉核验 regime 条件概率与漂移状态，上涨 regime 或样本不足时须显式提示四维分历史有效性较弱 |
 | 持仓上下文 | 新增**可选、纯本地**持仓输入（仓位% / 均价 USDT，DataStore Preferences，默认空，永不连接交易所账户）；非空时由 `AiContextBuilder` 写入 `hold_risk_context` |
 | 漂移复盘 | 研究页新增「AI 复盘近期实盘漂移（只读）」：仅用户显式点击且 API Key 非空时触发，发送最多 20 条已回填 7/30 日结果的 Room `drift` 快照 + 漂移状态，输出 `discipline_check` + `counter_evidence`；不自动执行、不后台轮询、不接受档位建议 |
-| 测试 | 新增 `app/src/test/.../DeepSeekAuditContextTest.kt`（9 项，覆盖提示词分支 / BOTTOM 档位防护 / 准入事实 / R1 预算 / JSON 抽取 / research_context 与 hold_risk_context 组装）；Android mockable jar 的 `org.json` 为桩件（`JSONObject.NULL` 为 null、实例方法抛 Stub!），故新增 **test-only** 依赖 `org.json:json`（不进入 APK，运行时仍用平台 org.json） |
-| 文档 | `docs/SPEC.md` §2.5 / §4 / §6 同步；`app/proguard-rules.pro` 增补 `ResearchContextPayload` 与 `HoldRiskContext` keep 边界 |
-| 发布产物 | `RELEASE/apk/app-release.apk`（2272868 字节）与 `RELEASE/frozen_versions/r8-mapping-release.txt.gz` 随本次重建同步 |
+| **NaN 根因与修复** | 真机「研究快照不可用」的根因是 `research_bundle.json` 含 Python `json.dump` 写出的裸 `NaN`（第 1550–1554 行），Android `org.json` 整份解析失败，而 `ResearchBundleLoader.load()` 的 `getOrNull()` 把异常静默吞掉。修复：① `common/util.py` 新增 `sanitize_nonfinite` / `write_json_strict` / `load_json_strict`，导出端递归把非有限浮点归一为 `null` 并以 `allow_nan=False` 写出；② `run_app_bundle.py` 写完立即严格复核，`refresh_research_bundle.py` 增加严格 JSON 门禁；③ 新增 `SRC/tests/test_app_bundle_json_strict.py`（4 项）作为 CI 门禁；④ Android 侧加载器改为 `ResearchBundleLoadResult`（`Loaded` / `AssetMissing` / `ParseFailed` / `ReadFailed`），页面显示具体异常摘要，不再静默为 null；⑤ 新增 `ResearchBundleJsonStrictTest`（3 项）直接读取仓库资产做严格解析与非有限字面量扫描 |
+| **图标** | 0.5 版启动图标换用比特币标识：纯矢量自适应图标（无位图资产），前景为一个粗体 `B`（两个内腔用 `evenOdd` 挖出）+ 四个轴向刻度，比特币橙 `#F7931A`，背景沿用深色渐变 `#16212E → #080D14`；所有元素落在 72dp 安全区内（刻度仅外凸 5dp），任何启动器遮罩都不会切到字形，单色（主题图标）层复用同一轮廓 |
+| 测试 | 新增 `app/src/test/.../DeepSeekAuditContextTest.kt`（9 项，覆盖提示词分支 / BOTTOM 档位防护 / 准入事实 / R1 预算 / JSON 抽取 / research_context 与 hold_risk_context 组装）与 `ResearchBundleJsonStrictTest.kt`（3 项，严格 JSON 与资产一致性）；因 Android mockable jar 的 `org.json` 为桩件（`JSONObject.NULL` 为 null、实例方法抛 Stub!），新增 **test-only** 依赖 `org.json:json`（不进入 APK，运行时仍用平台 org.json）。研究端单测 `python -m unittest discover -s SRC/tests` 12 项 0 失败 |
+| 文档 | `docs/SPEC.md` §2.5 / §4 / §5 / §6.1 同步（模式感知提示词、R1 兼容、严格 JSON 门禁、启动图标）；`app/proguard-rules.pro` 增补 `ResearchContextPayload` 与 `HoldRiskContext` keep 边界 |
+| 发布产物 | `RELEASE/apk/app-release.apk`（2272736 字节）与 `RELEASE/frozen_versions/r8-mapping-release.txt.gz` 随本次重建同步；`RELEASE/app_research_bundle.json` 与 App 资产字节级一致 |
 | 边界 | 未改任何研究参数 / 阈值 / 门槛 / 权重 / 模型定义；AI 仍为只读审计，不改量化得分、不产生买入信号；无下单接口、无后端、无私钥、核心功能免 Key |
 
-release APK：2272868 字节，SHA-256 `35f5f309b2a40ad5cd1bc75ceea7172c6aa330c3ae7dfd033a3f30a6d3bb0b1f`，apksigner v2+v3 通过，APK 内资产与 RELEASE 副本三方一致；App 单测 51 项 0 失败；`lintRelease` 0 error（8 warning，均为既有基线外历史项）。
+release APK：2272736 字节，SHA-256 `8303e8a1c0aaff08465c3dc43093fbfeb604a22eb3e8a76b57b81d87b0e66943`，apksigner v2+v3 通过，APK 内资产与 RELEASE 副本三方一致；App 单测 54 项 0 失败；`lintRelease` 0 error；研究端单测 12 项 0 失败。
 
 
 ## v1.5 — 2026-12-07 App 0.4：实盘信号快照回填 + 漂移监控（A-06.2）

@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+REPO_ROOT = os.path.abspath(os.path.join(ROOT, ".."))
 SRC = os.path.join(ROOT, "SRC")
 PY = sys.executable
 
@@ -33,7 +35,24 @@ OUTPUTS = [
     os.path.join(ROOT, "RELEASE", "conditional_statistics.json"),
     os.path.join(ROOT, "RELEASE", "drift_expectations.json"),
     os.path.join(ROOT, "RELEASE", "app_research_bundle.json"),
+    os.path.join(REPO_ROOT, "app", "src", "main", "assets", "research_bundle.json"),
 ]
+
+# Strict JSON gate: the bundle must stay valid RFC 8259.  Python writes bare NaN
+# tokens by default and Android's org.json rejects the whole document, which
+# made the research page unreadable on a real device.
+STRICT_JSON = [
+    os.path.join(ROOT, "RELEASE", "app_research_bundle.json"),
+    os.path.join(REPO_ROOT, "app", "src", "main", "assets", "research_bundle.json"),
+]
+
+
+def assert_strict_json(path: str) -> None:
+    def _reject(name):
+        raise ValueError("non-RFC 8259 constant in " + os.path.basename(path) + ": " + name)
+
+    with open(path, "r", encoding="utf-8") as fh:
+        json.load(fh, parse_constant=_reject)
 
 # Protected files: a maintenance refresh must leave them byte-identical.
 PROTECTED = [
@@ -74,6 +93,10 @@ def main() -> int:
         if result.returncode != 0:
             print("FAILED:", name, "exit", result.returncode)
             return result.returncode
+    print("\n==>", "strict JSON gate (no NaN / Infinity)")
+    for path in STRICT_JSON:
+        assert_strict_json(path)
+        print("   strict RFC 8259 JSON OK:", os.path.relpath(path, REPO_ROOT))
     after = {path: sha256(path) for path in PROTECTED}
     changed = [path for path in PROTECTED if before[path] != after[path]]
     if changed:

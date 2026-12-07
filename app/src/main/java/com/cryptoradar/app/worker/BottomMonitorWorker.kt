@@ -303,7 +303,7 @@ class BottomMonitorWorker(
         successes: List<SymbolScanOutcome.Success>,
         timestamp: Long,
     ) {
-        val regimes = ResearchBundleLoader.load(app.applicationContext)
+        val regimes = ResearchBundleLoader.loadBundle(app.applicationContext)
             ?.symbols
             ?.associate { entry -> entry.symbol to entry.marketRegimeV2 }
             ?: emptyMap()

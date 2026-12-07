@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at_utc": "2026-12-07T14:53:13.183081+00:00",
+    "generated_at_utc": "2026-12-07T16:11:10.297051+00:00",
     "bundle_version": "1.0",
     "research_status": "RESEARCH_OBSERVATION",
     "rule_version": "prereg_v1.0 (A-01/A-02/A-03)",
@@ -1547,11 +1547,11 @@
         "total_return": 0.0,
         "annualized_return": 0.0,
         "max_drawdown": 0.0,
-        "sharpe": NaN,
-        "sortino": NaN,
-        "profit_factor": NaN,
+        "sharpe": null,
+        "sortino": null,
+        "profit_factor": null,
         "win_rate": 0.0,
-        "avg_win_loss_ratio": NaN,
+        "avg_win_loss_ratio": null,
         "n_orders": 0,
         "constraint_violations": 0,
         "capital_utilization": null
@@ -1602,7 +1602,7 @@
     ]
   },
   "conditional_statistics": {
-    "generated_at_utc": "2026-12-07T14:52:57.619379+00:00",
+    "generated_at_utc": "2026-12-07T16:10:57.470232+00:00",
     "source": "CryptoRadar_2.0 research dataset (Binance spot + Gate/Binance funding + F&G)",
     "disclaimer": "条件概率来自历史样本，不是预测保证；每格都给出独立事件数 n_eff，样本不足时该格不可用。研究模型未准入，本表仅用于解释历史关系。",
     "buckets": {
@@ -7120,7 +7120,7 @@
     ]
   },
   "drift_expectations": {
-    "generated_at_utc": "2026-12-07T14:52:58.533952+00:00",
+    "generated_at_utc": "2026-12-07T16:10:58.517731+00:00",
     "source": "CryptoRadar 2.0 conditional statistics (research window)",
     "bucket": "score>=50",
     "note": "期望值用于实盘漂移监控；实测值来自 App 自身的 Room 信号快照。",
