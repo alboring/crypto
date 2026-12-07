@@ -1,0 +1,171 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "687dfc54551a860be378b7a1c1376fde",
+    "entities": [
+      {
+        "tableName": "alert_history",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`symbol` TEXT NOT NULL, `type` TEXT NOT NULL, `timestampMillis` INTEGER NOT NULL, `score` INTEGER, `detail` TEXT, PRIMARY KEY(`symbol`, `type`, `timestampMillis`))",
+        "fields": [
+          {
+            "fieldPath": "symbol",
+            "columnName": "symbol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestampMillis",
+            "columnName": "timestampMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "score",
+            "columnName": "score",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "detail",
+            "columnName": "detail",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "symbol",
+            "type",
+            "timestampMillis"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_alert_history_symbol_timestampMillis",
+            "unique": false,
+            "columnNames": [
+              "symbol",
+              "timestampMillis"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_alert_history_symbol_timestampMillis` ON `${TABLE_NAME}` (`symbol`, `timestampMillis`)"
+          }
+        ]
+      },
+      {
+        "tableName": "signal_snapshots",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `symbol` TEXT NOT NULL, `mode` TEXT NOT NULL, `score` INTEGER NOT NULL, `triggerPrice` REAL NOT NULL, `indicatorsJson` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `price7d` REAL, `price30d` REAL, `backtestStatus` TEXT NOT NULL, `marketRegime` TEXT, `snapshotType` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "symbol",
+            "columnName": "symbol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mode",
+            "columnName": "mode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "score",
+            "columnName": "score",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "triggerPrice",
+            "columnName": "triggerPrice",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "indicatorsJson",
+            "columnName": "indicatorsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "price7d",
+            "columnName": "price7d",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "price30d",
+            "columnName": "price30d",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "backtestStatus",
+            "columnName": "backtestStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "marketRegime",
+            "columnName": "marketRegime",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "snapshotType",
+            "columnName": "snapshotType",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_signal_snapshots_symbol_mode_createdAt",
+            "unique": false,
+            "columnNames": [
+              "symbol",
+              "mode",
+              "createdAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_signal_snapshots_symbol_mode_createdAt` ON `${TABLE_NAME}` (`symbol`, `mode`, `createdAt`)"
+          },
+          {
+            "name": "index_signal_snapshots_score_createdAt",
+            "unique": false,
+            "columnNames": [
+              "score",
+              "createdAt"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_signal_snapshots_score_createdAt` ON `${TABLE_NAME}` (`score`, `createdAt`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '687dfc54551a860be378b7a1c1376fde')"
+    ]
+  }
+}

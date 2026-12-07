@@ -1,5 +1,20 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
+## v1.5 — 2026-12-07 App 0.4：实盘信号快照回填 + 漂移监控（A-06.2）
+
+| 项 | 内容 |
+|---|---|
+| 口径对齐 | 漂移期望值以 **score≥50** 桶为条件，原快照只记 score≥用户告警阈值 → 新增独立的 **漂移快照**（type=drift，每币每日 1 条），与告警快照分开计冷却 |
+| Room 升级 | schema v2 → **v3**（新增 marketRegime / snapshotType），保留全部旧行；MIGRATION_2_3 已注册 |
+| 漂移评估器 | 新增 @@domain/engine/DriftMonitor.kt@@：严格实现 A-06.2 四态（正常/观察/降级/暂停），阈值 8/20/0.1 为预注册值；8 个单测覆盖四态与边界 |
+| 界面 | 研究页新增「实盘漂移监控（A-06.2 · 只读观察）」卡：状态、样本数（不足显示「样本积累中」）、实测命中率/收益、期望与 95% CI、无基准时显式标注 |
+| 导出 | 研究页可导出本机快照 CSV/JSON（app 私有外部目录 + FileProvider 分享，不申请存储权限），供离线对照 |
+| 研究端 | 新增**只读维护入口** @@SRC/pipeline/refresh_research_bundle.py@@：刷新条件表 + 漂移期望值 + App 数据包，并**哈希校验**受保护文件（配置/登记/快照/预注册）未变 |
+| 真机验证 | 新增 @@REPORTS/audit/app_live_drift_verification.md@@（7 项最小清单；release 包不可调试，一律用导出文件核对） |
+| 边界 | 未改任何研究参数/阈值/门槛；无下单接口、无后端、无自动调参；漂移卡为只读 |
+
+release APK：2,253,024 字节，SHA-256 @@c58bbd711703379f0d9c4f7a1ba4aaad0f0908f3702041c49f92409dd1f3756c@@，apksigner v2+v3 通过，APK 内资产与 RELEASE 副本三方一致；App 单测 42 项 0 失败。
+
 ## v1.4 — 2026-12-07 Amendment A-13：正交因子探针（阶段 2）与 run4 终局判定（阶段 3）
 
 | 项 | 内容 |

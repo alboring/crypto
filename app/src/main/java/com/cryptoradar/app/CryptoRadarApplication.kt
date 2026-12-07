@@ -7,6 +7,7 @@ import com.cryptoradar.app.data.local.SettingsRepository
 import com.cryptoradar.app.data.local.cryptoRadarSettingsDataStore
 import com.cryptoradar.app.data.local.room.CryptoRadarDatabase
 import com.cryptoradar.app.data.local.room.MIGRATION_1_2
+import com.cryptoradar.app.data.local.room.MIGRATION_2_3
 import com.cryptoradar.app.data.local.room.RoomSignalSnapshotRepository
 import com.cryptoradar.app.data.remote.NetworkModule
 import com.cryptoradar.app.data.remote.OkxApiProvider
@@ -61,7 +62,7 @@ class AppContainer(context: Context) {
         context,
         CryptoRadarDatabase::class.java,
         "cryptoradar.db",
-    ).addMigrations(MIGRATION_1_2).build()
+    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
 
     val signalSnapshotRepository = RoomSignalSnapshotRepository(database, settingsRepository)
 

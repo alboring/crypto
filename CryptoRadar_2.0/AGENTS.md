@@ -68,7 +68,7 @@ CryptoRadar_2.0/
 | `backtest/` | 执行模拟、**风险匹配基准** | `engine.py` `benchmarks.py` |
 | `audit/` | **alpha 归因**、过拟合控制 | `attribution.py` `statistics.py` |
 | `analysis/` | 条件统计、漂移期望 | `conditional_stats.py` `build_drift_expectations.py` |
-| `pipeline/` | 编排入口（**按顺序读**） | 见 §5 |
+| `pipeline/` | 编排入口（**按顺序读**）+ **只读维护入口**（条件表 + 漂移期望 + App 数据包） | 见 §5；`refresh_research_bundle.py` |
 
 ## 4. 工作纪律（每个接手者都必须遵守）
 
@@ -100,6 +100,7 @@ python SRC/audit/check_confidence_regime_support.py   # 门禁：confidence 的 
 python SRC/data/probe_orthogonal_factors.py           # A-13 阶段 2 只读探针（可选，需网络/代理）
 $env:CRYPTO_RADAR_RUN_ID='run4'                       # 指定轮次（默认 run3）
 python -m unittest discover -s SRC/tests               # 单测（决策层缺陷回归）
+python SRC/pipeline/refresh_research_bundle.py      # 只读维护入口：条件表 + 漂移期望值 + App 数据包
 python SRC/pipeline/build_delivery_manifest.py
 ```
 
@@ -131,6 +132,7 @@ cd D:\crypto
 | confidence 修复 | `REPORTS/audit/conf_regime_support_fix.md` |
 | 正交因子探针（A-13 阶段 2） | `REPORTS/audit/orthogonal_factor_probe.md` |
 | run4 终局判定（A-13 阶段 3） | `REPORTS/audit/run4_validation_report.md` |
+| 实盘漂移监控真机验证清单 | `REPORTS/audit/app_live_drift_verification.md` |
 | run3 验证（校准链修复后） | `REPORTS/audit/run3_validation_report.md` |
 
 ## 7. 常见坑（都踩过）
@@ -145,5 +147,6 @@ cd D:\crypto
 - **一轮一目录**：新轮次的全部产物必须落在 `EXPERIMENTS/results/<run_id>/`（`SRC/pipeline/run_context.py`，
   环境变量 `CRYPTO_RADAR_RUN_ID`）。禁止写回上一轮目录；实验登记表是**唯一**的跨轮共享台账。
 - **登记表只追加**：早期轮次的行不得删除或替换；旧轮 SELECTED 标 SUPERSEDED，新轮行带自己的 run_id。
+- **漂移监控只读**：App 侧 `domain/engine/DriftMonitor.kt` 严格实现 A-06.2 四态规则，阈值 8/20/0.1 为预注册值，**不得**随实测调整。
 - **校准器不得在 VAL 内自证**：校准拟合与族别选择只能用 TRAIN 的 out-of-fold 分数，
   VAL/OOS 只做评价（否则 VAL_ECE 会假性为 0）。

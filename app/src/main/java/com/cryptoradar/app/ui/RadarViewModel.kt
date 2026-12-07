@@ -11,7 +11,10 @@ import com.cryptoradar.app.data.local.SettingsRepository
 import com.cryptoradar.app.data.local.SettingsSanitizer
 import com.cryptoradar.app.data.local.room.RoomSignalSnapshotRepository
 import com.cryptoradar.app.data.local.room.SignalHistorySummary
+import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.data.local.room.SignalSnapshotEntity
+import com.cryptoradar.app.domain.engine.DriftMonitor
+import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.data.remote.OkxStreamEvent
 import com.cryptoradar.app.data.remote.OkxWebSocketClient
 import com.cryptoradar.app.data.repository.AiContextBuilder
@@ -90,6 +93,8 @@ data class RadarUiState(
     val staleSymbols: Set<String> = emptySet(),
     val nowMillis: Long = 0L,
     val signalHistorySummary: SignalHistorySummary = SignalHistorySummary(),
+    /** Read-only drift-monitor assessments (A-06.2). */
+    val driftAssessments: List<DriftAssessment> = emptyList(),
 )
 
 class RadarViewModel(
@@ -188,6 +193,45 @@ class RadarViewModel(
             nowMillis = nowMillis,
         )
     }
+
+    private val researchBundleFlow = MutableStateFlow<ResearchBundle?>(null)
+
+    /** The app hands the read-only research bundle to the view model (research screen). */
+    fun setResearchBundle(bundle: ResearchBundle?) {
+        researchBundleFlow.value = bundle
+    }
+
+    /**
+     * Read-only drift monitor (A-06.2): the app's own Room snapshots are compared
+     * with the research expectation. Nothing here writes research parameters.
+     */
+    val driftAssessments: StateFlow<List<DriftAssessment>> = combine(
+        researchBundleFlow,
+        signalSnapshotRepository.observeDriftObservations(),
+    ) { bundle, observations ->
+        if (bundle == null) {
+            emptyList()
+        } else {
+            observations.map { observation ->
+                val expectation = bundle.driftExpectationFor(
+                    symbol = observation.symbol,
+                    regime = observation.regime,
+                    horizonDays = observation.horizonDays,
+                )
+                DriftMonitor.assess(observation, expectation, bundle.driftThresholds)
+            }
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
+
+    /** Offline export of the local snapshot table (read-only maintenance). */
+    suspend fun exportSnapshotsCsv(): String = signalSnapshotRepository.exportSnapshotsCsv()
+
+    /** Offline export of the local snapshot table as JSON (read-only maintenance). */
+    suspend fun exportSnapshotsJson(): String = signalSnapshotRepository.exportSnapshotsJson()
 
     @OptIn(FlowPreview::class)
     val uiState: StateFlow<RadarUiState> = combine(

@@ -22,6 +22,10 @@ data class SignalSnapshotEntity(
     val price7d: Double? = null,
     val price30d: Double? = null,
     val backtestStatus: String = STATUS_PENDING,
+    /** Regime (market_regime_v2) the snapshot was attributed to; null when unknown. */
+    val marketRegime: String? = null,
+    /** alert = alert-qualified snapshot, drift = drift-monitor population (A-06.2). */
+    val snapshotType: String = TYPE_ALERT,
 ) {
     companion object {
         const val MODE_BOTTOM = "BOTTOM"
@@ -29,5 +33,7 @@ data class SignalSnapshotEntity(
         const val STATUS_PENDING = "pending"
         const val STATUS_SEVEN_DAY_DONE = "seven_day_done"
         const val STATUS_COMPLETE = "complete"
+        const val TYPE_ALERT = "alert"
+        const val TYPE_DRIFT = "drift"
     }
 }

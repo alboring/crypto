@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [AlertHistoryEntity::class, SignalSnapshotEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class CryptoRadarDatabase : RoomDatabase() {
@@ -34,5 +34,17 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS index_signal_snapshots_symbol_mode_createdAt ON signal_snapshots(symbol, mode, createdAt)")
         db.execSQL("CREATE INDEX IF NOT EXISTS index_signal_snapshots_score_createdAt ON signal_snapshots(score, createdAt)")
+    }
+}
+
+/**
+ * Adds the drift-monitor columns (A-06.2): the regime the snapshot was
+ * attributed to and the snapshot type (alert vs drift population). Existing rows
+ * keep their data and default to type 'alert'.
+ */
+val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE signal_snapshots ADD COLUMN marketRegime TEXT")
+        db.execSQL("ALTER TABLE signal_snapshots ADD COLUMN snapshotType TEXT NOT NULL DEFAULT 'alert'")
     }
 }

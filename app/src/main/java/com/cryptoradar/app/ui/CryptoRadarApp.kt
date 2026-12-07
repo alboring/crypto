@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.ResearchBundleLoader
+import com.cryptoradar.app.data.repository.SnapshotExporter
 import com.cryptoradar.app.ui.theme.RadarBackground
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarEmerald
@@ -42,6 +44,7 @@ import com.cryptoradar.app.ui.theme.RadarOutline
 import com.cryptoradar.app.ui.theme.RadarTextSecondary
 import com.cryptoradar.app.worker.BottomMonitorWorker
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 private enum class RadarDestination { DASHBOARD, SETTINGS, RESEARCH }
 
@@ -62,6 +65,21 @@ fun CryptoRadarApp(
     )
     val testBlockedMessage = stringResource(R.string.msg_test_blocked)
     val researchBundle = remember { ResearchBundleLoader.load(context) }
+    // The drift monitor (A-06.2) needs the read-only research bundle for the
+    // expectations and the app's own Room snapshots for the observation.
+    LaunchedEffect(researchBundle) { viewModel.setResearchBundle(researchBundle) }
+    val driftAssessments by viewModel.driftAssessments.collectAsStateWithLifecycle()
+    val exportScope = rememberCoroutineScope()
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { }
+    val onExportSnapshots: () -> Unit = {
+        exportScope.launch {
+            val csv = viewModel.exportSnapshotsCsv()
+            val json = viewModel.exportSnapshotsJson()
+            exportLauncher.launch(SnapshotExporter.writeAndShare(context, csv, json).chooser)
+        }
+    }
     var destination by rememberSaveable { mutableStateOf(RadarDestination.DASHBOARD) }
     var notificationsEnabled by remember { mutableStateOf(hasNotificationAccess(context)) }
     var runTestAfterPermission by remember { mutableStateOf(false) }
@@ -172,6 +190,8 @@ fun CryptoRadarApp(
                 )
                 RadarDestination.RESEARCH -> ResearchScreen(
                     bundle = researchBundle,
+                    driftAssessments = driftAssessments,
+                    onExportSnapshots = onExportSnapshots,
                     isAuditing = uiState.isResearchAuditing,
                     auditText = uiState.researchAuditText,
                     auditIsError = uiState.researchAuditIsError,

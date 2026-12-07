@@ -43,6 +43,8 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
+import com.cryptoradar.app.data.local.ResearchBundleLoader
+import com.cryptoradar.app.data.local.room.RoomSignalSnapshotRepository
 import com.cryptoradar.app.data.local.room.SignalSnapshotEntity
 
 class BottomMonitorWorker(
@@ -94,6 +96,7 @@ class BottomMonitorWorker(
             val nowMillis = System.currentTimeMillis()
 
             recordQualifiedSnapshots(app, successes, threshold, topThreshold, nowMillis)
+            recordDriftSnapshots(app, successes, nowMillis)
             try {
                 app.container.signalSnapshotRepository.backfillDuePrices(nowMillis) { symbol, target ->
                     app.container.repository.fetchHistoricalCloseAt(symbol, target)
@@ -286,6 +289,41 @@ class BottomMonitorWorker(
             } else {
                 Result.retry()
             }
+        }
+    }
+
+    /**
+     * Records the drift-monitor population (A-06.2): bottom-mode snapshots with
+     * score >= 50, attributed to the regime of the research snapshot. The
+     * population is separate from the alert snapshots so the sample is not
+     * truncated by the user's alert threshold.
+     */
+    private suspend fun recordDriftSnapshots(
+        app: CryptoRadarApplication,
+        successes: List<SymbolScanOutcome.Success>,
+        timestamp: Long,
+    ) {
+        val regimes = ResearchBundleLoader.load(app.applicationContext)
+            ?.symbols
+            ?.associate { entry -> entry.symbol to entry.marketRegimeV2 }
+            ?: emptyMap()
+        successes.forEach { outcome ->
+            val bottom = outcome.result
+            if (bottom.totalScore < RoomSignalSnapshotRepository.DRIFT_MIN_SCORE) return@forEach
+            app.container.signalSnapshotRepository.recordDriftSnapshot(
+                symbol = outcome.symbol,
+                score = bottom.totalScore,
+                triggerPrice = bottom.mayerDimension.latestPrice,
+                marketRegime = regimes[outcome.symbol],
+                indicatorsJson = JSONObject()
+                    .put("mayer_multiple", bottom.mayerDimension.mayerMultiple)
+                    .put("daily_rsi14", bottom.rsiDimension.dailyRsi14)
+                    .put("weekly_rsi14", bottom.rsiDimension.weeklyRsi14)
+                    .put("funding_rate", bottom.fundingDimension.fundingRate)
+                    .put("fear_greed", bottom.fearGreedDimension.indexValue ?: JSONObject.NULL)
+                    .toString(),
+                createdAt = timestamp,
+            )
         }
     }
 

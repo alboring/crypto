@@ -1,5 +1,8 @@
 package com.cryptoradar.app.data.local
 
+import com.cryptoradar.app.domain.model.DriftExpectation
+import com.cryptoradar.app.domain.model.DriftThresholds
+
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
@@ -141,8 +144,53 @@ data class ResearchBundle(
     val versionDataSha: String?,
     val versionConfigSha: String?,
     val versionPreregSha: String?,
+    /** Pre-registered drift thresholds (A-06.2). Never re-tuned from observed data. */
+    val driftThresholds: DriftThresholds = DriftThresholds(),
+    /** Pooled research expectations used as the drift baseline (A-06.2). */
+    val driftExpectations: List<DriftExpectation> = emptyList(),
 ) {
     val isAdmitted: Boolean get() = admitted > 0 && signalsEnabled
+
+    /**
+     * Expectation lookup for the drift monitor (read-only).
+     *
+     * 1) the per-symbol conditional cell (score>=50, bottom side) of the same regime;
+     * 2) the pooled research expectation for that regime;
+     * 3) null -> the card shows "no comparable baseline" instead of guessing.
+     */
+    fun driftExpectationFor(symbol: String, regime: String, horizonDays: Int): DriftExpectation? {
+        if (regime.isBlank()) return null
+        val cell = conditional.firstOrNull {
+            it.symbol == symbol && it.regime == regime && it.bucket == DRIFT_BUCKET &&
+                it.horizonDays == horizonDays && it.side == "bottom" && it.rate != null
+        }
+        if (cell != null) {
+            val base = conditional.firstOrNull {
+                it.symbol == symbol && it.regime == regime && it.bucket == "ALL" &&
+                    it.horizonDays == horizonDays && it.side == "bottom"
+            }
+            return DriftExpectation(
+                symbol = symbol,
+                regime = regime,
+                horizonDays = horizonDays,
+                bucket = DRIFT_BUCKET,
+                rate = cell.rate,
+                ciLo = cell.ciLo,
+                ciHi = cell.ciHi,
+                baseRate = base?.rate,
+                sampleSize = cell.n,
+                nEff = cell.nEff,
+            )
+        }
+        return driftExpectations.firstOrNull {
+            it.regime == regime && it.horizonDays == horizonDays && it.rate != null
+        }
+    }
+
+    companion object {
+        /** The expectation bucket the live drift population is conditioned on (A-06.2). */
+        const val DRIFT_BUCKET = "score>=50"
+    }
 }
 
 object ResearchBundleLoader {
@@ -303,6 +351,34 @@ object ResearchBundleLoader {
             versionDataSha = versions.optString("data_snapshot_sha256"),
             versionConfigSha = versions.optString("research_config_sha256"),
             versionPreregSha = versions.optString("prereg_sha256"),
+            driftThresholds = DriftThresholds(
+                normalMinSamples = root.optJSONObject("drift_expectations")
+                    ?.optJSONObject("thresholds")
+                    ?.optInt("normal_min_samples", 8) ?: 8,
+                pauseMinSamples = root.optJSONObject("drift_expectations")
+                    ?.optJSONObject("thresholds")
+                    ?.optInt("pause_min_samples", 20) ?: 20,
+                pauseShortfall = root.optJSONObject("drift_expectations")
+                    ?.optJSONObject("thresholds")
+                    ?.optDouble("pause_shortfall", 0.10) ?: 0.10,
+            ),
+            driftExpectations = root.optJSONObject("drift_expectations")
+                ?.optJSONArray("expectations")
+                ?.mapObjects { obj ->
+                    DriftExpectation(
+                        symbol = null,
+                        regime = obj.optString("scope_value"),
+                        horizonDays = obj.optInt("horizon_days"),
+                        bucket = obj.optString("bucket"),
+                        rate = obj.optDoubleOrNull("rate"),
+                        ciLo = obj.optDoubleOrNull("ci_lo"),
+                        ciHi = obj.optDoubleOrNull("ci_hi"),
+                        baseRate = obj.optDoubleOrNull("base_rate"),
+                        sampleSize = obj.optInt("n"),
+                        nEff = obj.optDoubleOrNull("n_eff"),
+                    )
+                }
+                ?: emptyList(),
         )
     }
 }

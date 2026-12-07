@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-07T07:53:19.396031+00:00",
+ "generated_at_utc": "2026-12-07T14:52:58.533952+00:00",
  "source": "CryptoRadar 2.0 conditional statistics (research window)",
  "bucket": "score>=50",
  "note": "期望值用于实盘漂移监控；实测值来自 App 自身的 Room 信号快照。",
@@ -14,36 +14,36 @@
    "scope_value": "bear_high",
    "horizon_days": 7,
    "bucket": "score>=50",
-   "rate": 0.4643,
-   "ci_lo": 0.3905,
-   "ci_hi": 0.5397,
-   "base_rate": 0.4771,
-   "n_eff": 168.0,
-   "n": 168
+   "rate": 0.5022,
+   "ci_lo": 0.4374,
+   "ci_hi": 0.567,
+   "base_rate": 0.5013,
+   "n_eff": 156.6,
+   "n": 225
   },
   {
    "scope": "pooled",
    "scope_value": "bear_low",
    "horizon_days": 7,
    "bucket": "score>=50",
-   "rate": 0.4211,
-   "ci_lo": 0.2785,
-   "ci_hi": 0.5781,
-   "base_rate": 0.4313,
-   "n_eff": 35.7,
-   "n": 38
+   "rate": 0.3396,
+   "ci_lo": 0.2269,
+   "ci_hi": 0.4741,
+   "base_rate": 0.4426,
+   "n_eff": 30.3,
+   "n": 53
   },
   {
    "scope": "pooled",
    "scope_value": "bear_normal",
    "horizon_days": 7,
    "bucket": "score>=50",
-   "rate": 0.5119,
-   "ci_lo": 0.4068,
-   "ci_hi": 0.6159,
-   "base_rate": 0.4946,
-   "n_eff": 84.0,
-   "n": 84
+   "rate": 0.4757,
+   "ci_lo": 0.3819,
+   "ci_hi": 0.5713,
+   "base_rate": 0.5101,
+   "n_eff": 103.0,
+   "n": 103
   },
   {
    "scope": "pooled",
@@ -53,7 +53,7 @@
    "rate": null,
    "ci_lo": null,
    "ci_hi": null,
-   "base_rate": 0.4539,
+   "base_rate": 0.4906,
    "n_eff": 0.0,
    "n": 0
   },
@@ -65,7 +65,7 @@
    "rate": null,
    "ci_lo": null,
    "ci_hi": null,
-   "base_rate": 0.4163,
+   "base_rate": 0.4592,
    "n_eff": 0.0,
    "n": 0
   },
@@ -77,7 +77,7 @@
    "rate": null,
    "ci_lo": null,
    "ci_hi": null,
-   "base_rate": 0.4695,
+   "base_rate": 0.4848,
    "n_eff": 0.0,
    "n": 0
   },
@@ -89,7 +89,7 @@
    "rate": 0.2692,
    "ci_lo": 0.137,
    "ci_hi": 0.4608,
-   "base_rate": 0.5024,
+   "base_rate": 0.453,
    "n_eff": 26.0,
    "n": 26
   },
@@ -98,60 +98,60 @@
    "scope_value": "range_low",
    "horizon_days": 7,
    "bucket": "score>=50",
-   "rate": 0.75,
-   "ci_lo": 0.3006,
-   "ci_hi": 0.9544,
-   "base_rate": 0.5564,
-   "n_eff": 4.0,
-   "n": 4
+   "rate": 0.8333,
+   "ci_lo": 0.4365,
+   "ci_hi": 0.9699,
+   "base_rate": 0.5204,
+   "n_eff": 6.0,
+   "n": 6
   },
   {
    "scope": "pooled",
    "scope_value": "range_normal",
    "horizon_days": 7,
    "bucket": "score>=50",
-   "rate": 0.617,
-   "ci_lo": 0.4743,
-   "ci_hi": 0.7421,
-   "base_rate": 0.5685,
-   "n_eff": 47.0,
-   "n": 47
+   "rate": 0.6393,
+   "ci_lo": 0.5139,
+   "ci_hi": 0.7483,
+   "base_rate": 0.554,
+   "n_eff": 61.0,
+   "n": 61
   },
   {
    "scope": "pooled",
    "scope_value": "bear_high",
    "horizon_days": 30,
    "bucket": "score>=50",
-   "rate": 0.5269,
-   "ci_lo": 0.4515,
-   "ci_hi": 0.6012,
-   "base_rate": 0.489,
-   "n_eff": 96.3,
-   "n": 167
+   "rate": 0.6161,
+   "ci_lo": 0.5509,
+   "ci_hi": 0.6773,
+   "base_rate": 0.531,
+   "n_eff": 39.5,
+   "n": 224
   },
   {
    "scope": "pooled",
    "scope_value": "bear_low",
    "horizon_days": 30,
    "bucket": "score>=50",
-   "rate": 0.6579,
-   "ci_lo": 0.4989,
-   "ci_hi": 0.7879,
-   "base_rate": 0.4352,
-   "n_eff": 13.4,
-   "n": 38
+   "rate": 0.4906,
+   "ci_lo": 0.3612,
+   "ci_hi": 0.6212,
+   "base_rate": 0.4155,
+   "n_eff": 9.0,
+   "n": 53
   },
   {
    "scope": "pooled",
    "scope_value": "bear_normal",
    "horizon_days": 30,
    "bucket": "score>=50",
-   "rate": 0.5833,
-   "ci_lo": 0.4765,
-   "ci_hi": 0.6829,
-   "base_rate": 0.5085,
-   "n_eff": 70.2,
-   "n": 84
+   "rate": 0.5922,
+   "ci_lo": 0.4957,
+   "ci_hi": 0.6822,
+   "base_rate": 0.5791,
+   "n_eff": 103.0,
+   "n": 103
   },
   {
    "scope": "pooled",
@@ -161,7 +161,7 @@
    "rate": null,
    "ci_lo": null,
    "ci_hi": null,
-   "base_rate": 0.4539,
+   "base_rate": 0.5307,
    "n_eff": 0.0,
    "n": 0
   },
@@ -173,7 +173,7 @@
    "rate": null,
    "ci_lo": null,
    "ci_hi": null,
-   "base_rate": 0.3951,
+   "base_rate": 0.468,
    "n_eff": 0.0,
    "n": 0
   },
@@ -185,7 +185,7 @@
    "rate": null,
    "ci_lo": null,
    "ci_hi": null,
-   "base_rate": 0.4459,
+   "base_rate": 0.4465,
    "n_eff": 0.0,
    "n": 0
   },
@@ -197,7 +197,7 @@
    "rate": 0.5556,
    "ci_lo": 0.2666,
    "ci_hi": 0.8112,
-   "base_rate": 0.6408,
+   "base_rate": 0.5267,
    "n_eff": 9.0,
    "n": 9
   },
@@ -206,60 +206,60 @@
    "scope_value": "range_low",
    "horizon_days": 30,
    "bucket": "score>=50",
-   "rate": 1.0,
-   "ci_lo": 0.5101,
-   "ci_hi": 1.0,
-   "base_rate": 0.6085,
-   "n_eff": 4.0,
-   "n": 4
+   "rate": 0.6667,
+   "ci_lo": 0.3,
+   "ci_hi": 0.9032,
+   "base_rate": 0.5601,
+   "n_eff": 6.0,
+   "n": 6
   },
   {
    "scope": "pooled",
    "scope_value": "range_normal",
    "horizon_days": 30,
    "bucket": "score>=50",
-   "rate": 0.6571,
-   "ci_lo": 0.4915,
-   "ci_hi": 0.7917,
-   "base_rate": 0.653,
-   "n_eff": 35.0,
-   "n": 35
+   "rate": 0.7551,
+   "ci_lo": 0.6191,
+   "ci_hi": 0.854,
+   "base_rate": 0.5943,
+   "n_eff": 39.6,
+   "n": 49
   },
   {
    "scope": "pooled",
    "scope_value": "bear_high",
    "horizon_days": 90,
    "bucket": "score>=50",
-   "rate": 0.5749,
-   "ci_lo": 0.499,
-   "ci_hi": 0.6473,
-   "base_rate": 0.5662,
-   "n_eff": 88.3,
-   "n": 167
+   "rate": 0.6562,
+   "ci_lo": 0.5919,
+   "ci_hi": 0.7153,
+   "base_rate": 0.6443,
+   "n_eff": 130.8,
+   "n": 224
   },
   {
    "scope": "pooled",
    "scope_value": "bear_low",
    "horizon_days": 90,
    "bucket": "score>=50",
-   "rate": 0.3947,
-   "ci_lo": 0.256,
-   "ci_hi": 0.5528,
-   "base_rate": 0.4955,
-   "n_eff": 38.0,
-   "n": 38
+   "rate": 0.283,
+   "ci_lo": 0.1797,
+   "ci_hi": 0.4157,
+   "base_rate": 0.436,
+   "n_eff": 29.4,
+   "n": 53
   },
   {
    "scope": "pooled",
    "scope_value": "bear_normal",
    "horizon_days": 90,
    "bucket": "score>=50",
-   "rate": 0.5476,
-   "ci_lo": 0.4414,
-   "ci_hi": 0.6496,
-   "base_rate": 0.4145,
-   "n_eff": 84.0,
-   "n": 84
+   "rate": 0.5243,
+   "ci_lo": 0.4287,
+   "ci_hi": 0.6181,
+   "base_rate": 0.4839,
+   "n_eff": 103.0,
+   "n": 103
   },
   {
    "scope": "pooled",
@@ -269,7 +269,7 @@
    "rate": null,
    "ci_lo": null,
    "ci_hi": null,
-   "base_rate": 0.6697,
+   "base_rate": 0.6499,
    "n_eff": 0.0,
    "n": 0
   },
@@ -281,7 +281,7 @@
    "rate": null,
    "ci_lo": null,
    "ci_hi": null,
-   "base_rate": 0.4624,
+   "base_rate": 0.5365,
    "n_eff": 0.0,
    "n": 0
   },
@@ -293,7 +293,7 @@
    "rate": null,
    "ci_lo": null,
    "ci_hi": null,
-   "base_rate": 0.4437,
+   "base_rate": 0.4871,
    "n_eff": 0.0,
    "n": 0
   },
@@ -305,7 +305,7 @@
    "rate": 1.0,
    "ci_lo": 0.7008,
    "ci_hi": 1.0,
-   "base_rate": 0.6873,
+   "base_rate": 0.6268,
    "n_eff": 9.0,
    "n": 9
   },
@@ -314,24 +314,24 @@
    "scope_value": "range_low",
    "horizon_days": 90,
    "bucket": "score>=50",
-   "rate": 1.0,
-   "ci_lo": 0.5101,
-   "ci_hi": 1.0,
-   "base_rate": 0.7444,
-   "n_eff": 4.0,
-   "n": 4
+   "rate": 0.6667,
+   "ci_lo": 0.3,
+   "ci_hi": 0.9032,
+   "base_rate": 0.6206,
+   "n_eff": 6.0,
+   "n": 6
   },
   {
    "scope": "pooled",
    "scope_value": "range_normal",
    "horizon_days": 90,
    "bucket": "score>=50",
-   "rate": 0.6857,
-   "ci_lo": 0.5202,
-   "ci_hi": 0.8145,
-   "base_rate": 0.5753,
-   "n_eff": 35.0,
-   "n": 35
+   "rate": 0.7755,
+   "ci_lo": 0.6412,
+   "ci_hi": 0.8698,
+   "base_rate": 0.5021,
+   "n_eff": 49.0,
+   "n": 49
   }
  ]
 }

@@ -20,6 +20,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -31,6 +32,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.data.local.ResearchBundle
+import com.cryptoradar.app.domain.model.DriftAssessment
+import com.cryptoradar.app.domain.model.DriftStatus
 import com.cryptoradar.app.data.local.ResearchHorizon
 import com.cryptoradar.app.data.local.ResearchSymbolEntry
 import com.cryptoradar.app.ui.theme.RadarAmber
@@ -61,6 +64,8 @@ private val TnumStyle = TextStyle(fontFeatureSettings = "tnum")
 @Composable
 fun ResearchScreen(
     bundle: ResearchBundle?,
+    driftAssessments: List<DriftAssessment> = emptyList(),
+    onExportSnapshots: (() -> Unit)? = null,
     isAuditing: Boolean,
     auditText: String?,
     auditIsError: Boolean,
@@ -94,6 +99,7 @@ fun ResearchScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { AdmissionBanner(bundle) }
+        item { DriftMonitorCard(driftAssessments, onExportSnapshots) }
         item { VersionCard(bundle) }
         items(bundle.symbols.size) { index ->
             SymbolResearchCard(bundle, bundle.symbols[index])
@@ -153,6 +159,98 @@ private fun AdmissionBanner(bundle: ResearchBundle) {
                 fontSize = 11.sp,
             )
         }
+    }
+}
+
+/**
+ * Read-only drift monitor (A-06.2): the app's own snapshots versus the research
+ * expectation. It never writes research parameters and never emits a signal.
+ */
+@Composable
+private fun DriftMonitorCard(
+    assessments: List<DriftAssessment>,
+    onExportSnapshots: (() -> Unit)?,
+) {
+    ResearchCard(title = "实盘漂移监控（A-06.2 · 只读观察）") {
+        Text(
+            "期望值来自研究条件概率表（score≥50 桶），实测值来自本机 Room 信号快照。" +
+                "状态阈值固定为预注册值，不随实测调整。",
+            color = RadarTextSecondary,
+            fontSize = 11.sp,
+        )
+        Spacer(Modifier.height(6.dp))
+        if (assessments.isEmpty()) {
+            Text(
+                "尚无漂移观测：需要 bottom 模式 score≥50 的实盘快照（每币每日最多一条）。",
+                color = RadarTextSecondary,
+                fontSize = 11.sp,
+            )
+        } else {
+            assessments.forEach { assessment ->
+                DriftRow(assessment)
+                Spacer(Modifier.height(6.dp))
+            }
+        }
+        if (onExportSnapshots != null) {
+            TextButton(onClick = { onExportSnapshots() }) {
+                Text("导出本机快照 CSV / JSON（供离线对照）", color = RadarAmber, fontSize = 12.sp)
+            }
+        }
+        Text(
+            "研究观察状态 · 仅作观察，不产生买入信号。",
+            color = RadarCrash,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+private fun pct(value: Double?): String {
+    if (value == null || !value.isFinite()) return "-"
+    return String.format(java.util.Locale.US, "%.2f%%", value * 100.0)
+}
+
+@Composable
+private fun DriftRow(assessment: DriftAssessment) {
+    val color = when (assessment.status) {
+        DriftStatus.NORMAL -> RadarEmerald
+        DriftStatus.WATCH -> RadarAmber
+        DriftStatus.DEGRADED -> RadarAmber
+        DriftStatus.PAUSED -> RadarCrash
+        DriftStatus.NO_BASELINE -> RadarTextSecondary
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            assessment.symbol + " · " + assessment.horizonDays + "d · " +
+                (if (assessment.regime.isBlank()) "未知 regime" else assessment.regime),
+            color = RadarTextPrimary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            style = TnumStyle,
+        )
+        Text(
+            "状态 " + assessment.status.label + " · 样本 " + assessment.sampleSizeLabel,
+            color = color,
+            fontSize = 12.sp,
+            fontFamily = FontFamily.Monospace,
+            style = TnumStyle,
+        )
+        InfoLine(
+            "实测命中率 / 平均收益",
+            pct(assessment.observedHitRate) + " / " + pct(assessment.observedAverageReturn),
+        )
+        InfoLine(
+            "期望 / 95% CI",
+            pct(assessment.expectedRate) + " / " +
+                pct(assessment.expectedCiLo) + "~" + pct(assessment.expectedCiHi),
+        )
+        InfoLine("期望样本量", assessment.expectedSampleSize.toString())
+        Text(
+            assessment.reason,
+            color = RadarTextSecondary,
+            fontSize = 11.sp,
+        )
     }
 }
 

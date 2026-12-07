@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the app-specific external exports directory is shared (snapshot CSV/JSON).
+  No other app file is exposed through the FileProvider.
+-->
+<paths>
+    <external-files-path name="snapshot_exports" path="exports/" />
+</paths>

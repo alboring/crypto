@@ -1,18 +1,18 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T14:29:04Z
+生成时间: 2026-12-07T14:59:35Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
-| AGENTS.md | 9195 | cb67e44974a9ccbe |
-| CHANGELOG.md | 11012 | ee509571c718804a |
-| DELIVERY_MANIFEST.md | 48305 | 6429155cc1489b05 |
+| AGENTS.md | 9673 | 726bf672c2616797 |
+| CHANGELOG.md | 12748 | bcd759a4b63d15ae |
+| DELIVERY_MANIFEST.md | 57858 | 4727182605f67dec |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 10184 | 6c39757873b880a2 |
+| STATUS.md | 10365 | fb1e77b31271f1ef |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 669720 | 85a2fb6c88047e30 |
-| DATA/conditional_statistics.csv | 119617 | 489610ed3ff2b632 |
+| DATA/conditional_statistics.csv | 119206 | abacf32cc5111c70 |
 | DATA/environment_manifest.md | 2721 | 77c1c73675a93b01 |
 | DATA/source_manifest.csv | 4252 | 92ac9504cdea99b1 |
 | DATA/quality_reports/baseline_reproduction_check.md | 289 | 12cf504545aa0f2e |
@@ -51,7 +51,7 @@
 | EXPERIMENTS/logs/14d_run2_chain.log | 3142 | 834851f28fe51666 |
 | EXPERIMENTS/logs/16_gcm_device_login.log | 0 | e3b0c44298fc1c14 |
 | EXPERIMENTS/logs/16_gcm_device_login.log.err | 0 | e3b0c44298fc1c14 |
-| EXPERIMENTS/logs/pipeline.log | 37305 | 372a53c531277188 |
+| EXPERIMENTS/logs/pipeline.log | 37377 | 8f67394b22f73cb8 |
 | EXPERIMENTS/results/conflict_log.csv | 89724 | 55157fd688763f8e |
 | EXPERIMENTS/results/framework_spike_summary.json | 395 | fa35cb955dc0cd4f |
 | EXPERIMENTS/results/framework_spike_windows.csv | 3296 | e83b521a20a276a8 |
@@ -491,11 +491,11 @@
 | EXPERIMENTS/results/screening/SOL_7_top_risk_screening.csv | 3717 | f3225fe6e7507048 |
 | EXPERIMENTS/results/screening/SOL_90_bottom_opportunity_screening.csv | 3717 | 340bc65c3f87717f |
 | EXPERIMENTS/results/screening/SOL_90_top_risk_screening.csv | 3734 | a2a9d191d561a650 |
-| RELEASE/app_research_bundle.json | 199150 | 27a0a657a542c315 |
-| RELEASE/conditional_statistics.json | 117634 | 44c405d03cc977fe |
-| RELEASE/drift_expectations.json | 6637 | 02efaeaa622a45f9 |
+| RELEASE/app_research_bundle.json | 198008 | 3dce410faf8ffa7e |
+| RELEASE/conditional_statistics.json | 116700 | 2eaa935cb254d957 |
+| RELEASE/drift_expectations.json | 6648 | e20a060cdeddeda4 |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2252776 | b2730ce142d5a49c |
+| RELEASE/apk/app-release.apk | 2253024 | c58bbd711703379f |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
@@ -536,6 +536,7 @@
 | REPORTS/audit/FIX_NOTES_iso01_leak01.md | 5418 | f6332804a0680a5f |
 | REPORTS/audit/README.md | 1739 | 47b165b5a92a6ad5 |
 | REPORTS/audit/activation_intersection_discrepancy.md | 13335 | 741a1e73eb03d269 |
+| REPORTS/audit/app_live_drift_verification.md | 5173 | fe12c9a1cb60cbcd |
 | REPORTS/audit/conf_regime_support_fix.md | 12331 | 08b678e2e89f905b |
 | REPORTS/audit/orthogonal_factor_probe.md | 11218 | e343168868cc9167 |
 | REPORTS/audit/orthogonal_factor_probe_plan.md | 10702 | d50de4a7aed59309 |
@@ -618,6 +619,7 @@
 | SRC/pipeline/build_delivery_manifest.py | 3013 | 93022e6f4e068d46 |
 | SRC/pipeline/compare_conf_support_fix.py | 7051 | 1772546046122d66 |
 | SRC/pipeline/pipeline_common.py | 7318 | 573fb6af1121ad69 |
+| SRC/pipeline/refresh_research_bundle.py | 3764 | 50d56b4d789f0c99 |
 | SRC/pipeline/run_activation_debug.py | 5355 | e54fbc0f8e3947a7 |
 | SRC/pipeline/run_app_bundle.py | 10600 | f481724582c7a756 |
 | SRC/pipeline/run_context.py | 2798 | b7e83c344f78d324 |
@@ -640,7 +642,7 @@
 | SRC/strategies/regime_gate.py | 9446 | 54927799bb247e94 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **635**，合计 **37.55 MB**（不含原始行情快照与构建产物）
+文件数: **637**，合计 **37.57 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 
