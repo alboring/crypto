@@ -80,6 +80,12 @@ fun CryptoRadarApp(
     val driftAssessments by viewModel.driftAssessments.collectAsStateWithLifecycle()
     val driftReviewText by viewModel.driftReviewText.collectAsStateWithLifecycle()
     val admissionFacts = remember(researchBundle) { buildAdmissionFacts(researchBundle) }
+    // App 1.1: the research odds card matches the live bottom score band.
+    val liveBottomScores = remember(uiState.markets) {
+        uiState.markets.mapNotNull { market ->
+            market.score?.totalScore?.let { market.symbol to it }
+        }.toMap()
+    }
     val exportScope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -203,6 +209,7 @@ fun CryptoRadarApp(
                 )
                 RadarDestination.RESEARCH -> ResearchScreen(
                     bundle = researchBundle,
+                    liveBottomScores = liveBottomScores,
                     loadError = researchLoadError,
                     driftAssessments = driftAssessments,
                     onExportSnapshots = onExportSnapshots,

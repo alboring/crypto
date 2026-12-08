@@ -235,9 +235,25 @@ class DeepSeekRepository(
      */
     internal fun extractReasoningSummary(model: String, reasoning: String, apiKey: String): String? {
         if (!isReasonerModel(model) || reasoning.isBlank()) return null
-        return reasoning.take(MAX_REASONING_LENGTH)
-            .replace(Regex("[\\r\\n]+"), " ")
-            .replace(apiKey, "[已隐藏]")
+        // App 1.1: keep the natural paragraph breaks so the folded reasoning stays
+        // readable; only runs of blank lines are collapsed and the key is scrubbed.
+        val normalized = reasoning
+            .replace("\r\n", "\n")
+            .replace("\r", "\n")
+            .replace(Regex("\n{3,}"), "\n\n")
+            .lines()
+            .joinToString("\n") { it.trimEnd() }
+            .trim()
+        return truncateAtLineBreak(normalized, MAX_REASONING_LENGTH).replace(apiKey, "[已隐藏]")
+    }
+
+    /** Truncates on a line boundary so a sentence is never cut in half. */
+    internal fun truncateAtLineBreak(text: String, limit: Int): String {
+        if (text.length <= limit) return text
+        val cut = text.take(limit)
+        val lastBreak = cut.lastIndexOf('\n')
+        val head = if (lastBreak > limit / 2) cut.take(lastBreak) else cut
+        return head.trimEnd() + "…"
     }
 
     /** Robust JSON extraction: the first brace to the last brace, fences tolerated. */
@@ -252,8 +268,8 @@ class DeepSeekRepository(
 
         val suggestions = if (allowSuggestedTiers) parseSuggestedTiers(json.optJSONArray("suggested_tiers")) else emptyList()
         StructuredRiskAudit(
-            disciplineCheck = discipline.take(MAX_FIELD_LENGTH),
-            counterEvidence = counterEvidence.take(MAX_FIELD_LENGTH),
+            disciplineCheck = truncateAtLineBreak(discipline, MAX_FIELD_LENGTH),
+            counterEvidence = truncateAtLineBreak(counterEvidence, MAX_FIELD_LENGTH),
             suggestedTiers = suggestions,
         )
     }.getOrNull()
@@ -308,15 +324,16 @@ class DeepSeekRepository(
             appendLine("底部方向若仍无准入模型，不得输出任何主动买入建议。")
         }
         appendLine()
-        appendLine("【必须交叉核验 regime 与漂移】")
-        appendLine("用户消息中的 research_context 给出了当前研究状态、准入任务、该币种的 market_regime_v2（快照近似归属）、")
-        appendLine("对应条件格的 30 日历史胜率与 Wilson 95% CI、n_eff，以及当前漂移监控四态与已结算样本数。")
-        appendLine("counter_evidence 必须结合 regime 条件概率与漂移状态进行交叉核验：")
-        appendLine("若处于上涨 regime，或条件格样本量 / n_eff 不足，或漂移处于观察 / 降级 / 暂停状态，")
-        appendLine("必须显式提示四维分在该条件下的历史有效性较弱，不得把分数直接当作可执行结论。")
+        appendLine("【写作风格：说人话，别念数字】")
+        appendLine("严禁开场念经式复述快照里的数字（价格、RSI、Mayer、评分、样本量等），用户已经看得见；直接讲冲突、盲区与结论。")
+        appendLine("discipline_check：第一行是极简结论，格式为「通过：」「谨慎：」或「否决：」加不超过 25 字的核心原因；")
+        appendLine("换行后最多跟 2 条短句说明，每条以 \"- \" 开头且不超过 35 字。")
+        appendLine("counter_evidence：严格 2 到 3 条短要点，用换行加 \"- \" 分隔，每条不超过 40 字，只写最致命的反面证据；禁止长段套话。")
+        appendLine("counter_evidence 必须结合当前 regime 条件概率与漂移状态交叉核验：上涨 regime 或样本不足时，必须提示四维分历史有效性较弱。")
         appendLine()
         appendLine("请严格输出 JSON：")
-        appendLine("""{"discipline_check":"...","counter_evidence":"..."}""")
+        appendLine("{\"discipline_check\":\"...\",\"counter_evidence\":\"...\"}")
+        appendLine("discipline_check 必须以「通过：」「谨慎：」或「否决：」开头；counter_evidence 写人话，不要出现字段名或 JSON。")
     }
 
     /**
@@ -331,7 +348,7 @@ class DeepSeekRepository(
     internal fun buildSystemPrompt(discipline: String, mode: AiScoreMode): String = buildString {
         appendLine("【最高优先级：用户个人交易纪律】")
         appendLine(discipline.trim().ifBlank { "用户尚未设置个性交易纪律；仍须遵守以下风控规则。" })
-        appendLine("用户个人纪律是所有交易建议的最高优先级约束。任何与其冲突的安排都必须明确裁决为‘否决’，不得弱化、改写或绕过纪律。")
+        appendLine("用户个人纪律是所有交易建议的最高优先级约束。任何与其冲突的安排都必须明确裁决为'否决'，不得弱化、改写或绕过纪律。")
         appendLine("应用硬边界不可覆盖：只允许 1x 纯现货，不得建议杠杆、合约、借贷或自动下单。")
         appendLine("你是 CryptoRadar 的冷酷量化风控官。只能依据用户消息中的实时 JSON 快照审计，不得编造数据或修改系统量化得分。")
         appendLine("用户消息中的 trend_vol_position_cap 是「已持仓资产的趋势控波参考仓位上限」，不是买入信号，也不得被当作入场依据。")
@@ -341,23 +358,23 @@ class DeepSeekRepository(
             appendLine("研究准入事实：当前底部方向 0 个模型通过研究准入（唯一通过准入的是顶部风险任务）。")
             appendLine("因此你只评估用户自行设定的左侧分批计划的纪律合规性、风险盲区与结构背离。")
             appendLine("禁止输出任何主动买入建议；禁止把四维分或任何评分描述为可用买入信号。")
-            appendLine("suggested_tiers 必须为空数组；如需压力测试说明，只能写在 counter_evidence 内，")
-            appendLine("并明确标注为『非买入推荐』。")
+            appendLine("suggested_tiers 必须为空数组；如需压力测试说明，只能写在 counter_evidence 内，并明确标注为『非买入推荐』。")
         } else {
             appendLine("【本次审计范围：顶部（右侧分批止盈 / 风险减仓）】")
             appendLine("评估右侧分批止盈与风险减仓计划，以及继续持有带来的风险暴露。")
             appendLine("允许在 suggested_tiers 中给出保守的减仓档位参考。")
             appendLine("仍然禁止：给出加仓或买入建议、建议杠杆、合约、借贷或自动下单。")
         }
-        appendLine("【必须交叉核验 regime 与漂移】")
-        appendLine("用户消息中的 research_context 含当前币种的 market_regime_v2（快照近似归属）、对应条件格 30 日历史胜率与 Wilson 95% CI、n_eff，")
-        appendLine("以及当前漂移监控四态与已结算样本数。counter_evidence 必须结合 regime 条件概率与漂移状态交叉核验；")
-        appendLine("若处于上涨 regime 或样本不足，必须显式提示四维分在该条件下的历史有效性较弱。")
-        appendLine("不要输出免责声明套话。")
+        appendLine("【写作风格：说人话，别念数字】")
+        appendLine("严禁开场念经式复述屏幕已有的数字，例如「当前价格 XXX、RSI 为 XX、Mayer 为 XX、评分 YY」——这些数字用户已经看得见。")
+        appendLine("只讲三件事：冲突在哪、盲区是什么、结论是什么。")
+        appendLine("discipline_check：第一行必须是极简结论，格式为「通过：」「谨慎：」或「否决：」加不超过 25 字的核心原因；")
+        appendLine("换行后最多再跟 2 条短句说明，每条以 \"- \" 开头且不超过 35 字，例如「当前仓位已超 S1_EMA 参考上限 18%，别再加仓」。")
+        appendLine("counter_evidence：严格输出 2 到 3 条短要点，用换行加 \"- \" 分隔，每条不超过 40 字，只写最致命的反面证据")
+        appendLine("（例如 Regime 历史胜率偏低、漂移已降级、插针接飞刀风险、纪律与计划冲突）；禁止写长段套话或复述纪律原文。")
         appendLine("必须只输出一个有效 JSON 对象，不要 Markdown 或代码围栏，字段固定为：")
-        appendLine("{\"discipline_check\":\"明确写出通过或否决及原因\",\"counter_evidence\":\"指出最可能失灵的因子、结构背离或风险盲区\",\"suggested_tiers\":[{\"discount\":0.0,\"weight\":15.0}]}")
-        appendLine("discipline_check 必须以「通过：」或「否决：」开头，后面再写原因；counter_evidence 写人话，不要出现字段名或 JSON。")
-        appendLine("suggested_tiers 可以为空数组；若给出建议，discount 是相对 P0 的百分比（正数低于 P0，负数高于 P0），weight 是相对仓位权重，需给出 2 至 6 档。所有判断应简洁、明确。")
+        appendLine("{\"discipline_check\":\"...\",\"counter_evidence\":\"...\",\"suggested_tiers\":[{\"discount\":0.0,\"weight\":15.0}]}")
+        appendLine("suggested_tiers 可以为空数组；若给出建议，discount 是相对 P0 的百分比（正数低于 P0，负数高于 P0），weight 是相对仓位权重，需给出 2 至 6 档。")
     }
 
     /** Read-only review of the app's own live drift snapshots (A-06.2). */
@@ -372,14 +389,18 @@ class DeepSeekRepository(
         appendLine("当样本不足（少于 8 个已结算样本）或处于上涨 regime 时，必须在 counter_evidence 中")
         appendLine("显式提示四维分在该条件下的历史有效性较弱。")
         appendLine()
+        appendLine("【写作风格：说人话】")
+        appendLine("先给一句话总结（不超过 25 字），再给 2 到 3 条短要点，每条以 \"- \" 开头且不超过 40 字。")
+        appendLine("不要复述快照里的原始数字表格，只讲漂移意味着什么、该盯住什么、哪里有盲区。")
+        appendLine()
         appendLine("请严格输出 JSON：")
-        appendLine("""{"discipline_check":"...","counter_evidence":"..."}""")
+        appendLine("{\"discipline_check\":\"...\",\"counter_evidence\":\"...\"}")
     }
 
     companion object {
         private const val MAX_ERROR_LENGTH = 180
-        private const val MAX_FIELD_LENGTH = 1_000
-        private const val MAX_REASONING_LENGTH = 600
+        private const val MAX_FIELD_LENGTH = 2_000
+        private const val MAX_REASONING_LENGTH = 1_200
         internal const val CHAT_MAX_TOKENS = 900
 
         /**

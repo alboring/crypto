@@ -127,14 +127,35 @@ class DeepSeekAuditContextTest {
         val long = "思考\n第二行 " + "x".repeat(900)
         val summary = repository.extractReasoningSummary("deepseek-reasoner", long, "secret-key")
         assertNotNull(summary)
-        assertTrue(summary!!.length <= 600)
-        assertFalse(summary.contains("\n"))
+        assertTrue(summary!!.length <= 1200)
         assertNull(repository.extractReasoningSummary("deepseek-chat", long, "secret-key"))
         assertNull(repository.extractReasoningSummary("deepseek-reasoner", "   ", "secret-key"))
         assertEquals(
             "key is [已隐藏]",
             repository.extractReasoningSummary("deepseek-reasoner", "key is secret-key", "secret-key"),
         )
+    }
+
+    @Test
+    fun reasoningSummaryKeepsNaturalParagraphBreaks() {
+        val repository = DeepSeekRepository(OkHttpClient())
+        val raw = "第一步：核对纪律\n\n第二步：比对参考上限\n第三步：给结论"
+        val summary = repository.extractReasoningSummary("deepseek-reasoner", raw, "secret-key")
+        assertNotNull(summary)
+        assertTrue("the paragraph break must survive", summary!!.contains("\n\n"))
+        assertTrue(summary.contains("第二步：比对参考上限"))
+        assertTrue(summary.contains("第三步：给结论"))
+    }
+
+    @Test
+    fun truncationNeverCutsASentenceInHalf() {
+        val repository = DeepSeekRepository(OkHttpClient())
+        val lines = (1..40).joinToString("\n") { "第 $it 行说明" }
+        val cut = repository.truncateAtLineBreak(lines, 40)
+        assertTrue(cut.endsWith("…"))
+        val head = cut.removeSuffix("…")
+        assertTrue("the head must end on a complete line", head.endsWith("说明"))
+        assertTrue(lines.startsWith(head))
     }
 
     @Test

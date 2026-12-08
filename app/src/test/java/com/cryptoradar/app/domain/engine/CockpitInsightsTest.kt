@@ -147,4 +147,28 @@ class CockpitInsightsTest {
         assertTrue(AiVerdictParser.parse("整体与纪律一致").isApproved)
         assertEquals("待确认", AiVerdictParser.parse("").label)
     }
+
+    @Test
+    fun verdictParserKeepsTheShortBulletLines() {
+        val verdict = AiVerdictParser.parse(
+            "否决：当前仓位已超参考上限 18%，别再加仓\n- 趋势走弱，参考上限 0%\n- Regime 历史胜率偏低",
+        )
+        assertEquals("否决", verdict.label)
+        assertEquals(AiVerdictTone.REJECTED, verdict.tone)
+        assertFalse(verdict.isApproved)
+        assertEquals("当前仓位已超参考上限 18%，别再加仓", verdict.detail)
+        assertEquals(
+            listOf("趋势走弱，参考上限 0%", "Regime 历史胜率偏低"),
+            verdict.bullets,
+        )
+    }
+
+    @Test
+    fun verdictParserReadsACautionVerdict() {
+        val verdict = AiVerdictParser.parse("谨慎：加仓节奏可以更慢一点")
+        assertEquals("谨慎", verdict.label)
+        assertEquals(AiVerdictTone.CAUTION, verdict.tone)
+        assertFalse(verdict.isApproved)
+    }
 }
+

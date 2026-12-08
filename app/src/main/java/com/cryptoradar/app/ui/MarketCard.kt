@@ -73,6 +73,7 @@ import com.cryptoradar.app.R
 import com.cryptoradar.app.domain.model.BottomScoreResult
 import com.cryptoradar.app.domain.engine.AiVerdict
 import com.cryptoradar.app.domain.engine.AiVerdictParser
+import com.cryptoradar.app.domain.engine.AiVerdictTone
 import com.cryptoradar.app.domain.engine.CockpitStatusComposer
 import com.cryptoradar.app.domain.engine.PositionCapLinker
 import com.cryptoradar.app.domain.model.AiAuditRequestContext
@@ -753,7 +754,43 @@ private fun ExpandedMarketDetails(
 private fun AiAuditSection(title: String, body: String, accent: Color) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = accent, fontWeight = FontWeight.SemiBold)
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = RadarTextPrimary)
+        AiBulletList(body = body, accent = accent)
+    }
+}
+
+/**
+ * Renders a multi line audit answer as a spaced bullet list (App 1.1).
+ *
+ * The AI is asked for short "- " lines; a single line stays a plain paragraph.
+ */
+@Composable
+internal fun AiBulletList(body: String, accent: Color) {
+    val items = AiVerdictParser.bulletItems(body)
+    if (items.size <= 1) {
+        Text(
+            text = body.trim(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = RadarTextPrimary,
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        items.forEach { item ->
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    text = "•",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = accent,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    text = item,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RadarTextPrimary,
+                )
+            }
+        }
     }
 }
 
@@ -1158,15 +1195,21 @@ private fun AiVerdictBlock(verdict: AiVerdict) {
             color = RadarTextSecondary,
             fontWeight = FontWeight.SemiBold,
         )
+        val accent = when (verdict.tone) {
+            AiVerdictTone.APPROVED -> RadarEmerald
+            AiVerdictTone.CAUTION -> RadarAmber
+            AiVerdictTone.REJECTED -> RadarCrash
+            AiVerdictTone.UNKNOWN -> RadarTextSecondary
+        }
         Surface(
-            color = if (verdict.isApproved) RadarEmerald.copy(alpha = 0.16f) else RadarCrash.copy(alpha = 0.16f),
+            color = accent.copy(alpha = 0.16f),
             shape = MaterialTheme.shapes.small,
         ) {
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = verdict.label,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (verdict.isApproved) RadarEmerald else RadarCrash,
+                    color = accent,
                     fontWeight = FontWeight.Bold,
                 )
                 if (verdict.detail.isNotBlank()) {
@@ -1175,6 +1218,9 @@ private fun AiVerdictBlock(verdict: AiVerdict) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = RadarTextPrimary,
                     )
+                }
+                if (verdict.bullets.isNotEmpty()) {
+                    AiBulletList(body = verdict.bullets.joinToString("\n"), accent = accent)
                 }
             }
         }

@@ -90,7 +90,10 @@
     <string name="research_odds_no_cell">该状态下暂无足够历史样本</string>
     <string name="research_odds_sample_ok">样本充足（%1$d 个独立事件）</string>
     <string name="research_odds_sample_low">样本偏少，仅供参考（%1$d 个独立事件）</string>
-    <string name="research_odds_regime">当前状态：%1$s</string>
+    <string name="research_odds_regime">状态：%1$s</string>
+    <string name="research_odds_bucket_band">分数段 %1$s（共 %2$d 天样本）</string>
+    <string name="research_odds_bucket_50plus">分数段 ≥50 合并段（共 %1$d 天样本）</string>
+    <string name="research_odds_bucket_all">该状态全样本基准（共 %1$d 天样本）</string>
     <string name="research_odds_detail">n_eff %1$s · 95%% 区间 %2$s%% ~ %3$s%%</string>
     <string name="research_drift_title">实盘漂移状态</string>
     <string name="research_drift_accumulating">样本积累中，暂无足够的实盘回填</string>

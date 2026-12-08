@@ -44,6 +44,10 @@ import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.data.local.ResearchBundleLoadResult
+import com.cryptoradar.app.domain.engine.AiVerdictParser
+import com.cryptoradar.app.domain.engine.AiVerdictTone
+import com.cryptoradar.app.domain.engine.HistoricalOddsLookup
+import com.cryptoradar.app.domain.engine.OddsBucketMatch
 import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.domain.model.DriftStatus
 import com.cryptoradar.app.data.local.ResearchHorizon
@@ -96,6 +100,8 @@ internal fun describeResearchLoadFailure(result: ResearchBundleLoadResult): Stri
 fun ResearchScreen(
     bundle: ResearchBundle?,
     loadError: String? = null,
+    /** App 1.1: live bottom scores so the odds card can pick the matching score band. */
+    liveBottomScores: Map<String, Int> = emptyMap(),
     driftAssessments: List<DriftAssessment> = emptyList(),
     onExportSnapshots: (() -> Unit)? = null,
     driftReviewText: String? = null,
@@ -135,7 +141,7 @@ fun ResearchScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { AdmissionBanner(bundle) }
-        item { HistoricalOddsCard(bundle = bundle) }
+        item { HistoricalOddsCard(bundle = bundle, liveBottomScores = liveBottomScores) }
         item {
             DriftTrafficLightCard(
                 assessments = driftAssessments,
@@ -642,11 +648,32 @@ private fun AiAuditCard(
         }
         if (!auditText.isNullOrBlank()) {
             Spacer(Modifier.height(8.dp))
-            Text(
-                auditText,
-                color = if (auditIsError) RadarCrash else RadarTextPrimary,
-                fontSize = 11.sp,
-            )
+            if (auditIsError) {
+                Text(
+                    auditText,
+                    color = RadarCrash,
+                    fontSize = 11.sp,
+                )
+            } else {
+                // App 1.1: the verdict becomes a badge plus short bullet points.
+                val verdict = AiVerdictParser.parse(auditText)
+                Text(
+                    text = verdict.label +
+                        (if (verdict.detail.isBlank()) "" else "：" + verdict.detail),
+                    color = when (verdict.tone) {
+                        AiVerdictTone.APPROVED -> RadarEmerald
+                        AiVerdictTone.CAUTION -> RadarAmber
+                        AiVerdictTone.REJECTED -> RadarCrash
+                        AiVerdictTone.UNKNOWN -> RadarTextPrimary
+                    },
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (verdict.bullets.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    AiBulletList(body = verdict.bullets.joinToString("\n"), accent = RadarTextSecondary)
+                }
+            }
         }
     }
 }
@@ -760,21 +787,22 @@ private fun buildAuditSnapshot(bundle: ResearchBundle): String {
 
 /** Card 1: how often a similar state was followed by a 30 day gain. */
 @Composable
-private fun HistoricalOddsCard(bundle: ResearchBundle) {
+private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<String, Int>) {
     var selectedSymbol by remember { mutableStateOf(bundle.symbols.firstOrNull()?.symbol ?: "") }
     val entry = bundle.symbols.firstOrNull { it.symbol == selectedSymbol }
     val regime = entry?.marketRegimeV2?.takeIf { it.isNotBlank() }
-    val cell = regime?.let { value ->
-        bundle.conditional.firstOrNull {
-            it.symbol == selectedSymbol &&
-                it.regime == value &&
-                it.bucket == "score>=50" &&
-                it.horizonDays == 30 &&
-                it.side == "bottom" &&
-                it.rate != null
-        }
+    // App 1.1: three level lookup (score band -> score>=50 -> regime ALL).
+    val liveScore = liveBottomScores[selectedSymbol]
+    val odds = remember(bundle, selectedSymbol, liveScore) {
+        HistoricalOddsLookup.lookup(
+            bundle = bundle,
+            symbol = selectedSymbol,
+            regime = regime ?: "",
+            bottomScore = liveScore,
+        )
     }
-    val rate = cell?.rate
+    val cell = odds?.cell
+    val rate = odds?.rate
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = RadarCard,
@@ -843,11 +871,28 @@ private fun HistoricalOddsCard(bundle: ResearchBundle) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = RadarTextPrimary,
                 )
+                val caliber = when {
+                    odds.match == OddsBucketMatch.SCORE_BAND -> stringResource(
+                        R.string.research_odds_bucket_band,
+                        HistoricalOddsLookup.bandLabel(odds.bucket),
+                        odds.cell.n,
+                    )
+                    odds.match == OddsBucketMatch.SCORE_50_PLUS -> stringResource(
+                        R.string.research_odds_bucket_50plus,
+                        odds.cell.n,
+                    )
+                    else -> stringResource(R.string.research_odds_bucket_all, odds.cell.n)
+                }
                 Text(
                     text = stringResource(
                         R.string.research_odds_regime,
                         regime ?: "-",
-                    ) + " · " + stringResource(
+                    ) + " · " + caliber,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarTextSecondary,
+                )
+                Text(
+                    text = stringResource(
                         R.string.research_odds_detail,
                         cell?.nEff?.let { String.format(java.util.Locale.US, "%.0f", it) } ?: "-",
                         cell?.ciLo?.let { String.format(java.util.Locale.US, "%.2f", it * 100.0) } ?: "-",

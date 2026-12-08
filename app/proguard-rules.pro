@@ -55,6 +55,10 @@
 -keep class com.cryptoradar.app.domain.engine.PositionCapLink { *; }
 -keep class com.cryptoradar.app.domain.engine.AiVerdictParser { *; }
 -keep class com.cryptoradar.app.domain.engine.AiVerdict { *; }
+-keep class com.cryptoradar.app.domain.engine.AiVerdictTone { *; }
+-keep class com.cryptoradar.app.domain.engine.HistoricalOddsLookup { *; }
+-keep class com.cryptoradar.app.domain.engine.HistoricalOdds { *; }
+-keep class com.cryptoradar.app.domain.engine.OddsBucketMatch { *; }
 
 # Room reflection/schema boundaries for local signal history. Keep entity field names stable and
 # preserve generated DAO/database entry points under release shrinking and obfuscation.
