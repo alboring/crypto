@@ -1,5 +1,20 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
+## v1.7 — 2026-12-08 App 0.6：S1_EMA 参考仓位上限 + AI 风控审计上下文升级
+
+| 项 | 内容 |
+|---|---|
+| 参考仓位上限 | 新增 `domain/engine/TrendVolPositionCalculator.kt`：纯函数引擎，仅用**已收盘**日线（EMA20/EMA60 与 `RV_30 = std(近 30 日对数收益) x sqrt(365)`）；`EMA20 <= EMA60 -> 0`，否则 `min(1.0, 0.40 / RV_30)`；不足 60 根已收盘日线或 `RV <= 0` 一律返回 null 安全降级 |
+| 展示隔离 | `MarketCard` 币种详情新增只读行「趋势控波参考仓位上限」+ 小字「仅作已持仓控仓参考，不构成买入信号」；**未接入** `BottomScoreCalculator` / `TopScoreCalculator` / 后台通知链路 |
+| 审计上下文 | `AiContextBuilder` 新增 `trend_vol_position_cap`（公式 / EMA20 / EMA60 / 趋势标记 / RV_30 / 参考上限 / `is_buy_signal=false`），系统提示要求把「实际持仓 vs 参考上限 vs 个人交易纪律」三方比对 |
+| 可测性 | `DeepSeekRepository` 抽出 `buildRequestBody()` / `extractReasoningSummary()` 纯函数出口；R1 路由保持 `max_tokens = 4096`（高于审计下限 3072）、不强塞 `response_format`、`reasoning_content` 截断脱敏后作折叠思考摘要 |
+| 测试 | 新增 `TrendVolPositionCalculatorTest`（8 项：趋势开关 / 波动率缩放 / 不足 60 根降级 / 零波动拒绝 / 未收盘K线剔除）；`DeepSeekAuditContextTest` 扩到 13 项。App 单测 **66 项 0 失败**；`lintRelease` 0 error |
+| 文档 | `docs/SPEC.md` §2.5 / §4 / §5 / §6 同步；`app/proguard-rules.pro` 增补 `TrendVolPositionCap` / `TrendVolPositionCalculator` keep 边界 |
+| 边界 | 核心功能免 Key 本地运行；无后端、无私钥、无下单接口；AI 仅只读审计，不改量化得分、不产生买入信号；**未改任何研究模型、登记表、参数、阈值、门槛与数据包**；本次归档只覆盖 App 交付物与版本记录 |
+
+release APK：2,274,508 字节，SHA-256 `ccfc2759b635817d0d48caf0e2cb9ced557ece43b8eb372692868da1e33e8021`，apksigner v2+v3 通过；APK 内研究数据包为严格 RFC 8259 JSON 且与 `RELEASE/app_research_bundle.json` 字节一致。
+
+
 ## v1.6 — 2026-12-07 App 0.5：AI 只读审计升级 + research_bundle 严格 JSON 修复 + 比特币标识图标
 
 | 项 | 内容 |
@@ -27,14 +42,14 @@ release APK：2272736 字节，SHA-256 `8303e8a1c0aaff08465c3dc43093fbfeb604a22e
 |---|---|
 | 口径对齐 | 漂移期望值以 **score≥50** 桶为条件，原快照只记 score≥用户告警阈值 → 新增独立的 **漂移快照**（type=drift，每币每日 1 条），与告警快照分开计冷却 |
 | Room 升级 | schema v2 → **v3**（新增 marketRegime / snapshotType），保留全部旧行；MIGRATION_2_3 已注册 |
-| 漂移评估器 | 新增 @@domain/engine/DriftMonitor.kt@@：严格实现 A-06.2 四态（正常/观察/降级/暂停），阈值 8/20/0.1 为预注册值；8 个单测覆盖四态与边界 |
+| 漂移评估器 | 新增 `domain/engine/DriftMonitor.kt`：严格实现 A-06.2 四态（正常/观察/降级/暂停），阈值 8/20/0.1 为预注册值；8 个单测覆盖四态与边界 |
 | 界面 | 研究页新增「实盘漂移监控（A-06.2 · 只读观察）」卡：状态、样本数（不足显示「样本积累中」）、实测命中率/收益、期望与 95% CI、无基准时显式标注 |
 | 导出 | 研究页可导出本机快照 CSV/JSON（app 私有外部目录 + FileProvider 分享，不申请存储权限），供离线对照 |
-| 研究端 | 新增**只读维护入口** @@SRC/pipeline/refresh_research_bundle.py@@：刷新条件表 + 漂移期望值 + App 数据包，并**哈希校验**受保护文件（配置/登记/快照/预注册）未变 |
-| 真机验证 | 新增 @@REPORTS/audit/app_live_drift_verification.md@@（7 项最小清单；release 包不可调试，一律用导出文件核对） |
+| 研究端 | 新增**只读维护入口** `SRC/pipeline/refresh_research_bundle.py`：刷新条件表 + 漂移期望值 + App 数据包，并**哈希校验**受保护文件（配置/登记/快照/预注册）未变 |
+| 真机验证 | 新增 `REPORTS/audit/app_live_drift_verification.md`（7 项最小清单；release 包不可调试，一律用导出文件核对） |
 | 边界 | 未改任何研究参数/阈值/门槛；无下单接口、无后端、无自动调参；漂移卡为只读 |
 
-release APK：2,253,024 字节，SHA-256 @@c58bbd711703379f0d9c4f7a1ba4aaad0f0908f3702041c49f92409dd1f3756c@@，apksigner v2+v3 通过，APK 内资产与 RELEASE 副本三方一致；App 单测 42 项 0 失败。
+release APK：2,253,024 字节，SHA-256 `c58bbd711703379f0d9c4f7a1ba4aaad0f0908f3702041c49f92409dd1f3756c`，apksigner v2+v3 通过，APK 内资产与 RELEASE 副本三方一致；App 单测 42 项 0 失败。
 
 ## v1.4 — 2026-12-07 Amendment A-13：正交因子探针（阶段 2）与 run4 终局判定（阶段 3）
 

@@ -1,14 +1,14 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-07T16:26:06Z
+生成时间: 2026-12-08T05:10:21Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 9673 | 726bf672c2616797 |
-| CHANGELOG.md | 17801 | b8ab0ff668ca7b70 |
-| DELIVERY_MANIFEST.md | 58005 | d32b7d22ebe56576 |
+| CHANGELOG.md | 19956 | 35dca46ac539b289 |
+| DELIVERY_MANIFEST.md | 58077 | 31c5fd7c324c0945 |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 10691 | 0fd5ab63395b7260 |
+| STATUS.md | 10810 | 1c99a14e29c27ccb |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 669720 | 85a2fb6c88047e30 |
@@ -495,11 +495,11 @@
 | RELEASE/conditional_statistics.json | 116700 | 146623c7f588cb52 |
 | RELEASE/drift_expectations.json | 6648 | 26dc9684086b6205 |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2272736 | 8303e8a1c0aaff08 |
+| RELEASE/apk/app-release.apk | 2274508 | ccfc2759b635817d |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
-| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3150190 | 0d7343af52463b2f |
+| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3152767 | a12b08e6f99b97a5 |
 | RELEASE/model_cards/BTC_30_bottom_opportunity_model_card.md | 1447 | 3c6b244d8f4f94d0 |
 | RELEASE/model_cards/BTC_30_top_risk_model_card.md | 1542 | 80c7e606c18ef07e |
 | RELEASE/model_cards/BTC_7_bottom_opportunity_model_card.md | 1457 | 68406cc6742ae2a7 |
@@ -545,6 +545,8 @@
 | REPORTS/audit/post_p0_retrain_report.md | 4919 | 39a057e3c85d341a |
 | REPORTS/audit/run3_validation_report.md | 16842 | 1428342fdbd529fb |
 | REPORTS/audit/run4_validation_report.md | 8979 | 31cf39b05a3b7085 |
+| REPORTS/audit/simple_trend_vol_check.md | 21406 | 2dec48b81c127271 |
+| REPORTS/audit/simple_trend_vol_plateau.md | 19755 | 60e4190ab229f093 |
 | SPEC/data_dictionary.md | 6957 | 54e097684c2dafe3 |
 | SPEC/evaluation_framework_v2_plan.md | 8529 | 76eb06791e005703 |
 | SPEC/experiment_preregistration.md | 36324 | 8e3edd7340addf75 |
@@ -556,6 +558,8 @@
 | SPEC/baseline/original_four_dimension_baseline.md | 6226 | be2ed4e8fbe08151 |
 | SRC/DELIVERY_MANIFEST.md | 2427 | e051c57e4e8439c4 |
 | SRC/analysis/build_drift_expectations.py | 2968 | 28862a7c79e87d69 |
+| SRC/analysis/check_simple_trend_vol.py | 19504 | 8b951cfbf126331f |
+| SRC/analysis/check_simple_trend_vol_plateau.py | 19759 | a40efe9f2aca41be |
 | SRC/analysis/conditional_stats.py | 12515 | 8f3eaebf4637dbd2 |
 | SRC/analysis/sample_records.py | 2563 | 0a74e18b9d537460 |
 | SRC/audit/README.md | 1288 | 025c9601a9e74f0c |
@@ -643,7 +647,7 @@
 | SRC/tests/test_app_bundle_json_strict.py | 2248 | be6df20aa4ec0dc0 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **638**，合计 **37.63 MB**（不含原始行情快照与构建产物）
+文件数: **642**，合计 **37.72 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 
