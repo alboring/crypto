@@ -1,12 +1,12 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-08T05:10:21Z
+生成时间: 2026-12-08T15:48:18Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 9673 | 726bf672c2616797 |
-| CHANGELOG.md | 19956 | 35dca46ac539b289 |
-| DELIVERY_MANIFEST.md | 58077 | 31c5fd7c324c0945 |
+| CHANGELOG.md | 19956 | f682eb3fc66bc1b6 |
+| DELIVERY_MANIFEST.md | 58373 | 1272d5d697dafaf3 |
 | README.md | 3324 | 772174fbec731cd5 |
 | STATUS.md | 10810 | 1c99a14e29c27ccb |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
@@ -495,11 +495,11 @@
 | RELEASE/conditional_statistics.json | 116700 | 146623c7f588cb52 |
 | RELEASE/drift_expectations.json | 6648 | 26dc9684086b6205 |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2274508 | ccfc2759b635817d |
+| RELEASE/apk/app-release.apk | 2305740 | 77cd37c2bfe32fc9 |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
-| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3152767 | a12b08e6f99b97a5 |
+| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3179351 | 6819f1c5cc257352 |
 | RELEASE/model_cards/BTC_30_bottom_opportunity_model_card.md | 1447 | 3c6b244d8f4f94d0 |
 | RELEASE/model_cards/BTC_30_top_risk_model_card.md | 1542 | 80c7e606c18ef07e |
 | RELEASE/model_cards/BTC_7_bottom_opportunity_model_card.md | 1457 | 68406cc6742ae2a7 |
@@ -647,7 +647,7 @@
 | SRC/tests/test_app_bundle_json_strict.py | 2248 | be6df20aa4ec0dc0 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **642**，合计 **37.72 MB**（不含原始行情快照与构建产物）
+文件数: **642**，合计 **37.77 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 
