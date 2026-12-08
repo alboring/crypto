@@ -193,6 +193,8 @@ fun CryptoRadarApp(
                     onClearAddError = viewModel::clearAddSymbolError,
                     onRemoveSymbol = viewModel::removeSymbol,
                     onUpdateBatchStrategy = viewModel::updateBatchStrategy,
+                    onSavePositionBudget = viewModel::updatePositionBudget,
+                    onSwitchNode = { destination = RadarDestination.SETTINGS },
                     requestedSymbol = requestedSymbol,
                     onRequestedSymbolHandled = onRequestedSymbolHandled,
                     onDeepSeekAudit = viewModel::requestDeepSeekAudit,

@@ -156,6 +156,12 @@ Uses post-ETF calibrated Mayer thresholds, and the same current price, daily/wee
 - **Visual system**: Fixed deep-gray palette: background `#0B0E14`, cards `#131722`, sheets/dialogs `#1C2230`. Cards use zero elevation and a 1 dp `Color.White.copy(alpha = 0.06f)` border. Use only `#00C087` for entry, `#F6465D` for exit, and `#F0B90B` for high-risk emphasis. All Material typography uses `fontFeatureSettings = "tnum"`.
 - **Launcher icon**: The adaptive icon (`mipmap-anydpi-v26/ic_launcher*.xml`) is vector only - no raster launcher assets. The foreground is a single Bitcoin mark (one bold `B` with the two counters cut by `evenOdd`, plus the four axis ticks) in Bitcoin orange `#F7931A`; the background is the dark `#16212E → #080D14` gradient. Every element stays inside the 72 dp adaptive-icon safe zone (the ticks protrude only 5 dp), so no launcher mask clips the mark, and the monochrome (themed icon) layer reuses the same silhouette.
 - **Trend/Vol Reference Position Cap (App 0.6)**: The expanded coin card shows a read-only row 「趋势控波参考仓位上限」 computed by `domain/engine/TrendVolPositionCalculator.kt` from the **closed** daily bars only (`EMA20`, `EMA60`, and `RV_30 = std(last 30 daily log returns) * sqrt(365)`): `EMA20 <= EMA60 -> 0%`, otherwise `min(1.0, 0.40 / RV_30)`. It is a position-sizing reference for an asset that is **already held**; it never feeds `BottomScoreCalculator` / `TopScoreCalculator`, never changes an alert threshold and never produces a buy signal. The row always carries the note 「仅作已持仓控仓参考，不构成买入信号」.
+- **App 1.0 Cockpit (今日行动驾驶舱)**:
+  - The home screen always shows a data-source status bar (`CockpitStatusBar`) with a direct 「重试」/「切换节点」 entry when the stream is down, reconnecting or stale, so the user never waits on an empty screen.
+  - Every coin card shows a **one-line plain-language conclusion** composed locally by `CockpitStatusComposer` from the S1_EMA trend state, the current four dimension score and the 1m flash-crash state, plus the note 「基于历史趋势控波与四维观察，非买卖指令」. No AI call is involved and no score is changed.
+  - The four dimension detail grid (Mayer / RSI / funding rate / fear & greed) is **collapsed by default** behind 「展开四维明细」; the home screen keeps the score ring and the conclusion.
+  - The expanded card carries a **local position strip** (总预算 / 当前持仓, stored in DataStore Preferences next to the hold-risk input). `PositionCapLinker` compares the current position with the S1_EMA reference cap and shows the difference in USDT or percent (「低于参考上限，可分批空间 1,200 USDT」 / 「超出参考上限 18%，建议留意减仓纪律」). A 「一键带入计算器」 button pushes that amount into the batch calculator.
+  - The AI audit block collapses into a single quiet line when no API key is configured; with a key the result is rendered as ① 纪律裁决（通过 / 否决）② 最大风险盲区 ③ 思考过程（R1 模式默认折叠）, with no English key names and no JSON traces.
 - **Dashboard**:
   - Content order: all-market `MarketRadarRow`, market radar overview, primary bottom/top score ring, two-column four-factor grid with bottom/top tabs, native `Canvas` 90D close line + 200D SMA dashed line and current calculator tier overlays, optional AI diagnostic, and embedded batch calculator. Radar items sort by the selected mode's score and select the matching symbol. The calculator exposes only its input and result table; a top-right settings control opens the strategy sheet.
   - Coin summary: Symbol, live price, 24h %, live funding rate, a circular gauge for the primary score, compact bottom/top labels, and flash-crash state. The expanded details include the content order above and the existing delete gestures.
@@ -182,6 +188,7 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 5. **Final Output**: Provide a concise audit table mapping each requirement to `[PASS]` or `[FIXED]` with exact file names.
 6. **Payload Integrity**: Verify `app/src/main/assets/research_bundle.json` and `CryptoRadar_2.0/RELEASE/app_research_bundle.json` are byte-identical strict RFC 8259 JSON (no `NaN` / `Infinity`), that `ResearchBundleLoader` reports asset-missing and parse-failure separately instead of collapsing both into `null`, and that every element of the adaptive launcher icon stays inside the 72 dp safe zone.
 7. **Reference Cap Isolation**: Verify the S1_EMA reference cap is only rendered in the expanded coin card and the AI audit context, that it never enters `BottomScoreCalculator` / `TopScoreCalculator`, that it never changes an alert threshold or triggers a notification, and that the card always shows the 「仅作已持仓控仓参考，不构成买入信号」 note.
+8. **Cockpit Isolation**: Verify the one-line cockpit status and the position-vs-cap comparison are pure local derivations (no AI call, no score change, no alert), that the four dimension grid and the research ledger stay collapsed by default, that the AI block degrades to a single line without an API key, and that the research page keeps its 研究观察状态 banner visible.
 
 ---
 
@@ -225,6 +232,8 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 6. **样本外结果**：策略与三个基准的收益/回撤/Sharpe/成交/违规数、成本敏感性三情景。
 7. **信号与决策历史**：最近预测记录、决策记录、冲突处理记录。
 8. **AI 只读审计**：可选按钮，调用 `DeepSeekRepository.researchAudit`。
+9. **App 1.0 人话层**：研究页主视图只保留三张普通人看得懂的卡片 —— ① **历史类似状态赔率**（当前币种 `regime_v2` 下历史上出现当前分数区间后的 30 天上涨概率，大字 + 进度条 + 样本量提示「充足 / 样本偏少」，`n_eff` 与 Wilson 95% 区间降为副文本）② **实盘漂移红绿灯**（正常 / 观察 / 降级 / 暂停 徽章、已回填笔数、实测 vs 期望、一键导出快照）③ **AI 实盘复盘入口**（配置 Key 后可用）。
+10. **完整研究台账**：18 任务表、`oosBrier`、成本敏感性、分歧历史、决策记录、SHA-256 版本哈希等全部收入底部默认收起的「展开完整研究台账（仅供审计）」区域；顶部的研究观察状态横幅始终可见。
 9. **漂移监控卡（只读）**：显示 `DriftMonitor` 四态评估、已回填样本数、实测漂移与条件格期望漂移，并提供 CSV/JSON 导出。
 10. **AI 复盘近期实盘漂移（只读）**：仅用户显式点击触发；要求 API Key 非空且存在已回填 7/30 日结果的 Room `drift` 快照；输出 `discipline_check` 与 `counter_evidence`，不自动执行、不后台轮询、不接受档位建议。
 

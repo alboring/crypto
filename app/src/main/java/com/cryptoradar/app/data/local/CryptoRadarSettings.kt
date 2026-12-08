@@ -21,6 +21,10 @@ data class CryptoRadarSettings(
     /** Optional local position state (user input only, never fetched from an exchange). */
     val positionPercent: Double? = null,
     val averageCostUsdt: Double? = null,
+    /** Local trading budget in USDT, used by the cockpit position strip (App 1.0). */
+    val totalBudgetUsdt: Double? = null,
+    /** Current position amount in USDT, used by the cockpit position strip (App 1.0). */
+    val positionUsdt: Double? = null,
     val batchFirstOrderDiscountPercent: Int = DEFAULT_BATCH_FIRST_ORDER_DISCOUNT_PERCENT,
     val batchStepDeclinePercent: Int = DEFAULT_BATCH_STEP_DECLINE_PERCENT,
     val batchTierCount: Int = DEFAULT_BATCH_TIER_COUNT,
@@ -213,6 +217,14 @@ object SettingsSanitizer {
         raw?.takeIf { it.isFinite() }?.coerceIn(0.0, CryptoRadarSettings.MAX_POSITION_PERCENT)
 
     fun normalizeAverageCostUsdt(raw: Double?): Double? =
+        raw?.takeIf { it.isFinite() && it >= 0.0 }
+
+    /** Local trading budget in USDT; must be positive. */
+    fun normalizeBudgetUsdt(raw: Double?): Double? =
+        raw?.takeIf { it.isFinite() && it > 0.0 }
+
+    /** Current position amount in USDT; must not be negative. */
+    fun normalizePositionUsdt(raw: Double?): Double? =
         raw?.takeIf { it.isFinite() && it >= 0.0 }
 
     fun clampBatchFirstOrderDiscountPercent(percent: Int): Int = percent.coerceIn(

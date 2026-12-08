@@ -98,6 +98,10 @@ fun RadarHomeScreen(
     onDeepSeekAudit: (String, AiAuditRequestContext) -> Unit = { _, _ -> },
     onApplyAiSuggestedTiers: (String, BatchCalculatorMode?, List<AiSuggestedTier>?) -> Unit = { _, _, _ -> },
     onUpdateBatchStrategy: (Int, Int, Int) -> Unit = { _, _, _ -> },
+    /** App 1.0: saves the local budget / position inputs. */
+    onSavePositionBudget: (Double?, Double?) -> Unit = { _, _ -> },
+    /** App 1.0: opens the settings page so the user can switch the data node. */
+    onSwitchNode: () -> Unit = {},
 ) {
     val deepSeekKeyMissingMessage = stringResource(R.string.msg_deepseek_key_missing)
     val aiTierAppliedMessage = stringResource(R.string.ai_tiers_applied_message)
@@ -170,6 +174,17 @@ fun RadarHomeScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // App 1.0: always visible data source state with a direct fix entry.
+            item(key = "cockpit_status_bar") {
+                CockpitStatusBar(
+                    state = uiState.connectionState,
+                    hasStaleSymbols = uiState.staleSymbols.isNotEmpty(),
+                    isScanning = uiState.isScanning,
+                    onRetry = onRefresh,
+                    onSwitchNode = onSwitchNode,
+                )
+            }
+
             item(key = "market_radar_row") {
                 MarketRadarRow(
                     markets = uiState.markets,
@@ -245,6 +260,11 @@ fun RadarHomeScreen(
                         }
                     },
                     onUpdateBatchStrategy = onUpdateBatchStrategy,
+                    totalBudgetUsdt = uiState.settings.totalBudgetUsdt,
+                    positionUsdt = uiState.settings.positionUsdt,
+                    positionPercent = uiState.settings.positionPercent,
+                    hasDeepSeekKey = uiState.settings.deepseekApiKey.isNotBlank(),
+                    onSavePositionBudget = onSavePositionBudget,
                 )
             }
 
@@ -549,4 +569,49 @@ private fun AddSymbolDialog(
             }
         },
     )
+}
+
+/**
+ * App 1.0 cockpit status bar.
+ *
+ * Always shows the data source state and, when something is wrong, a direct
+ * "retry" / "switch node" entry instead of an empty screen.
+ */
+@Composable
+private fun CockpitStatusBar(
+    state: WebSocketConnectionState,
+    hasStaleSymbols: Boolean,
+    isScanning: Boolean,
+    onRetry: () -> Unit,
+    onSwitchNode: () -> Unit,
+) {
+    val healthy = state == WebSocketConnectionState.CONNECTED && !hasStaleSymbols
+    val label = when {
+        healthy && isScanning -> stringResource(R.string.cockpit_status_scanning)
+        healthy -> stringResource(R.string.connection_live)
+        state == WebSocketConnectionState.CONNECTED -> stringResource(R.string.connection_stale)
+        state == WebSocketConnectionState.CONNECTING -> stringResource(R.string.connection_connecting)
+        state == WebSocketConnectionState.RECONNECTING -> stringResource(R.string.connection_reconnecting)
+        else -> stringResource(R.string.cockpit_status_offline)
+    }
+    Surface(
+        color = if (healthy) RadarEmerald.copy(alpha = 0.12f) else RadarAmber.copy(alpha = 0.14f),
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = RadarTextPrimary,
+            )
+            TextButton(onClick = onRetry) { Text(stringResource(R.string.cockpit_retry)) }
+            TextButton(onClick = onSwitchNode) { Text(stringResource(R.string.cockpit_switch_node)) }
+        }
+    }
 }

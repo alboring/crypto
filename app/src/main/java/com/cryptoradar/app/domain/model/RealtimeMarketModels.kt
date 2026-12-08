@@ -48,6 +48,8 @@ data class SymbolMarketState(
     val isAiAuditing: Boolean = false,
     val aiAuditResult: StructuredRiskAudit? = null,
     val aiAuditUsesReasoner: Boolean = false,
+    /** Optional R1 reasoning summary for the collapsed "思考过程" block (App 1.0). */
+    val aiAuditReasoning: String? = null,
     val aiAuditCalculatorMode: BatchCalculatorMode? = null,
     val aiAuditError: String? = null,
     val appliedAiSuggestedTiers: List<AiSuggestedTier>? = null,

@@ -356,6 +356,7 @@ class DeepSeekRepository(
         appendLine("不要输出免责声明套话。")
         appendLine("必须只输出一个有效 JSON 对象，不要 Markdown 或代码围栏，字段固定为：")
         appendLine("{\"discipline_check\":\"明确写出通过或否决及原因\",\"counter_evidence\":\"指出最可能失灵的因子、结构背离或风险盲区\",\"suggested_tiers\":[{\"discount\":0.0,\"weight\":15.0}]}")
+        appendLine("discipline_check 必须以「通过：」或「否决：」开头，后面再写原因；counter_evidence 写人话，不要出现字段名或 JSON。")
         appendLine("suggested_tiers 可以为空数组；若给出建议，discount 是相对 P0 的百分比（正数低于 P0，负数高于 P0），weight 是相对仓位权重，需给出 2 至 6 档。所有判断应简洁、明确。")
     }
 

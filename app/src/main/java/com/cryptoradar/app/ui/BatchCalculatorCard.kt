@@ -89,6 +89,10 @@ fun BatchCalculatorCard(
     onPlanSnapshotChanged: (BatchPlanAuditSnapshot) -> Unit,
     onStrategyChange: (Int, Int, Int) -> Unit,
     onClearAiTiers: () -> Unit,
+    /** App 1.0: "one click into the calculator" amount (null = no request). */
+    prefillEntryBudgetUsdt: Double? = null,
+    /** Changes on every request so the same amount can be applied twice. */
+    prefillRequestId: Long = 0L,
 ) {
     val price = market.latestPrice?.takeIf { it.isFinite() && it > 0.0 }
     val haptics = LocalHapticFeedback.current
@@ -98,6 +102,14 @@ fun BatchCalculatorCard(
     var positionInput by rememberSaveable(market.symbol) { mutableStateOf("") }
     var positionInputMode by rememberSaveable(market.symbol) { mutableStateOf(DistributionInput.COINS) }
     var showStrategySettings by rememberSaveable(market.symbol) { mutableStateOf(false) }
+    // App 1.0: apply the cockpit "available space" amount as the entry budget.
+    LaunchedEffect(prefillRequestId) {
+        val amount = prefillEntryBudgetUsdt ?: return@LaunchedEffect
+        if (prefillRequestId > 0L && amount > 0.0) {
+            entryBudget = formatDecimal(amount, 2)
+            mode = BatchMode.ENTRY
+        }
+    }
     LaunchedEffect(market.appliedAiTierMode, market.appliedAiSuggestedTiers) {
         when (market.appliedAiTierMode) {
             BatchCalculatorMode.ENTRY -> mode = BatchMode.ENTRY

@@ -242,6 +242,16 @@ class RadarViewModel(
     }
 
     /**
+     * Local budget + position amount for the cockpit strip (App 1.0). Purely local:
+     * nothing is fetched from an exchange and no score is touched.
+     */
+    fun updatePositionBudget(totalBudgetUsdt: Double?, positionUsdt: Double?) {
+        viewModelScope.launch {
+            settingsRepository.updatePositionBudget(totalBudgetUsdt, positionUsdt)
+        }
+    }
+
+    /**
      * Read-only AI review of the recent live drift snapshots. It only runs when
      * the user taps the button and a DeepSeek key is configured; it never
      * executes anything and never polls in the background.
@@ -672,6 +682,7 @@ class RadarViewModel(
                             aiAuditResult = result.audit,
                             aiAuditError = null,
                             aiAuditUsesReasoner = useReasoner,
+                            aiAuditReasoning = result.reasoningSummary,
                             aiAuditCalculatorMode = requestContext.batchPlan?.mode ?: BatchCalculatorMode.ENTRY,
                         )
                         is DeepSeekCallResult.Failure -> current.market.copy(

@@ -49,6 +49,12 @@
 -keep class com.cryptoradar.app.domain.model.StructuredRiskAudit { *; }
 -keep class com.cryptoradar.app.domain.model.TrendVolPositionCap { *; }
 -keep class com.cryptoradar.app.domain.engine.TrendVolPositionCalculator { *; }
+-keep class com.cryptoradar.app.domain.engine.CockpitStatusComposer { *; }
+-keep class com.cryptoradar.app.domain.engine.CockpitStatusBrief { *; }
+-keep class com.cryptoradar.app.domain.engine.PositionCapLinker { *; }
+-keep class com.cryptoradar.app.domain.engine.PositionCapLink { *; }
+-keep class com.cryptoradar.app.domain.engine.AiVerdictParser { *; }
+-keep class com.cryptoradar.app.domain.engine.AiVerdict { *; }
 
 # Room reflection/schema boundaries for local signal history. Keep entity field names stable and
 # preserve generated DAO/database entry points under release shrinking and obfuscation.

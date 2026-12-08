@@ -62,6 +62,9 @@ interface SettingsRepository {
     /** Optional local hold-risk input; null clears it. */
     suspend fun updateHoldRisk(positionPercent: Double?, averageCostUsdt: Double?)
 
+    /** Local budget + position amount for the cockpit strip; null clears them. */
+    suspend fun updatePositionBudget(totalBudgetUsdt: Double?, positionUsdt: Double?)
+
     suspend fun updateBatchStrategy(firstDiscountPercent: Int, stepDeclinePercent: Int, tierCount: Int)
 
     suspend fun lastBottomAlertTimestamp(symbol: String): Long?
@@ -132,6 +135,12 @@ class DataStoreSettingsRepository(
             val averageCostUsdt = SettingsSanitizer.normalizeAverageCostUsdt(
                 preferences[Keys.AVERAGE_COST_USDT],
             )
+            val totalBudgetUsdt = SettingsSanitizer.normalizeBudgetUsdt(
+                preferences[Keys.TOTAL_BUDGET_USDT],
+            )
+            val positionUsdt = SettingsSanitizer.normalizePositionUsdt(
+                preferences[Keys.POSITION_USDT],
+            )
             val firstDiscount = preferences[Keys.BATCH_FIRST_ORDER_DISCOUNT]
                 ?.let(SettingsSanitizer::clampBatchFirstOrderDiscountPercent)
                 ?: CryptoRadarSettings.DEFAULT_BATCH_FIRST_ORDER_DISCOUNT_PERCENT
@@ -156,6 +165,8 @@ class DataStoreSettingsRepository(
                 tradingDiscipline = tradingDiscipline,
                 positionPercent = positionPercent,
                 averageCostUsdt = averageCostUsdt,
+                totalBudgetUsdt = totalBudgetUsdt,
+                positionUsdt = positionUsdt,
                 batchFirstOrderDiscountPercent = firstDiscount,
                 batchStepDeclinePercent = stepDecline,
                 batchTierCount = tierCount,
@@ -256,6 +267,26 @@ class DataStoreSettingsRepository(
         dataStore.edit {
             if (pct == null) it.remove(Keys.POSITION_PERCENT) else it[Keys.POSITION_PERCENT] = pct
             if (cost == null) it.remove(Keys.AVERAGE_COST_USDT) else it[Keys.AVERAGE_COST_USDT] = cost
+        }
+    }
+
+    override suspend fun updatePositionBudget(totalBudgetUsdt: Double?, positionUsdt: Double?) {
+        val budget = SettingsSanitizer.normalizeBudgetUsdt(totalBudgetUsdt)
+        val position = SettingsSanitizer.normalizePositionUsdt(positionUsdt)
+        val derivedPercent = if (budget != null && position != null) {
+            (position / budget * 100.0).coerceIn(0.0, CryptoRadarSettings.MAX_POSITION_PERCENT)
+        } else {
+            null
+        }
+        dataStore.edit {
+            if (budget == null) it.remove(Keys.TOTAL_BUDGET_USDT) else it[Keys.TOTAL_BUDGET_USDT] = budget
+            if (position == null) it.remove(Keys.POSITION_USDT) else it[Keys.POSITION_USDT] = position
+            // Keep the shared hold-risk percentage consistent with the cockpit strip.
+            if (derivedPercent == null) {
+                it.remove(Keys.POSITION_PERCENT)
+            } else {
+                it[Keys.POSITION_PERCENT] = derivedPercent
+            }
         }
     }
 
@@ -436,6 +467,8 @@ class DataStoreSettingsRepository(
         val TRADING_DISCIPLINE = stringPreferencesKey("trading_discipline")
         val POSITION_PERCENT = doublePreferencesKey("position_percent")
         val AVERAGE_COST_USDT = doublePreferencesKey("average_cost_usdt")
+        val TOTAL_BUDGET_USDT = doublePreferencesKey("total_budget_usdt")
+        val POSITION_USDT = doublePreferencesKey("position_usdt")
         val BATCH_FIRST_ORDER_DISCOUNT = intPreferencesKey("batch_first_order_discount_percent")
         val BATCH_STEP_DECLINE = intPreferencesKey("batch_step_decline_percent")
         val BATCH_TIER_COUNT = intPreferencesKey("batch_tier_count")

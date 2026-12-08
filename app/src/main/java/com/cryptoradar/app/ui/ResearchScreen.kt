@@ -1,7 +1,9 @@
 package com.cryptoradar.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,19 +20,28 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.data.local.ResearchBundleLoadResult
 import com.cryptoradar.app.domain.model.DriftAssessment
@@ -42,6 +53,7 @@ import com.cryptoradar.app.ui.theme.RadarBackground
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarCardRaised
 import com.cryptoradar.app.ui.theme.RadarCrash
+import com.cryptoradar.app.ui.theme.RadarUp
 import com.cryptoradar.app.ui.theme.RadarEmerald
 import com.cryptoradar.app.ui.theme.RadarOutline
 import com.cryptoradar.app.ui.theme.RadarTextPrimary
@@ -123,22 +135,13 @@ fun ResearchScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { AdmissionBanner(bundle) }
+        item { HistoricalOddsCard(bundle = bundle) }
         item {
-            DriftMonitorCard(
+            DriftTrafficLightCard(
                 assessments = driftAssessments,
                 onExportSnapshots = onExportSnapshots,
-                driftReviewText = driftReviewText,
-                onDriftReview = onDriftReview,
             )
         }
-        item { VersionCard(bundle) }
-        items(bundle.symbols.size) { index ->
-            SymbolResearchCard(bundle, bundle.symbols[index])
-        }
-        item { FrozenDecisionCard(bundle) }
-        item { AdmissionTableCard(bundle) }
-        item { OosCard(bundle) }
-        item { HistoryCard(bundle) }
         item {
             AiAuditCard(
                 isAuditing = isAuditing,
@@ -151,6 +154,38 @@ fun ResearchScreen(
                     }
                 },
             )
+        }
+        item {
+            // App 1.0: the professional ledger is collapsed by default.
+            var ledgerExpanded by remember { mutableStateOf(false) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = { ledgerExpanded = !ledgerExpanded },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (ledgerExpanded) R.string.research_ledger_hide else R.string.research_ledger_show,
+                        ),
+                    )
+                }
+                if (ledgerExpanded) {
+                    DriftMonitorCard(
+                        assessments = driftAssessments,
+                        onExportSnapshots = onExportSnapshots,
+                        driftReviewText = driftReviewText,
+                        onDriftReview = onDriftReview,
+                    )
+                    VersionCard(bundle)
+                    bundle.symbols.forEach { symbolEntry ->
+                        SymbolResearchCard(bundle, symbolEntry)
+                    }
+                    FrozenDecisionCard(bundle)
+                    AdmissionTableCard(bundle)
+                    OosCard(bundle)
+                    HistoryCard(bundle)
+                }
+            }
         }
     }
 }
@@ -714,4 +749,196 @@ private fun buildAuditSnapshot(bundle: ResearchBundle): String {
     root.put("symbols", symbols)
     root.put("audit_scope", "read_only_explanation_no_trading_actions")
     return root.toString()
+}
+
+/**
+ * App 1.0 plain language cards for the research page.
+ *
+ * The numbers come from the frozen research bundle (read-only). The card only
+ * re-packages them for a non-technical reader; nothing here produces a signal.
+ */
+
+/** Card 1: how often a similar state was followed by a 30 day gain. */
+@Composable
+private fun HistoricalOddsCard(bundle: ResearchBundle) {
+    var selectedSymbol by remember { mutableStateOf(bundle.symbols.firstOrNull()?.symbol ?: "") }
+    val entry = bundle.symbols.firstOrNull { it.symbol == selectedSymbol }
+    val regime = entry?.marketRegimeV2?.takeIf { it.isNotBlank() }
+    val cell = regime?.let { value ->
+        bundle.conditional.firstOrNull {
+            it.symbol == selectedSymbol &&
+                it.regime == value &&
+                it.bucket == "score>=50" &&
+                it.horizonDays == 30 &&
+                it.side == "bottom" &&
+                it.rate != null
+        }
+    }
+    val rate = cell?.rate
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = RadarCard,
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, RadarOutline),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.research_odds_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                bundle.symbols.forEach { symbolEntry ->
+                    val active = symbolEntry.symbol == selectedSymbol
+                    Surface(
+                        color = if (active) RadarEmerald.copy(alpha = 0.18f) else RadarCardRaised,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.clickable { selectedSymbol = symbolEntry.symbol },
+                    ) {
+                        Text(
+                            text = symbolEntry.symbol,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (active) RadarEmerald else RadarTextSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+            if (rate == null) {
+                Text(
+                    text = stringResource(R.string.research_odds_no_cell),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RadarTextSecondary,
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.research_odds_up_probability),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = RadarTextSecondary,
+                )
+                Text(
+                    text = String.format(java.util.Locale.US, "%.1f%%", rate * 100.0),
+                    style = MaterialTheme.typography.displaySmall,
+                    color = RadarEmerald,
+                    fontWeight = FontWeight.Bold,
+                )
+                LinearProgressIndicator(
+                    progress = { rate.toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = RadarEmerald,
+                )
+                Text(
+                    text = if (cell != null && cell.n >= 30) {
+                        stringResource(R.string.research_odds_sample_ok, cell.n)
+                    } else {
+                        stringResource(
+                            R.string.research_odds_sample_low,
+                            cell?.n ?: 0,
+                        )
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RadarTextPrimary,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.research_odds_regime,
+                        regime ?: "-",
+                    ) + " · " + stringResource(
+                        R.string.research_odds_detail,
+                        cell?.nEff?.let { String.format(java.util.Locale.US, "%.0f", it) } ?: "-",
+                        cell?.ciLo?.let { String.format(java.util.Locale.US, "%.2f", it * 100.0) } ?: "-",
+                        cell?.ciHi?.let { String.format(java.util.Locale.US, "%.2f", it * 100.0) } ?: "-",
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarTextSecondary,
+                )
+            }
+        }
+    }
+}
+
+/** Card 2: the live drift traffic light (A-06.2). */
+@Composable
+private fun DriftTrafficLightCard(
+    assessments: List<DriftAssessment>,
+    onExportSnapshots: (() -> Unit)?,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = RadarCard,
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, RadarOutline),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.research_drift_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (assessments.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.research_drift_accumulating),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RadarTextSecondary,
+                )
+            }
+            assessments.forEach { assessment ->
+                val color = when (assessment.status) {
+                    com.cryptoradar.app.domain.model.DriftStatus.NORMAL -> RadarEmerald
+                    com.cryptoradar.app.domain.model.DriftStatus.WATCH -> RadarAmber
+                    com.cryptoradar.app.domain.model.DriftStatus.DEGRADED -> RadarUp
+                    com.cryptoradar.app.domain.model.DriftStatus.PAUSED -> RadarCrash
+                    com.cryptoradar.app.domain.model.DriftStatus.NO_BASELINE -> RadarTextSecondary
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Surface(color = color.copy(alpha = 0.18f), shape = MaterialTheme.shapes.small) {
+                            Text(
+                                text = assessment.status.label,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = color,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        Text(
+                            text = assessment.symbol,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = RadarTextPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.research_drift_samples, assessment.samples),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RadarTextSecondary,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.research_drift_compare,
+                            assessment.observedHitRate?.let { String.format(java.util.Locale.US, "%.1f%%", it * 100.0) } ?: "-",
+                            assessment.expectedRate?.let { String.format(java.util.Locale.US, "%.1f%%", it * 100.0) } ?: "-",
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RadarTextPrimary,
+                    )
+                }
+            }
+            if (onExportSnapshots != null) {
+                OutlinedButton(onClick = onExportSnapshots, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.research_drift_export))
+                }
+            }
+        }
+    }
 }

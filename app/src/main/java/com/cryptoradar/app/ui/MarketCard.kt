@@ -37,7 +37,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -63,11 +65,16 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.cryptoradar.app.R
 import com.cryptoradar.app.domain.model.BottomScoreResult
+import com.cryptoradar.app.domain.engine.AiVerdict
+import com.cryptoradar.app.domain.engine.AiVerdictParser
+import com.cryptoradar.app.domain.engine.CockpitStatusComposer
+import com.cryptoradar.app.domain.engine.PositionCapLinker
 import com.cryptoradar.app.domain.model.AiAuditRequestContext
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.AiSuggestedTier
@@ -123,11 +130,20 @@ fun MarketCard(
     onDeepSeekAudit: (String, AiAuditRequestContext) -> Unit,
     onApplyAiSuggestedTiers: (String, BatchCalculatorMode?, List<AiSuggestedTier>?) -> Unit,
     onUpdateBatchStrategy: (Int, Int, Int) -> Unit,
+    /** Local budget / position inputs for the cockpit strip (App 1.0). */
+    totalBudgetUsdt: Double? = null,
+    positionUsdt: Double? = null,
+    positionPercent: Double? = null,
+    /** False collapses the AI block into a single hint line. */
+    hasDeepSeekKey: Boolean = false,
+    onSavePositionBudget: (Double?, Double?) -> Unit = { _, _ -> },
 ) {
     val flashAlpha = remember(market.symbol) { Animatable(0f) }
     var flashColor by remember(market.symbol) { mutableStateOf(RadarUp) }
     val selectedScoreTab = if (scoreMode == AiScoreMode.BOTTOM) 0 else 1
     var calculatorPlan by remember(market.symbol) { mutableStateOf<BatchPlanAuditSnapshot?>(null) }
+    // App 1.0: the "one click into the calculator" request (amount + request id).
+    var calculatorPrefill by remember { mutableStateOf<Pair<Long, Double>?>(null) }
 
     // A single long-lived collector per card. snapshotFlow conflates while animateTo suspends, so
     // the animation always runs to completion instead of being restarted by every 250ms tick.
@@ -288,6 +304,27 @@ fun MarketCard(
                     }
                 }
 
+                // App 1.0: one-line cockpit conclusion (deterministic, local, no AI).
+                val cockpitBrief = CockpitStatusComposer.compose(
+                    trendUp = market.trendVolPositionCap?.trendUp,
+                    capWeight = market.trendVolPositionCap?.targetWeight,
+                    bottomScore = market.score?.totalScore,
+                    topScore = market.topScore?.totalScore,
+                    flashCrashDropPercent = market.flashCrash?.dropPercent,
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = cockpitBrief.headline,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (cockpitBrief.isDefensive) RadarAmber else RadarTextPrimary,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.cockpit_disclaimer),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarTextSecondary,
+                )
+
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -369,6 +406,15 @@ fun MarketCard(
                         onCalculatorPlanChanged = { if (calculatorPlan != it) calculatorPlan = it },
                         onClearAiTiers = {
                             onApplyAiSuggestedTiers(market.symbol, null, null)
+                        },
+                        totalBudgetUsdt = totalBudgetUsdt,
+                        positionUsdt = positionUsdt,
+                        positionPercent = positionPercent,
+                        hasDeepSeekKey = hasDeepSeekKey,
+                        onSavePositionBudget = onSavePositionBudget,
+                        calculatorPrefill = calculatorPrefill,
+                        onPrefillCalculator = { amount ->
+                            calculatorPrefill = System.currentTimeMillis() to amount
                         },
                     )
                 }
@@ -459,6 +505,16 @@ private fun ExpandedMarketDetails(
     onUpdateBatchStrategy: (Int, Int, Int) -> Unit,
     onCalculatorPlanChanged: (BatchPlanAuditSnapshot) -> Unit,
     onClearAiTiers: () -> Unit,
+    /** App 1.0: local budget / position inputs. */
+    totalBudgetUsdt: Double? = null,
+    positionUsdt: Double? = null,
+    positionPercent: Double? = null,
+    /** False collapses the AI block into a single hint line. */
+    hasDeepSeekKey: Boolean = false,
+    onSavePositionBudget: (Double?, Double?) -> Unit = { _, _ -> },
+    /** App 1.0: the "one click into the calculator" request. */
+    calculatorPrefill: Pair<Long, Double>? = null,
+    onPrefillCalculator: (Double) -> Unit = {},
 ) {
     val clipboardManager = LocalContext.current.getSystemService(ClipboardManager::class.java)
     val haptics = LocalHapticFeedback.current
@@ -494,9 +550,21 @@ private fun ExpandedMarketDetails(
                 modifier = Modifier.weight(1f),
             )
         }
-        when (selectedScoreTab) {
-            0 -> market.score?.let { result -> ScoreDimensions(result = result) }
-            else -> market.topScore?.let { result -> TopScoreDimensions(result = result) }
+        // App 1.0: the four dimension detail grid is collapsed by default.
+        var showDimensions by rememberSaveable(market.symbol) { mutableStateOf(false) }
+        TextButton(onClick = { showDimensions = !showDimensions }) {
+            Text(
+                stringResource(
+                    if (showDimensions) R.string.cockpit_hide_dimensions
+                    else R.string.cockpit_show_dimensions,
+                ),
+            )
+        }
+        AnimatedVisibility(visible = showDimensions) {
+            when (selectedScoreTab) {
+                0 -> market.score?.let { result -> ScoreDimensions(result = result) }
+                else -> market.topScore?.let { result -> TopScoreDimensions(result = result) }
+            }
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
@@ -517,7 +585,24 @@ private fun ExpandedMarketDetails(
             Spacer(Modifier.height(10.dp))
             TrendVolPositionRow(cap = cap)
         }
+        Spacer(Modifier.height(12.dp))
+        PositionCapStrip(
+            capWeight = market.trendVolPositionCap?.targetWeight,
+            totalBudgetUsdt = totalBudgetUsdt,
+            positionUsdt = positionUsdt,
+            positionPercent = positionPercent,
+            onSave = onSavePositionBudget,
+            onPrefillCalculator = onPrefillCalculator,
+        )
         Spacer(modifier = Modifier.height(14.dp))
+        if (!hasDeepSeekKey) {
+            // App 1.0: without a key the AI area stays a single quiet line.
+            Text(
+                text = stringResource(R.string.ai_key_missing_hint),
+                style = MaterialTheme.typography.labelMedium,
+                color = RadarTextSecondary,
+            )
+        } else {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = RadarCard,
@@ -571,16 +656,33 @@ private fun ExpandedMarketDetails(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            // App 1.0: verdict + blind spot + (collapsed) reasoning.
+                            val verdict = AiVerdictParser.parse(auditResult.disciplineCheck)
+                            AiVerdictBlock(verdict = verdict)
                             AiAuditSection(
-                                title = stringResource(R.string.ai_discipline_check),
-                                body = auditResult.disciplineCheck,
-                                accent = RadarAmber,
-                            )
-                            AiAuditSection(
-                                title = stringResource(R.string.ai_counter_evidence),
+                                title = stringResource(R.string.ai_risk_blind_spot),
                                 body = auditResult.counterEvidence,
                                 accent = RadarCrash,
                             )
+                            market.aiAuditReasoning?.let { reasoning ->
+                                var reasoningExpanded by remember { mutableStateOf(false) }
+                                TextButton(onClick = { reasoningExpanded = !reasoningExpanded }) {
+                                    Text(
+                                        stringResource(
+                                            if (reasoningExpanded) R.string.ai_reasoning_hide
+                                            else R.string.ai_reasoning_show,
+                                        ),
+                                    )
+                                }
+                                AnimatedVisibility(visible = reasoningExpanded) {
+                                    Text(
+                                        text = reasoning,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = RadarTextSecondary,
+                                    )
+                                }
+                            }
+                            if (auditResult.suggestedTiers.isNotEmpty()) {
                             AiAuditSection(
                                 title = stringResource(R.string.ai_tier_suggestions),
                                 body = if (auditResult.suggestedTiers.isEmpty()) {
@@ -597,6 +699,7 @@ private fun ExpandedMarketDetails(
                                 },
                                 accent = RadarEmerald,
                             )
+                            }
                         }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -623,6 +726,7 @@ private fun ExpandedMarketDetails(
                 }
             }
         }
+        }
         Spacer(modifier = Modifier.height(14.dp))
         BatchCalculatorCard(
             market = market,
@@ -632,6 +736,8 @@ private fun ExpandedMarketDetails(
             onPlanSnapshotChanged = onCalculatorPlanChanged,
             onStrategyChange = onUpdateBatchStrategy,
             onClearAiTiers = onClearAiTiers,
+            prefillEntryBudgetUsdt = calculatorPrefill?.second,
+            prefillRequestId = calculatorPrefill?.first ?: 0L,
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
@@ -949,3 +1055,129 @@ private fun TrendVolPositionRow(cap: TrendVolPositionCap) {
         )
     }
 }
+/**
+ * Local position strip (App 1.0).
+ *
+ * The budget and the position amount are typed by the user and stored locally;
+ * the card only compares them with the read-only S1_EMA reference cap. It never
+ * changes a score, never triggers an alert and never places an order.
+ */
+@Composable
+private fun PositionCapStrip(
+    capWeight: Double?,
+    totalBudgetUsdt: Double?,
+    positionUsdt: Double?,
+    positionPercent: Double?,
+    onSave: (Double?, Double?) -> Unit,
+    onPrefillCalculator: (Double) -> Unit,
+) {
+    var budgetInput by remember { mutableStateOf(totalBudgetUsdt?.let { formatDecimal(it, 2) } ?: "") }
+    var positionInput by remember { mutableStateOf(positionUsdt?.let { formatDecimal(it, 2) } ?: "") }
+    val link = remember(totalBudgetUsdt, positionUsdt, positionPercent, capWeight) {
+        PositionCapLinker.link(totalBudgetUsdt, positionUsdt, positionPercent, capWeight)
+    }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.cockpit_position_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = budgetInput,
+                onValueChange = { budgetInput = it },
+                label = { Text(stringResource(R.string.cockpit_budget_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = positionInput,
+                onValueChange = { positionInput = it },
+                label = { Text(stringResource(R.string.cockpit_position_amount_label)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = {
+                    onSave(
+                        budgetInput.trim().toDoubleOrNull(),
+                        positionInput.trim().toDoubleOrNull(),
+                    )
+                },
+            ) { Text(stringResource(R.string.cockpit_position_save)) }
+            TextButton(
+                onClick = {
+                    budgetInput = ""
+                    positionInput = ""
+                    onSave(null, null)
+                },
+            ) { Text(stringResource(R.string.cockpit_position_clear)) }
+        }
+        val gapWeight = link.gapWeight
+        val gapText = when {
+            link.positionWeight == null || link.capWeight == null ->
+                stringResource(R.string.cockpit_position_no_data)
+            link.isOverCap -> stringResource(
+                R.string.cockpit_position_over,
+                formatDecimal((-(gapWeight ?: 0.0)) * 100.0, 1) + "%",
+            )
+            else -> stringResource(
+                R.string.cockpit_position_under,
+                link.gapUsdt?.let { formatDecimal(it, 0) + " USDT" }
+                    ?: (formatDecimal((gapWeight ?: 0.0) * 100.0, 1) + "%"),
+            )
+        }
+        Text(
+            text = gapText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (link.isOverCap) RadarCrash else RadarEmerald,
+        )
+        val space = link.gapUsdt?.takeIf { it > 0.0 }
+        if (space != null) {
+            OutlinedButton(onClick = { onPrefillCalculator(space) }) {
+                Text(stringResource(R.string.cockpit_prefill_calculator))
+            }
+        }
+    }
+}
+
+/** Verdict block of the AI audit card (App 1.0): a badge plus the reason. */
+@Composable
+private fun AiVerdictBlock(verdict: AiVerdict) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.ai_verdict_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = RadarTextSecondary,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Surface(
+            color = if (verdict.isApproved) RadarEmerald.copy(alpha = 0.16f) else RadarCrash.copy(alpha = 0.16f),
+            shape = MaterialTheme.shapes.small,
+        ) {
+            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = verdict.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (verdict.isApproved) RadarEmerald else RadarCrash,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (verdict.detail.isNotBlank()) {
+                    Text(
+                        text = verdict.detail,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RadarTextPrimary,
+                    )
+                }
+            }
+        }
+    }
+}
+
