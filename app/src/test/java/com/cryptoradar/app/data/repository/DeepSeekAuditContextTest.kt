@@ -9,10 +9,13 @@ import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.domain.model.DriftStatus
 import com.cryptoradar.app.domain.model.HoldRiskContext
+import com.cryptoradar.app.domain.model.TrendVolPositionCap
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -81,6 +84,80 @@ class DeepSeekAuditContextTest {
         val audit = repository.parseStructuredAudit(raw, allowSuggestedTiers = false)
         assertEquals("通过", audit?.disciplineCheck)
         assertEquals("样本不足", audit?.counterEvidence)
+    }
+
+    @Test
+    fun reasonerRequestUsesLargeBudgetAndOmitsResponseFormat() {
+        val repository = DeepSeekRepository(OkHttpClient())
+        val body = repository.buildRequestBody(
+            model = "deepseek-reasoner",
+            systemPrompt = "系统提示",
+            userPrompt = "用户提示",
+            maxTokens = DeepSeekRepository.REASONER_MAX_TOKENS,
+            structuredAudit = true,
+        )
+        assertEquals(DeepSeekRepository.REASONER_MAX_TOKENS, body.getInt("max_tokens"))
+        assertTrue("the R1 budget must stay above the 3072 floor", body.getInt("max_tokens") >= 3072)
+        assertFalse("the R1 route must not force response_format", body.has("response_format"))
+        assertEquals("deepseek-reasoner", body.getString("model"))
+        val messages = body.getJSONArray("messages")
+        assertEquals("system", messages.getJSONObject(0).getString("role"))
+        assertEquals("user", messages.getJSONObject(1).getString("role"))
+        assertEquals("用户提示", messages.getJSONObject(1).getString("content"))
+    }
+
+    @Test
+    fun chatRouteKeepsJsonObjectResponseFormat() {
+        val repository = DeepSeekRepository(OkHttpClient())
+        val body = repository.buildRequestBody(
+            model = "deepseek-chat",
+            systemPrompt = null,
+            userPrompt = "用户提示",
+            maxTokens = DeepSeekRepository.CHAT_MAX_TOKENS,
+            structuredAudit = true,
+        )
+        assertEquals(DeepSeekRepository.CHAT_MAX_TOKENS, body.getInt("max_tokens"))
+        assertEquals("json_object", body.getJSONObject("response_format").getString("type"))
+        assertEquals(1, body.getJSONArray("messages").length())
+    }
+
+    @Test
+    fun reasoningSummaryIsOnlyForTheReasonerAndIsScrubbed() {
+        val repository = DeepSeekRepository(OkHttpClient())
+        val long = "思考\n第二行 " + "x".repeat(900)
+        val summary = repository.extractReasoningSummary("deepseek-reasoner", long, "secret-key")
+        assertNotNull(summary)
+        assertTrue(summary!!.length <= 600)
+        assertFalse(summary.contains("\n"))
+        assertNull(repository.extractReasoningSummary("deepseek-chat", long, "secret-key"))
+        assertNull(repository.extractReasoningSummary("deepseek-reasoner", "   ", "secret-key"))
+        assertEquals(
+            "key is [已隐藏]",
+            repository.extractReasoningSummary("deepseek-reasoner", "key is secret-key", "secret-key"),
+        )
+    }
+
+    @Test
+    fun userPromptCarriesTheTrendVolPositionCap() {
+        val snapshot = AiContextBuilder.fromScores(
+            symbol = "BTC",
+            mode = AiScoreMode.BOTTOM,
+            bottom = null,
+            top = null,
+            trendVolPositionCap = TrendVolPositionCap(
+                ema20 = 100.0,
+                ema60 = 90.0,
+                rv30 = 0.64,
+                trendUp = true,
+                targetWeight = 0.625,
+            ),
+        )
+        val cap = JSONObject(snapshot.toUserPrompt()).getJSONObject("trend_vol_position_cap")
+        assertEquals("S1_EMA", cap.getString("formula"))
+        assertTrue(cap.getBoolean("trend_up"))
+        assertEquals(0.64, cap.getDouble("rv30"), 1e-9)
+        assertEquals(0.625, cap.getDouble("target_weight_cap"), 1e-9)
+        assertFalse(cap.getBoolean("is_buy_signal"))
     }
 
     // ---------------------------------------------------------------- phase 2 / 3

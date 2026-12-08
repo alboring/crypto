@@ -47,6 +47,8 @@
 -keep class com.cryptoradar.app.domain.model.BatchPlanAudit* { *; }
 -keep class com.cryptoradar.app.domain.model.BatchCalculatorMode { *; }
 -keep class com.cryptoradar.app.domain.model.StructuredRiskAudit { *; }
+-keep class com.cryptoradar.app.domain.model.TrendVolPositionCap { *; }
+-keep class com.cryptoradar.app.domain.engine.TrendVolPositionCalculator { *; }
 
 # Room reflection/schema boundaries for local signal history. Keep entity field names stable and
 # preserve generated DAO/database entry points under release shrinking and obfuscation.

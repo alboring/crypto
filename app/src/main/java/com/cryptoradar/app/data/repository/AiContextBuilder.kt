@@ -11,6 +11,7 @@ import com.cryptoradar.app.domain.model.HoldRiskContext
 import com.cryptoradar.app.domain.model.ResearchContextPayload
 import com.cryptoradar.app.domain.model.SymbolMarketState
 import com.cryptoradar.app.domain.model.TopScoreResult
+import com.cryptoradar.app.domain.model.TrendVolPositionCap
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
@@ -38,6 +39,8 @@ data class DeepSeekAuditSnapshot(
     val researchContext: ResearchContextPayload? = null,
     /** Optional local position state; never fetched from an exchange. */
     val holdRiskContext: HoldRiskContext? = null,
+    /** Read-only S1_EMA reference position cap (App 0.6); not an entry signal. */
+    val trendVolPositionCap: TrendVolPositionCap? = null,
 ) {
     /** Compact JSON payload sent as the model's user message. */
     fun toUserPrompt(): String {
@@ -119,6 +122,19 @@ data class DeepSeekAuditSnapshot(
                 .put("average_cost_usdt", hold.averageCostUsdt.asJsonValue())
         } ?: JSONObject().put("available", false)
 
+        // Read-only S1_EMA reference cap for an asset that is ALREADY held.
+        val trendVol = trendVolPositionCap?.let { cap ->
+            JSONObject()
+                .put("formula", "S1_EMA")
+                .put("ema20", cap.ema20.asJsonValue())
+                .put("ema60", cap.ema60.asJsonValue())
+                .put("trend_up", cap.trendUp)
+                .put("rv30", cap.rv30.asJsonValue())
+                .put("target_weight_cap", cap.targetWeight.asJsonValue())
+                .put("scope", "position_sizing_reference_for_already_held_asset_only")
+                .put("is_buy_signal", false)
+        } ?: JSONObject().put("available", false)
+
         return JSONObject()
             .put("symbol", "$symbol-USDT")
             .put("mode", mode.wireValue)
@@ -129,6 +145,7 @@ data class DeepSeekAuditSnapshot(
             .put("recent_7d_alerts", alerts)
             .put("research_context", research)
             .put("hold_risk_context", holdRisk)
+            .put("trend_vol_position_cap", trendVol)
             .toString()
     }
 }
@@ -154,6 +171,7 @@ object AiContextBuilder {
         recentAlerts = recentAlerts,
         researchContext = researchContext,
         holdRiskContext = holdRiskContext,
+        trendVolPositionCap = market.trendVolPositionCap,
     )
 
     fun fromScores(
@@ -171,6 +189,7 @@ object AiContextBuilder {
         recentAlerts: List<AlertHistoryRecord> = emptyList(),
         researchContext: ResearchContextPayload? = null,
         holdRiskContext: HoldRiskContext? = null,
+        trendVolPositionCap: TrendVolPositionCap? = null,
     ): DeepSeekAuditSnapshot {
         val bottomMayer = bottom?.mayerDimension
         val topMayer = top?.mayerDimension
@@ -207,6 +226,7 @@ object AiContextBuilder {
             recentAlerts = recentAlerts,
             researchContext = researchContext,
             holdRiskContext = holdRiskContext,
+            trendVolPositionCap = trendVolPositionCap,
         )
     }
 

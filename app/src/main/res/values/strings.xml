@@ -64,6 +64,10 @@
     <string name="btn_calculate_batch">分批抄底 / 止盈计算</string>
     <string name="hint_delete_symbol">左滑或长按卡片删除币种</string>
     <string name="ai_audit_button">🤖 AI 实时风控审计</string>
+    <string name="trend_vol_cap_title">趋势控波参考仓位上限</string>
+    <string name="trend_vol_cap_up">EMA20 &gt; EMA60 · 30日波动 %1$s → 建议上限 %2$s</string>
+    <string name="trend_vol_cap_down">EMA20 ≤ EMA60 → 建议上限 %1$s（趋势走弱）</string>
+    <string name="trend_vol_cap_disclaimer">仅作已持仓控仓参考，不构成买入信号</string>
     <string name="ai_audit_run">生成诊断</string>
     <string name="ai_audit_loading">正在获取风控审计…</string>
     <string name="ai_audit_copy">复制诊断文本</string>

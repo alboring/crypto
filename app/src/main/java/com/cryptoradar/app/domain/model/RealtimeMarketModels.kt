@@ -33,6 +33,12 @@ data class SymbolMarketState(
     val score: BottomScoreResult? = null,
     val topScore: TopScoreResult? = null,
     val dailyCandles: List<CandlePoint> = emptyList(),
+    /**
+     * Read-only S1_EMA reference position cap (App 0.6). Derived from the closed
+     * daily bars only; it is a position-sizing reference for an asset that is
+     * ALREADY held, never an entry signal and never an alert trigger.
+     */
+    val trendVolPositionCap: TrendVolPositionCap? = null,
     val flashCrash: FlashCrashAlert? = null,
     /** Exchange-reported timestamp of the latest ticker frame (may drift from the device clock). */
     val lastTickerAtMillis: Long? = null,

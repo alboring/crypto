@@ -131,21 +131,13 @@ class DeepSeekRepository(
             .addPathSegments("chat/completions")
             .build()
 
-        val messages = JSONArray()
-        if (systemPrompt != null) {
-            messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
-        }
-        messages.put(JSONObject().put("role", "user").put("content", userPrompt))
-        val requestJson = JSONObject()
-            .put("model", safeModel)
-            .put("messages", messages)
-            .put("max_tokens", maxTokens)
-            .put("stream", false)
-        // deepseek-reasoner does not accept response_format=json_object on every
-        // deployment; for the reasoner we rely on the brace extraction below.
-        if (structuredAudit && !isReasonerModel(safeModel)) {
-            requestJson.put("response_format", JSONObject().put("type", "json_object"))
-        }
+        val requestJson = buildRequestBody(
+            model = safeModel,
+            systemPrompt = systemPrompt,
+            userPrompt = userPrompt,
+            maxTokens = maxTokens,
+            structuredAudit = structuredAudit,
+        )
 
         val request = Request.Builder()
             .url(endpoint)
@@ -183,13 +175,7 @@ class DeepSeekRepository(
                     }
                     return@withContext DeepSeekCallResult.Failure("AI 返回内容为空，请重试$hint")
                 }
-                val reasoningSummary = if (isReasonerModel(safeModel) && reasoning.isNotBlank()) {
-                    reasoning.take(MAX_REASONING_LENGTH)
-                        .replace(Regex("[\\r\\n]+"), " ")
-                        .replace(normalizedKey, "[已隐藏]")
-                } else {
-                    null
-                }
+                val reasoningSummary = extractReasoningSummary(safeModel, reasoning, normalizedKey)
                 if (!structuredAudit) {
                     return@withContext DeepSeekCallResult.Success(content, reasoningSummary = reasoningSummary)
                 }
@@ -209,6 +195,49 @@ class DeepSeekRepository(
         } catch (e: Exception) {
             DeepSeekCallResult.Failure("请求处理失败：${e.message.orEmpty().take(MAX_ERROR_LENGTH)}")
         }
+    }
+
+    /**
+     * Builds the chat-completions request body.
+     *
+     * Extracted as a pure function so the request contract (token budget and
+     * the response_format policy) can be asserted without a network call.
+     * The reasoner route never receives `response_format = json_object`
+     * because that field conflicts with the reasoning chain on some
+     * deployments; the reply is parsed with the brace extraction instead.
+     */
+    internal fun buildRequestBody(
+        model: String,
+        systemPrompt: String?,
+        userPrompt: String,
+        maxTokens: Int,
+        structuredAudit: Boolean,
+    ): JSONObject {
+        val messages = JSONArray()
+        if (systemPrompt != null) {
+            messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
+        }
+        messages.put(JSONObject().put("role", "user").put("content", userPrompt))
+        val requestJson = JSONObject()
+            .put("model", model)
+            .put("messages", messages)
+            .put("max_tokens", maxTokens)
+            .put("stream", false)
+        if (structuredAudit && !isReasonerModel(model)) {
+            requestJson.put("response_format", JSONObject().put("type", "json_object"))
+        }
+        return requestJson
+    }
+
+    /**
+     * Optional R1 reasoning summary: only on the reasoner route, truncated,
+     * flattened and scrubbed of the API key.
+     */
+    internal fun extractReasoningSummary(model: String, reasoning: String, apiKey: String): String? {
+        if (!isReasonerModel(model) || reasoning.isBlank()) return null
+        return reasoning.take(MAX_REASONING_LENGTH)
+            .replace(Regex("[\\r\\n]+"), " ")
+            .replace(apiKey, "[已隐藏]")
     }
 
     /** Robust JSON extraction: the first brace to the last brace, fences tolerated. */
@@ -269,6 +298,8 @@ class DeepSeekRepository(
         appendLine("允许：读取快照、解释指标含义、检查数据异常与逻辑冲突、总结历史表现、提出待研究假设。")
         appendLine("禁止：给出下单建议、修改预测结果、修改用户仓位与持仓成本、")
         appendLine("修改模型权重与阈值与策略配置、把未准入模型描述为可用买入信号。")
+        appendLine("用户消息中的 trend_vol_position_cap 是「已持仓资产的趋势控波参考仓位上限」（不是买入信号）；")
+        appendLine("若同时存在 hold_risk_context（用户自填的实际持仓），请把「实际持仓 vs 参考上限 vs 个人交易纪律」三者比对并指出偏离。")
         if (admissionFacts.isNotBlank()) {
             appendLine()
             appendLine("【当前研究准入事实】")
@@ -303,6 +334,8 @@ class DeepSeekRepository(
         appendLine("用户个人纪律是所有交易建议的最高优先级约束。任何与其冲突的安排都必须明确裁决为‘否决’，不得弱化、改写或绕过纪律。")
         appendLine("应用硬边界不可覆盖：只允许 1x 纯现货，不得建议杠杆、合约、借贷或自动下单。")
         appendLine("你是 CryptoRadar 的冷酷量化风控官。只能依据用户消息中的实时 JSON 快照审计，不得编造数据或修改系统量化得分。")
+        appendLine("用户消息中的 trend_vol_position_cap 是「已持仓资产的趋势控波参考仓位上限」，不是买入信号，也不得被当作入场依据。")
+        appendLine("若同时存在 hold_risk_context（用户自填的实际持仓比例与均价），请把「实际持仓 vs 参考上限 vs 个人交易纪律」三者比对并明确指出偏离。")
         if (mode == AiScoreMode.BOTTOM) {
             appendLine("【本次审计范围：底部（左侧分批建仓）】")
             appendLine("研究准入事实：当前底部方向 0 个模型通过研究准入（唯一通过准入的是顶部风险任务）。")
@@ -351,6 +384,10 @@ class DeepSeekRepository(
         /**
          * deepseek-reasoner spends tokens on the reasoning chain, so the output
          * budget must be much larger than the chat model budget.
+         *
+         * The audit spec asks for at least 3072 tokens on the R1 route; 4096 keeps
+         * headroom for the reasoning chain plus the JSON verdict, so the budget
+         * stays at 4096 instead of being lowered.
          */
         internal const val REASONER_MAX_TOKENS = 4096
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()

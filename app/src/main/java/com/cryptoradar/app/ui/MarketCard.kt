@@ -76,6 +76,7 @@ import com.cryptoradar.app.domain.model.BatchCalculatorMode
 import com.cryptoradar.app.domain.model.StructuredRiskAudit
 import com.cryptoradar.app.domain.model.SymbolMarketState
 import com.cryptoradar.app.domain.model.TopScoreResult
+import com.cryptoradar.app.domain.model.TrendVolPositionCap
 import com.cryptoradar.app.ui.theme.RadarAmber
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarCardRaised
@@ -512,6 +513,10 @@ private fun ExpandedMarketDetails(
                 .fillMaxWidth()
                 .height(220.dp),
         )
+        market.trendVolPositionCap?.let { cap ->
+            Spacer(Modifier.height(10.dp))
+            TrendVolPositionRow(cap = cap)
+        }
         Spacer(modifier = Modifier.height(14.dp))
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -906,3 +911,41 @@ private fun formatSigned(value: Double, decimals: Int): String =
 
 internal fun formatDecimal(value: Double, decimals: Int): String =
     String.format(Locale.US, "%.${decimals}f", value)
+
+/**
+ * Read-only S1_EMA reference position cap (App 0.6).
+ *
+ * A position-sizing reference for an asset that is ALREADY held: it never feeds
+ * the four dimension score, never produces an entry signal and never triggers a
+ * notification.
+ */
+@Composable
+private fun TrendVolPositionRow(cap: TrendVolPositionCap) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.trend_vol_cap_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = if (cap.trendUp) {
+                stringResource(
+                    R.string.trend_vol_cap_up,
+                    formatDecimal(cap.rv30 * 100.0, 0) + "%",
+                    formatDecimal(cap.targetWeight * 100.0, 0) + "%",
+                )
+            } else {
+                stringResource(R.string.trend_vol_cap_down, "0%")
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = RadarTextSecondary,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = stringResource(R.string.trend_vol_cap_disclaimer),
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarTextSecondary,
+        )
+    }
+}

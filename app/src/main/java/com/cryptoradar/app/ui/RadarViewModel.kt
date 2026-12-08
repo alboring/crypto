@@ -29,6 +29,7 @@ import com.cryptoradar.app.data.repository.SymbolScanOutcome
 import com.cryptoradar.app.domain.engine.BottomScoreCalculator
 import com.cryptoradar.app.domain.engine.FlashCrashDetector
 import com.cryptoradar.app.domain.engine.TopScoreCalculator
+import com.cryptoradar.app.domain.engine.TrendVolPositionCalculator
 import com.cryptoradar.app.domain.model.CandlePoint
 import com.cryptoradar.app.domain.model.AiAuditRequestContext
 import com.cryptoradar.app.domain.model.AiScoreMode
@@ -822,6 +823,9 @@ class RadarViewModel(
                             score = outcome.result,
                             topScore = outcome.topScoreResult,
                             dailyCandles = outcome.dailyCandles,
+                            // Read-only S1_EMA position cap, computed once from the closed
+                            // daily bars of this scan (never from live ticks, never alerted).
+                            trendVolPositionCap = TrendVolPositionCalculator.calculate(outcome.dailyCandles),
                             flashCrash = previousMarket?.flashCrash,
                             lastTickerAtMillis = if (useLiveWsMarket) previousMarket.lastTickerAtMillis else null,
                             lastTickReceivedAtMillis = if (useLiveWsMarket) {
