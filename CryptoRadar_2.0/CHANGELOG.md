@@ -1,5 +1,22 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
+## v1.9 — 2026-12-08 App 1.1：SOL 赔率卡三级兜底 + AI 审计「说人话 · 分点排版」
+
+| 项 | 内容 |
+|---|---|
+| 赔率卡兜底 | 新增纯函数 `HistoricalOddsLookup`：按当前币种底部分（实时分，缺失时用快照分）三级匹配 —— 精细分数段（>=75 → `score>=75`、50..74 → `score 50-74`、<50 → `score<50`）→ 分数 >=50 且精细段无数据时回退 `score>=50` → 仍无数据时回退同 `regime_v2` 的 `ALL` 全样本桶。SOL 在 `range_high` 下命中 `score<50`（67 天样本）并正常显示 **56.72%**，不再空白 |
+| 口径可见 | 卡片同时标出命中口径（分数段 + 样本天数，或「该状态全样本基准」），`n_eff` 与 Wilson 95% 区间降为副文本 |
+| AI 说人话 | 重写 `buildSystemPrompt` / `buildResearchSystemPrompt` / `buildDriftReviewSystemPrompt`：禁止念经式复述屏幕已有数字（价格、RSI、Mayer、评分、样本量），只讲冲突、盲区与结论；`discipline_check` 第一行必须是「通过：/谨慎：/否决：」+ 不超过 25 字的核心原因，换行后最多 2 条 `- ` 短句（<=35 字）；`counter_evidence` 严格 2~3 条 `- ` 短要点（<=40 字），只写最致命的反面证据 |
+| 分点渲染 | `discipline_check` 与 `counter_evidence` 按换行拆成带间距与圆点的条目列表（不再糊成一整段）；新增「谨慎」档位徽章；字段截断上限 1000 → 2000 |
+| R1 思考链 | `extractReasoningSummary` 不再把所有换行压平：保留自然段落换行，只压缩连续空行并做 Key 脱敏，折叠展开后可读；截断改为按行边界切，不会腰斩半句话 |
+| 测试 | 新增 `HistoricalOddsLookupTest` 5 项（SOL score<50 / score>=50 / ALL 三级兜底 + 分数段映射）；`CockpitInsightsTest` 增 2 项（多行短要点解析、谨慎档）；`DeepSeekAuditContextTest` 增 2 项（思考链换行保留、按行截断）。App 单测 **84 项 0 失败**；`lintRelease` 0 error |
+| 版本 | versionCode 7 -> 8，versionName 1.0 -> 1.1 |
+| 文档 | `docs/SPEC.md` §2.5 / §6.2 同步 1.1 规范；`app/proguard-rules.pro` 增补查表与裁决模型 keep 边界 |
+| 边界 | 四维评分公式、后台巡检与冷却逻辑、S1_EMA 参考公式、research_bundle.json 与研究端任何文件均未改动；核心功能免 Key 本地运行；无后端 / 无私钥 / 无下单接口；仍使用 org.json 与原生 Compose Canvas；底部仍为研究观察状态，非买卖信号 |
+
+release APK：2,307,080 字节，SHA-256 @59875f9c8224b4d1a696e85056ea7bce72e9baca72cce1bcc8a4844f7dfcc8f0@，apksigner v2+v3 通过；APK 内研究数据包为严格 RFC 8259 JSON 且与 `RELEASE/app_research_bundle.json` 字节一致。
+
+
 ## v1.8 — 2026-12-08 App 1.0：产品级体验重构（今日行动驾驶舱 / 人话结论 / 仓位联动 / 研究页去学术化）
 
 | 项 | 内容 |
