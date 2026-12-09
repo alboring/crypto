@@ -144,6 +144,10 @@ def cross_source_consistency(panel: Panel, tolerance_pct: float = 1.0) -> dict:
         return {"status": "NO_OVERLAP", "symbol": panel.symbol}
     diff_pct = (base[common] / alt[common] - 1.0) * 100.0
     breaches = diff_pct[diff_pct.abs() > tolerance_pct]
+    breach_by_year = {}
+    for stamp, value in breaches.items():
+        key = str(pd.Timestamp(stamp).year)
+        breach_by_year[key] = breach_by_year.get(key, 0) + 1
     return {
         "status": "OK",
         "symbol": panel.symbol,
@@ -153,6 +157,9 @@ def cross_source_consistency(panel: Panel, tolerance_pct: float = 1.0) -> dict:
         "p99_abs_diff_pct": float(diff_pct.abs().quantile(0.99)),
         "max_abs_diff_pct": float(diff_pct.abs().max()),
         "breaches_over_tolerance": int(len(breaches)),
+        "breach_days_by_year": breach_by_year,
+        "overlap_start": str(base.index[common][0].date()),
+        "overlap_end": str(base.index[common][-1].date()),
         "tolerance_pct": tolerance_pct,
         "worst_days": [
             {"date": str(d.date()), "diff_pct": float(diff_pct.loc[d])} for d in diff_pct.abs().nlargest(5).index

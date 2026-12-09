@@ -52,6 +52,12 @@ NOTES = {
         "SOL_USDT_spot_daily": ("gateio_spot", "cross_check_price",
                                 "independent price source for the cross-source consistency audit"),
     },
+    "early_spot": {
+        "BTC_USD_daily": ("gateio_spot_early", "isolated_early_price",
+                          "early public spot bars (2014-2017) kept in a separate directory; only the read-only early-cycle trend check may read them; never enters the four dimension model, the experiment registry or a shipped data package"),
+        "ETH_USD_daily": ("gateio_spot_early", "isolated_early_price",
+                          "early public spot bars (2014-2017) kept in a separate directory; only the read-only early-cycle trend check may read them; never enters the four dimension model, the experiment registry or a shipped data package"),
+    },
     "alternative_me": {
         "fear_greed_daily": ("alternative_me", "sentiment",
                              "daily Fear and Greed index; value published for the UTC day it is stamped with"),

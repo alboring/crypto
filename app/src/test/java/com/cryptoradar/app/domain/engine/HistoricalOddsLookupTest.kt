@@ -112,6 +112,19 @@ class HistoricalOddsLookupTest {
     }
 
     @Test
+    fun sparseSingleCoinBandFallsBackToThePooledCell() {
+        val cells = listOf(
+            cell("SOL", "range_high", "ALL", 67, 0.5672),
+            cell("ALL", "range_high", "score>=75", 91, 0.42),
+        )
+        val odds = HistoricalOddsLookup.lookup(bundle(cells), "SOL", "range_high", bottomScore = 80)
+        assertNotNull(odds)
+        assertEquals(OddsBucketMatch.POOLED_SCORE_BAND, odds!!.match)
+        assertEquals("score>=75", odds.bucket)
+        assertEquals(0.42, odds.rate!!, 1e-9)
+    }
+
+    @Test
     fun scoreBandMappingFollowsTheBottomZones() {
         assertEquals("score>=75", HistoricalOddsLookup.bucketForScore(75))
         assertEquals("score 50-74", HistoricalOddsLookup.bucketForScore(50))

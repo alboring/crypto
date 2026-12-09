@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-07T11:18:51.958493+00:00",
+  "generated_at_utc": "2026-12-09T04:25:08.977998+00:00",
   "manifest_builder": "SRC/data/build_manifest.py",
   "hash_algorithm": "sha256",
   "datasets": [
@@ -12,7 +12,7 @@
       "coverage": "2018-02-01T00:00:00Z .. 2026-12-07T00:00:00Z",
       "sha256": "ebe525026c64c7b17ce5c5f92206f772ebf959bd432303f23f73701265e14dc4",
       "bytes": 143098,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "daily Fear and Greed index; value published for the UTC day it is stamped with"
     },
     {
@@ -24,7 +24,7 @@
       "coverage": "2017-08-17T00:00:00Z .. 2026-12-06T00:00:00Z",
       "sha256": "3a0561114b799189fd04e67a1c6e811866cc07386deeb27e4f75e77a77ec301d",
       "bytes": 726217,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "spot klines; open_time=00:00:00UTC; bar observable only after close"
     },
     {
@@ -36,7 +36,7 @@
       "coverage": "1970-01-21T18:11:31Z .. 2026-11-30T16:00:00Z",
       "sha256": "e7edc761810100048a10df1f71ccc4efe7ca9984639c16a0025cb5a4cc523840",
       "bytes": 546600,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "SETTLED funding rate; Binance USD-M monthly bulk archives plus Gate.io settled rates for the tail after the last published month; the source column marks every row"
     },
     {
@@ -44,11 +44,11 @@
       "dataset": "BTCUSDT_weekly",
       "role": "primary_price",
       "relative_path": "DATA/raw/binance/BTCUSDT_weekly.csv",
-      "rows": 326,
-      "coverage": "2020-09-07T00:00:00Z .. 2026-11-30T00:00:00Z",
-      "sha256": "f3e84599545d5300ea0c3470ec3d50eb6121ba96446d6749d56830a39f0e3ab8",
-      "bytes": 69509,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "rows": 486,
+      "coverage": "2017-08-14T00:00:00Z .. 2026-11-30T00:00:00Z",
+      "sha256": "f9c0745e515d46df2ac0997492997380a544864489b415b1d058e36e2cd5c683",
+      "bytes": 102488,
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "spot weekly klines; bar observable only after the Sunday close"
     },
     {
@@ -60,7 +60,7 @@
       "coverage": "2017-08-17T00:00:00Z .. 2026-12-06T00:00:00Z",
       "sha256": "cb3c601982d8892c5c84bca49677f897a129e773b27e12e4d9dec83e11fe7a16",
       "bytes": 712716,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "spot klines; open_time=00:00:00UTC; bar observable only after close"
     },
     {
@@ -72,7 +72,7 @@
       "coverage": "1970-01-21T18:11:31Z .. 2026-11-30T16:00:00Z",
       "sha256": "b0f3114aaf3b3e953460a76bdbc16aafbae933c947f9b3079329fdbf23fec780",
       "bytes": 547002,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "SETTLED funding rate; Binance USD-M monthly bulk archives plus Gate.io settled rates for the tail after the last published month; the source column marks every row"
     },
     {
@@ -80,11 +80,11 @@
       "dataset": "ETHUSDT_weekly",
       "role": "primary_price",
       "relative_path": "DATA/raw/binance/ETHUSDT_weekly.csv",
-      "rows": 326,
-      "coverage": "2020-09-07T00:00:00Z .. 2026-11-30T00:00:00Z",
-      "sha256": "a5aef1218ef1d61d3563cae8cdd588c35564dfd423724d73b3c2f8b430dbb0c6",
-      "bytes": 68404,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "rows": 486,
+      "coverage": "2017-08-14T00:00:00Z .. 2026-11-30T00:00:00Z",
+      "sha256": "aecbe1e0a11d030b64391745dbe4cae3d96f93ebbdd17c573894672287ca1f38",
+      "bytes": 100640,
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "spot weekly klines; bar observable only after the Sunday close"
     },
     {
@@ -96,7 +96,7 @@
       "coverage": "2020-08-11T00:00:00Z .. 2026-12-06T00:00:00Z",
       "sha256": "8e993e6f6f0e2e8ced6f308eb9888b4c0df1f90d16b7a1610722a17b840ef54b",
       "bytes": 458708,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "spot klines; open_time=00:00:00UTC; bar observable only after close"
     },
     {
@@ -108,7 +108,7 @@
       "coverage": "1970-01-21T18:11:31Z .. 2026-11-30T16:00:00Z",
       "sha256": "3fa0f211ee95e73d7aeb54141e7b9cf4a1999647f7efbf7c965fe44f8e465f3d",
       "bytes": 476927,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "SETTLED funding rate; Binance USD-M monthly bulk archives plus Gate.io settled rates for the tail after the last published month; the source column marks every row"
     },
     {
@@ -116,12 +116,24 @@
       "dataset": "SOLUSDT_weekly",
       "role": "primary_price",
       "relative_path": "DATA/raw/binance/SOLUSDT_weekly.csv",
-      "rows": 326,
-      "coverage": "2020-09-07T00:00:00Z .. 2026-11-30T00:00:00Z",
-      "sha256": "e67310c17503f27244ac783d9bcfda5153fb8ae93730f40818d98302566e3115",
-      "bytes": 66369,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "rows": 330,
+      "coverage": "2020-08-10T00:00:00Z .. 2026-11-30T00:00:00Z",
+      "sha256": "ab7410b630069fcb446535ab0d4e43268342329ae77a411e410b33d1613c67ee",
+      "bytes": 67139,
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "spot weekly klines; bar observable only after the Sunday close"
+    },
+    {
+      "source": "gateio_spot_early",
+      "dataset": "BTC_USD_daily",
+      "role": "isolated_early_price",
+      "relative_path": "DATA/raw/early_spot/BTC_USD_daily.csv",
+      "rows": 1325,
+      "coverage": "2014-01-01T00:00:00Z .. 2017-08-17T00:00:00Z",
+      "sha256": "9c32b1bcb10fa24df7fb108ced40f1c429c16e48c32372b06ade037a39ddc1f5",
+      "bytes": 101614,
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
+      "note": "early public spot bars (2014-2017) kept in a separate directory; only the read-only early-cycle trend check may read them; never enters the four dimension model, the experiment registry or a shipped data package"
     },
     {
       "source": "gateio_spot",
@@ -132,7 +144,7 @@
       "coverage": "2020-09-01T00:00:00Z .. 2026-12-06T00:00:00Z",
       "sha256": "1932b5694de0cc45e2a8829785e4405bdacf62d41ae31531da67fac322ef6b9e",
       "bytes": 193516,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "independent price source for the cross-source consistency audit"
     },
     {
@@ -140,11 +152,11 @@
       "dataset": "ETH_USDT_spot_daily",
       "role": "cross_check_price",
       "relative_path": "DATA/raw/gateio/ETH_USDT_spot_daily.csv",
-      "rows": 401,
-      "coverage": "2025-11-02T00:00:00Z .. 2026-12-07T00:00:00Z",
-      "sha256": "4fb2c85ef02eed404018a7d66b2835c9eb60f55cf408cd59f933fc50d26d3edd",
-      "bytes": 34092,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "rows": 2320,
+      "coverage": "2020-08-01T00:00:00Z .. 2026-12-07T00:00:00Z",
+      "sha256": "ec6cef3fc6d8f8a5f1e4e0ecdfbfb6b221615c1490af77282de6fb79ff1d8781",
+      "bytes": 194837,
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "independent price source for the cross-source consistency audit"
     },
     {
@@ -152,11 +164,11 @@
       "dataset": "SOL_USDT_spot_daily",
       "role": "cross_check_price",
       "relative_path": "DATA/raw/gateio/SOL_USDT_spot_daily.csv",
-      "rows": 401,
-      "coverage": "2025-11-02T00:00:00Z .. 2026-12-07T00:00:00Z",
-      "sha256": "6784c37a173f71f21a442a3bbb2253ccd7a7f22f4af6fa93c35c94f7e3cb3838",
-      "bytes": 31846,
-      "fetched_at_utc": "2026-12-07T11:18:51Z",
+      "rows": 2320,
+      "coverage": "2020-08-01T00:00:00Z .. 2026-12-07T00:00:00Z",
+      "sha256": "04659bc00619baf4ca7a89c82fe3354c8db85e84ce25184695274b8220417d2c",
+      "bytes": 190507,
+      "fetched_at_utc": "2026-12-09T04:25:08Z",
       "note": "independent price source for the cross-source consistency audit"
     }
   ]

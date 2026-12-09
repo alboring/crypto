@@ -212,12 +212,16 @@ def main():
     table.to_csv(os.path.join(DATA, "conditional_statistics.csv"), index=False, encoding="utf-8")
 
     # Compact payload for the APK: only the cells that a user can actually act on.
-    actionable = table[(table["scope"] == "regime") & (table["n"] >= 10)].copy()
+    # The pooled (BTC+ETH+SOL, same regime) rows travel with them: they are the
+    # fallback for sparse single-coin score bands, e.g. SOL in range_high.
+    actionable = table[(table["scope"].isin(["regime", "pooled"])) & (table["n"] >= 10)].copy()
     payload = {
         "generated_at_utc": pd.Timestamp.utcnow().isoformat(),
         "source": "CryptoRadar_2.0 research dataset (Binance spot + Gate/Binance funding + F&G)",
         "disclaimer": "条件概率来自历史样本，不是预测保证；每格都给出独立事件数 n_eff，"
-                      "样本不足时该格不可用。研究模型未准入，本表仅用于解释历史关系。",
+                      "样本不足时该格不可用。研究模型未准入，本表仅用于解释历史关系。"
+                      "symbol=ALL 且 regime 非 ALL 的格为 BTC+ETH+SOL 同状态跨币池化格，"
+                      "仅用于稀疏分数段的兜底展示，不得当作训练标签。",
         "buckets": {
             "bottom": [{"id": b[2], "lo": b[0], "hi": b[1]} for b in BOTTOM_BUCKETS],
             "top": [{"id": b[2], "lo": b[0], "hi": b[1]} for b in TOP_BUCKETS],

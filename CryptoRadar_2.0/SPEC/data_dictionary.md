@@ -63,6 +63,24 @@
 | open/high/low/close | 日 OHLC | USDT | `api/v4/spot/candlesticks` | **仅**用于多源一致性审计，不入特征、不入回测 |
 | base_volume | 基础币成交量 | 币 | 同上 | 同上 |
 
+**覆盖范围（2026-12-09 更新）**：BTC 2288 天（2020-09-01 → 2026-12-06）、ETH 与 SOL 各 2320 天（2020-08-01 → 2026-12-07）。
+多源一致性（预注册容差 1.0%）：BTC 0 处超差；ETH 1 处（2021-08-31）；SOL 31 处，其中 30 处集中在 2020 年
+（Gate.io 上线初期 SOL/USDT 流动性不足导致的价格偏离），2021 年起两源全在 1% 以内。超差按年份统计写入
+DATA/quality_reports/cross_source_consistency.md。
+
+### 4.1 早期现货价格源（隔离目录，仅供只读早期周期验证）
+
+| 字段 | 含义 | 单位 | 来源 | 用途 |
+|---|---|---|---|---|
+| open_time_s | 日线开始时刻 | s | Gate.io api/v4/spot/candlesticks | **仅**早期周期趋势验证 |
+| open/high/low/close | 日 OHLC | USDT | 同上 | 同上 |
+| base_volume | 基础币成交量 | 币 | 同上 | 同上 |
+
+**位置**：DATA/raw/early_spot/（与主数据目录分离）。**覆盖**：BTC 1325 天（2014-01-01 → 2017-08-17）；
+ETH 在该区间无可达公开源（采集日志记录为 0 行，不填充）。**禁止**：不得进入四维模型、实验登记表或任何已发布数据包；
+只允许 SRC/audit/check_early_cycle_trend_vol.py 这一个隔离只读验证脚本读取。
+
+
 ## 5. 派生因子（Stage 3 产出，定义见 `SRC/features/factors.py`）
 
 | 因子 | 含义 | 单位 | 可用性保证 |

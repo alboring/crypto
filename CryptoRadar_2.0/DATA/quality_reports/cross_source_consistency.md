@@ -14,6 +14,9 @@ json
   "p99_abs_diff_pct": 0.06269396249870215,
   "max_abs_diff_pct": 0.25081385733789485,
   "breaches_over_tolerance": 0,
+  "breach_days_by_year": {},
+  "overlap_start": "2020-09-01",
+  "overlap_end": "2026-12-06",
   "tolerance_pct": 1.0,
   "worst_days": [
     {
@@ -45,33 +48,38 @@ json
 {
   "status": "OK",
   "symbol": "ETH",
-  "overlap_days": 400,
-  "mean_abs_diff_pct": 0.005815290867143552,
-  "median_abs_diff_pct": 0.004505409357391521,
-  "p99_abs_diff_pct": 0.027442363283302736,
-  "max_abs_diff_pct": 0.04524987245746459,
-  "breaches_over_tolerance": 0,
+  "overlap_days": 2319,
+  "mean_abs_diff_pct": 0.015104556402112343,
+  "median_abs_diff_pct": 0.007991197388712568,
+  "p99_abs_diff_pct": 0.06960586872936744,
+  "max_abs_diff_pct": 6.209600738375376,
+  "breaches_over_tolerance": 1,
+  "breach_days_by_year": {
+    "2021": 1
+  },
+  "overlap_start": "2020-08-01",
+  "overlap_end": "2026-12-06",
   "tolerance_pct": 1.0,
   "worst_days": [
     {
-      "date": "2026-10-29",
-      "diff_pct": -0.04524987245746459
+      "date": "2021-08-31",
+      "diff_pct": 6.209600738375376
     },
     {
-      "date": "2026-12-04",
-      "diff_pct": -0.043814706194122977
+      "date": "2020-09-08",
+      "diff_pct": 0.16030874276382612
     },
     {
-      "date": "2026-10-30",
-      "diff_pct": 0.042323987899783866
+      "date": "2021-01-19",
+      "diff_pct": -0.14772777135837467
     },
     {
-      "date": "2026-01-25",
-      "diff_pct": -0.027682446844390363
+      "date": "2020-09-06",
+      "diff_pct": 0.14476709529080978
     },
     {
-      "date": "2026-04-13",
-      "diff_pct": 0.027439938196827107
+      "date": "2020-09-04",
+      "diff_pct": -0.11666796297736814
     }
   ]
 }
@@ -82,33 +90,39 @@ json
 {
   "status": "OK",
   "symbol": "SOL",
-  "overlap_days": 400,
-  "mean_abs_diff_pct": 0.00959141907543562,
-  "median_abs_diff_pct": 0.009713935016986142,
-  "p99_abs_diff_pct": 0.04148125446079942,
-  "max_abs_diff_pct": 0.05236150382239568,
-  "breaches_over_tolerance": 0,
+  "overlap_days": 2309,
+  "mean_abs_diff_pct": 0.11450308396585315,
+  "median_abs_diff_pct": 0.017376194613394347,
+  "p99_abs_diff_pct": 1.3088253440347772,
+  "max_abs_diff_pct": 23.24629092330802,
+  "breaches_over_tolerance": 31,
+  "breach_days_by_year": {
+    "2020": 30,
+    "2021": 1
+  },
+  "overlap_start": "2020-08-11",
+  "overlap_end": "2026-12-06",
   "tolerance_pct": 1.0,
   "worst_days": [
     {
-      "date": "2026-10-31",
-      "diff_pct": 0.05236150382239568
+      "date": "2020-08-13",
+      "diff_pct": -23.24629092330802
     },
     {
-      "date": "2026-06-23",
-      "diff_pct": 0.04305396096440095
+      "date": "2020-08-12",
+      "diff_pct": -20.08936170212766
     },
     {
-      "date": "2026-08-22",
-      "diff_pct": -0.04261666311528023
+      "date": "2020-08-14",
+      "diff_pct": -12.341902313624686
     },
     {
-      "date": "2026-10-30",
-      "diff_pct": 0.04151961801950321
+      "date": "2020-08-15",
+      "diff_pct": -12.110132402636964
     },
     {
-      "date": "2026-05-10",
-      "diff_pct": 0.041480866950105444
+      "date": "2020-08-19",
+      "diff_pct": -11.823818687192645
     }
   ]
 }

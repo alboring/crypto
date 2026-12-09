@@ -339,3 +339,44 @@
 [2026-12-07T14:25:28Z] model cards written: 18 -> D:\crypto\CryptoRadar_2.0\EXPERIMENTS\results\run4\model_cards
 [2026-12-07T14:52:57Z] conditional statistics rows=1179 actionable=365
 [2026-12-07T16:10:57Z] conditional statistics rows=1179 actionable=365
+[2026-12-09T04:10:32Z] weekly BTCUSDT: archive months=41 closed weekly bars=177
+[2026-12-09T04:10:32Z] weekly BTCUSDT merged: rows=503 added=177 first=2017-08-21T00:00:00Z last=2026-11-30T00:00:00Z
+[2026-12-09T04:10:32Z] weekly BTCUSDT daily cross-check: checked=502 mismatched=0
+[2026-12-09T04:11:24Z] weekly ETHUSDT: archive months=41 closed weekly bars=177
+[2026-12-09T04:11:24Z] weekly ETHUSDT merged: rows=503 added=177 first=2017-08-21T00:00:00Z last=2026-11-30T00:00:00Z
+[2026-12-09T04:11:24Z] weekly ETHUSDT daily cross-check: checked=502 mismatched=0
+[2026-12-09T04:15:39Z] gate ETH_USDT: rows=2320 (was 401) requests=67 coverage=2020-08-01T00:00:00Z .. 2026-12-07T00:00:00Z
+[2026-12-09T04:17:01Z] gate SOL_USDT: rows=2320 (was 401) requests=67 coverage=2020-08-01T00:00:00Z .. 2026-12-07T00:00:00Z
+[2026-12-09T04:17:54Z] weekly BTCUSDT: archive months=41 closed weekly bars=177
+[2026-12-09T04:17:54Z] weekly BTCUSDT merged: rows=663 added=177 first=2017-08-14T00:00:00Z last=2026-11-30T00:00:00Z
+[2026-12-09T04:17:54Z] weekly BTCUSDT daily cross-check: checked=661 mismatched=0
+[2026-12-09T04:18:55Z] weekly ETHUSDT: archive months=41 closed weekly bars=177
+[2026-12-09T04:18:55Z] weekly ETHUSDT merged: rows=663 added=177 first=2017-08-14T00:00:00Z last=2026-11-30T00:00:00Z
+[2026-12-09T04:18:55Z] weekly ETHUSDT daily cross-check: checked=661 mismatched=0
+[2026-12-09T04:20:14Z] weekly BTCUSDT: archive months=41 closed weekly bars=177
+[2026-12-09T04:20:14Z] weekly BTCUSDT merged: rows=486 added=160 first=2017-08-21T00:00:00Z last=2026-11-30T00:00:00Z
+[2026-12-09T04:20:14Z] weekly BTCUSDT daily cross-check: checked=485 mismatched=0
+[2026-12-09T04:21:11Z] weekly ETHUSDT: archive months=41 closed weekly bars=177
+[2026-12-09T04:21:11Z] weekly ETHUSDT merged: rows=486 added=160 first=2017-08-21T00:00:00Z last=2026-11-30T00:00:00Z
+[2026-12-09T04:21:11Z] weekly ETHUSDT daily cross-check: checked=485 mismatched=0
+[2026-12-09T04:22:09Z] weekly SOLUSDT: archive months=5 closed weekly bars=21
+[2026-12-09T04:22:09Z] weekly SOLUSDT merged: rows=330 added=4 first=2020-08-17T00:00:00Z last=2026-11-30T00:00:00Z
+[2026-12-09T04:22:09Z] weekly SOLUSDT daily cross-check: checked=329 mismatched=0
+[2026-12-09T04:23:07Z] early BTC: rows=1325 requests=46 coverage=2014-01-01T00:00:00Z .. 2017-08-17T00:00:00Z
+[2026-12-09T04:23:10Z] early ETH: rows=0 requests=1 coverage=EMPTY
+[2026-12-09T04:23:38Z] conditional statistics rows=1179 actionable=524
+[2026-12-09T04:23:50Z] early rows=1325 (2014-01-01 .. 2017-08-17) | full series rows=4723 (2014-01-01 .. 2026-12-06)
+[2026-12-09T04:23:50Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
+[2026-12-09T04:25:10Z] panel BTC: rows=3399 funding_missing=867 fng_missing=168 baseline=PASS
+[2026-12-09T04:25:10Z] panel ETH: rows=3399 funding_missing=867 fng_missing=168 baseline=PASS
+[2026-12-09T04:25:10Z] panel SOL: rows=2309 funding_missing=33 fng_missing=0 baseline=PASS
+[2026-12-09T04:25:11Z] stage1 audit written
+[2026-12-09T04:25:15Z] conditional statistics rows=1179 actionable=524
+[2026-12-09T04:25:26Z] early rows=1325 (2014-01-01 .. 2017-08-17) | full series rows=4723 (2014-01-01 .. 2026-12-06)
+[2026-12-09T04:25:26Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
+[2026-12-09T04:26:00Z] early rows=1325 (2014-01-01 .. 2017-08-17) | full series rows=4723 (2014-01-01 .. 2026-12-06)
+[2026-12-09T04:26:00Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
+[2026-12-09T04:26:14Z] panel BTC: rows=3399 funding_missing=867 fng_missing=168 baseline=PASS
+[2026-12-09T04:26:14Z] panel ETH: rows=3399 funding_missing=867 fng_missing=168 baseline=PASS
+[2026-12-09T04:26:14Z] panel SOL: rows=2309 funding_missing=33 fng_missing=0 baseline=PASS
+[2026-12-09T04:26:15Z] stage1 audit written

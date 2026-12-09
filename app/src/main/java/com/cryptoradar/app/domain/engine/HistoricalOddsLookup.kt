@@ -15,8 +15,14 @@ enum class OddsBucketMatch {
     SCORE_BAND,
     /** The merged "score>=50" bucket (used when the score is >= 50). */
     SCORE_50_PLUS,
-    /** Every sample of the same regime (last resort). */
+    /** Every sample of the same regime. */
     REGIME_ALL,
+    /** Pooled (BTC+ETH+SOL, same regime) score band. */
+    POOLED_SCORE_BAND,
+    /** Pooled (BTC+ETH+SOL, same regime) merged "score>=50" bucket. */
+    POOLED_SCORE_50_PLUS,
+    /** Pooled (BTC+ETH+SOL, same regime) full sample. */
+    POOLED_REGIME_ALL,
 }
 
 /** One resolved row for the "historical odds" card. */
@@ -45,6 +51,9 @@ object HistoricalOddsLookup {
     const val SIDE = "bottom"
     const val BUCKET_ALL = "ALL"
     const val BUCKET_SCORE_50_PLUS = "score>=50"
+
+    /** The research table marks the cross-coin pooled cells with this symbol value. */
+    const val POOLED_SYMBOL = "ALL"
 
     /** The fine grained bucket id for a bottom score. */
     fun bucketForScore(score: Int): String = when {
@@ -78,7 +87,15 @@ object HistoricalOddsLookup {
                 it.rate != null
         }
         if (cells.isEmpty()) return null
+        val pooled = bundle.conditional.filter {
+            it.symbol == POOLED_SYMBOL &&
+                it.regime == regime &&
+                it.horizonDays == HORIZON_DAYS &&
+                it.side == SIDE &&
+                it.rate != null
+        }
         fun find(bucket: String): ResearchConditionalCell? = cells.firstOrNull { it.bucket == bucket }
+        fun findPooled(bucket: String): ResearchConditionalCell? = pooled.firstOrNull { it.bucket == bucket }
 
         if (score != null) {
             val band = bucketForScore(score)
@@ -92,10 +109,25 @@ object HistoricalOddsLookup {
                     return HistoricalOdds(wide, OddsBucketMatch.SCORE_50_PLUS, BUCKET_SCORE_50_PLUS, regime, score)
                 }
             }
+            // Sparse single-coin score bands fall back to the cross-coin pooled cells.
+            val pooledBand = findPooled(band)
+            if (pooledBand != null) {
+                return HistoricalOdds(pooledBand, OddsBucketMatch.POOLED_SCORE_BAND, band, regime, score)
+            }
+            if (score >= 50) {
+                val pooledWide = findPooled(BUCKET_SCORE_50_PLUS)
+                if (pooledWide != null) {
+                    return HistoricalOdds(pooledWide, OddsBucketMatch.POOLED_SCORE_50_PLUS, BUCKET_SCORE_50_PLUS, regime, score)
+                }
+            }
         }
         val all = find(BUCKET_ALL)
         if (all != null) {
             return HistoricalOdds(all, OddsBucketMatch.REGIME_ALL, BUCKET_ALL, regime, score)
+        }
+        val pooledAll = findPooled(BUCKET_ALL)
+        if (pooledAll != null) {
+            return HistoricalOdds(pooledAll, OddsBucketMatch.POOLED_REGIME_ALL, BUCKET_ALL, regime, score)
         }
         return null
     }

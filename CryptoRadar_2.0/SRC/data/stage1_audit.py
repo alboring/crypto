@@ -61,6 +61,8 @@ def main() -> int:
             role = "primary_funding"
         elif ds["source"] == "gateio_spot":
             role = "cross_check_price"
+        elif ds["source"] == "gateio_spot_early":
+            role = "isolated_early_price"
         else:
             role = "sentiment"
         src_rows.append({
@@ -117,10 +119,30 @@ def main() -> int:
     for sym in SYMBOLS:
         q_lines.append("- **" + sym + "**: "
                        + json.dumps(quality[sym]["funding_source_counts"], ensure_ascii=False))
+    q_lines += ["", "## 资金费率哨兵占位行审计", "",
+               "Gate.io 结算费率接口在无历史时返回一个 1970-01-21 的占位行；该行被明确丢弃，不做静默填充。",
+               "",
+               "| 币种 | 原始行数 | 哨兵占位行（已丢弃） | 参与计算的结算事件 | 最早有效结算时间 | 最晚结算时间 |",
+               "|---|---|---|---|---|---|"]
+    for sym in SYMBOLS:
+        q = quality[sym]
+        q_lines.append("| " + sym + " | " + str(q["funding_raw_rows"]) + " | "
+                       + str(q["funding_dropped_sentinel_rows"]) + " | "
+                       + str(q["funding_events"]) + " | "
+                       + str(q["funding_first"]) + " | " + str(q["funding_last"]) + " |")
+    q_lines += ["",
+               "**处理规则**：哨兵行的 settle_time_ms 远小于任何真实结算时间戳，dataset.py 的",
+               "FUNDING_VALID_START_MS = 1577836800000（2020-01-01T00:00:00Z）下界会把它连同任何早于该",
+               "下界的行一起剔除；剔除数量由 funding_dropped_sentinel_rows 逐币记录在案。",
+               "**下游过滤校验**：哨兵行从不进入面板，因此不会参与 as-of join，也不会产生任何资金费率因子或信号；",
+               "缺失日逐日标记（funding_missing_days），未静默填充。"]
+
     q_lines += ["", "## 结论", "",
-                "- 三币种日线覆盖 2020-09-01 起至最后一个完整 UTC 日，超出 5 年目标窗口并留有 200 日 SMA 预热。",
-                "- 周线仅使用已收盘 K 线（周日 23:59:59.999 UTC 结束）。",
-                "- 资金费率缺失日逐日标记，未静默填充；缺失日不产生信号。"]
+                "- 三币种日线覆盖 " + str(quality["BTC"]["first_day"]) + " 起至最后一个完整 UTC 日，",
+                "  超出 5 年目标窗口并留有 200 日 SMA 预热。",
+                "- 周线仅使用已收盘 K 线（周日 23:59:59.999 UTC 结束）；BTC/ETH 周线已回补至 "
+                + str(quality["BTC"]["weekly_first"]) + "，与日线逐位核对 0 处不一致。",
+                "- 资金费率缺失日逐日标记，未静默填充；缺失日不产生信号；哨兵占位行已逐币记录并剔除。"]
     with open(os.path.join(DATA, "quality_reports", "data_quality_report.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(q_lines) + "\n")
 

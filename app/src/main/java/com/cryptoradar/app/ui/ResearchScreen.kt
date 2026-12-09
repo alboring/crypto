@@ -881,6 +881,19 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                         R.string.research_odds_bucket_50plus,
                         odds.cell.n,
                     )
+                    odds.match == OddsBucketMatch.POOLED_SCORE_BAND -> stringResource(
+                        R.string.research_odds_bucket_pooled_band,
+                        HistoricalOddsLookup.bandLabel(odds.bucket),
+                        odds.cell.n,
+                    )
+                    odds.match == OddsBucketMatch.POOLED_SCORE_50_PLUS -> stringResource(
+                        R.string.research_odds_bucket_pooled_50plus,
+                        odds.cell.n,
+                    )
+                    odds.match == OddsBucketMatch.POOLED_REGIME_ALL -> stringResource(
+                        R.string.research_odds_bucket_pooled_all,
+                        odds.cell.n,
+                    )
                     else -> stringResource(R.string.research_odds_bucket_all, odds.cell.n)
                 }
                 Text(
