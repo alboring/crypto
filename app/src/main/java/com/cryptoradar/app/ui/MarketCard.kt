@@ -72,6 +72,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.cryptoradar.app.R
 import com.cryptoradar.app.domain.model.BottomScoreResult
 import com.cryptoradar.app.domain.engine.AiTextSanitizer
+import com.cryptoradar.app.ui.components.RadarIcon
+import com.cryptoradar.app.ui.components.RadarIconKind
+import com.cryptoradar.app.ui.theme.SpaceSm
 import com.cryptoradar.app.domain.engine.AiVerdict
 import com.cryptoradar.app.domain.engine.AiVerdictParser
 import com.cryptoradar.app.domain.engine.AiVerdictTone
@@ -421,6 +424,24 @@ fun MarketCard(
     }
 }
 
+/**
+ * App 1.7: one section header for the expanded coin card, so the dashboard and
+ * the research page speak the same visual language.
+ */
+@Composable
+private fun ExpandedSectionTitle(text: String, icon: RadarIconKind) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RadarIcon(kind = icon, tint = RadarTextSecondary, size = 16.dp)
+        Spacer(Modifier.width(SpaceSm))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = RadarTextPrimary,
+        )
+    }
+}
+
 @Composable
 private fun Change24hBadge(changePercent: Double?) {
     val color = when {
@@ -511,10 +532,9 @@ private fun ExpandedMarketDetails(
     Column(modifier = Modifier.padding(top = 14.dp)) {
         HorizontalDivider(color = RadarOutline.copy(alpha = 0.6f))
         Spacer(modifier = Modifier.height(14.dp))
-        Text(
+        ExpandedSectionTitle(
             text = stringResource(R.string.section_score_factors),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
+            icon = RadarIconKind.Target,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Row(
@@ -557,10 +577,9 @@ private fun ExpandedMarketDetails(
             }
         }
         Spacer(modifier = Modifier.height(14.dp))
-        Text(
+        ExpandedSectionTitle(
             text = stringResource(R.string.section_price_structure),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
+            icon = RadarIconKind.Chart,
         )
         Spacer(modifier = Modifier.height(6.dp))
         MarketChart(

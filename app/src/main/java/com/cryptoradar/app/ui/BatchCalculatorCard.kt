@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -49,6 +50,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cryptoradar.app.R
+import com.cryptoradar.app.ui.components.RadarIcon
+import com.cryptoradar.app.ui.components.RadarIconKind
+import com.cryptoradar.app.ui.theme.RadiusCard
+import com.cryptoradar.app.ui.theme.RadarClay
+import com.cryptoradar.app.ui.theme.SpaceLg
+import com.cryptoradar.app.ui.theme.SpaceMd
+import com.cryptoradar.app.ui.theme.SpaceSm
 import com.cryptoradar.app.data.local.CryptoRadarSettings
 import com.cryptoradar.app.domain.engine.BottomBatchCalculator
 import com.cryptoradar.app.domain.engine.TopBatchCalculator
@@ -183,24 +191,26 @@ fun BatchCalculatorCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = RoundedCornerShape(RadiusCard),
         border = BorderStroke(1.dp, RadarOutline),
         colors = CardDefaults.cardColors(containerColor = RadarCard),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(SpaceLg),
+            verticalArrangement = Arrangement.spacedBy(SpaceMd),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                RadarIcon(kind = RadarIconKind.Wallet, tint = RadarClay, plate = true)
+                Spacer(Modifier.width(SpaceSm))
                 Text(
                     stringResource(R.string.batch_calculator_title),
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 IconButton(onClick = { showStrategySettings = true }) {
-                    Text("⚙", style = MaterialTheme.typography.titleLarge, color = RadarTextSecondary)
+                    RadarIcon(kind = RadarIconKind.Advanced, tint = RadarTextSecondary, size = 20.dp)
                 }
             }
             if (!appliedAiTiers.isNullOrEmpty()) {
