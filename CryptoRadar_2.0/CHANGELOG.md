@@ -1,5 +1,19 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
+## v2.5 — 2026-12-09 App 1.6：设计系统 · 颜色语义统一 · 研究页结论速览
+
+| 项 | 内容 |
+|---|---|
+| 设计系统 | 新增 ui/theme/Tokens.kt（文字四梯度 / 表面四梯度 / 边框三梯度 / 间距 4-28dp / 圆角 8-24dp / 动效 120-380ms）与 ui/theme/Type.kt（五级排版阶梯，全部 tnum 数字）；新增 ui/components/RadarKit.kt（RadarSurface / RadarCardTitle / RadarSectionLabel / RadarPill / RadarMetric / RadarHairline / RadarEmptyState / RadarPressable 与 15 个自绘矢量图标） |
+| 颜色语义 | 统一为加密货币习惯：**绿涨绿买（抄底）/ 红跌红卖（逃顶）**。此前涨跌用了 A 股红涨绿跌、而按钮又用绿买红卖，同屏出现会互相误读；新增暖色品牌强调色 #D08C60 专门标记 AI 时刻 |
+| 研究快照页 | 准入横幅之后新增「当前结论速览」卡：一行一个币，写明市场状态（中文）、历史上涨概率与独立事件数、漂移状态徽章；赔率卡补「这个数字怎么来的」口径说明；不可用时改用统一空态组件 |
+| 雷达看板 | 币卡头部重排：价格升为 display 级、底部/顶部分与所处区间标签移到价格下方横向排列，评分环右侧只留评分环；评分环轨道对比度提高，徽章圆角统一 |
+| 参数设置 | 改用共用图标集，删除页内重复绘制的图标代码 |
+| 边界 | 未改动任何研究结论、准入状态、四维评分公式与阈值、后台巡检与冷却逻辑；无后端 / 无私钥 / 无下单接口；仍使用 org.json 与原生 Compose Canvas |
+| 版本 | versionCode 12 → 13，versionName 1.5 → 1.6 |
+
+release APK：2,332,872 字节，SHA-256 @e9e822d98053e64a32d47849db5fb2e0fa6b7edb482c203dc844f096bd580031@，apksigner v2+v3 通过。
+
 ## v2.4 — 2026-12-09 App 1.5：参数设置改成二级界面 · 研究代号全面中文化 · AI 输出去代号
 
 | 项 | 内容 |
