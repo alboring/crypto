@@ -1030,7 +1030,9 @@ private fun DriftTrafficLightCard(
                             )
                         }
                         Text(
-                            text = assessment.symbol,
+                            text = assessment.symbol + " · " +
+                                TermLabels.regime(assessment.regime) + " · " +
+                                assessment.horizonDays + " 天",
                             style = MaterialTheme.typography.titleSmall,
                             color = RadarTextPrimary,
                             fontWeight = FontWeight.SemiBold,

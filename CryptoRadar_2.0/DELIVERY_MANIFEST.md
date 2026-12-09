@@ -1,14 +1,14 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-09T07:00:59Z
+生成时间: 2026-12-09T07:07:36Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 9673 | 726bf672c2616797 |
-| CHANGELOG.md | 33004 | d7b05995b4f7da72 |
-| DELIVERY_MANIFEST.md | 59542 | 959cc6d1e8a0944b |
+| CHANGELOG.md | 35471 | 9561ef264fe580d1 |
+| DELIVERY_MANIFEST.md | 59543 | 46e1d3ca2b6544ca |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 12259 | 2dc0808c56df17db |
+| STATUS.md | 12262 | c850bb76b51fb0d9 |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 853599 | df16e43d8ab74c7a |
@@ -503,11 +503,11 @@
 | RELEASE/conditional_statistics.json | 167504 | 5d612a7113ffe84c |
 | RELEASE/drift_expectations.json | 6648 | 651fe91947f10a31 |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2332264 | a771078e1288304e |
+| RELEASE/apk/app-release.apk | 2332264 | 6f024e190ad5195d |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
-| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3194589 | d363e36cbc362c26 |
+| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3194722 | 88210d6f646a6dc9 |
 | RELEASE/model_cards/BTC_30_bottom_opportunity_model_card.md | 1447 | 3c6b244d8f4f94d0 |
 | RELEASE/model_cards/BTC_30_top_risk_model_card.md | 1542 | 80c7e606c18ef07e |
 | RELEASE/model_cards/BTC_7_bottom_opportunity_model_card.md | 1457 | 68406cc6742ae2a7 |
@@ -557,7 +557,7 @@
 | REPORTS/audit/run4_validation_report.md | 8979 | 31cf39b05a3b7085 |
 | REPORTS/audit/simple_trend_vol_check.md | 21406 | 2dec48b81c127271 |
 | REPORTS/audit/simple_trend_vol_plateau.md | 19755 | 60e4190ab229f093 |
-| SPEC/data_dictionary.md | 9446 | 57b106b6b01264e2 |
+| SPEC/data_dictionary.md | 9583 | d5ec0baade1d740e |
 | SPEC/evaluation_framework_v2_plan.md | 8529 | 76eb06791e005703 |
 | SPEC/experiment_preregistration.md | 36324 | 8e3edd7340addf75 |
 | SPEC/glossary.md | 2785 | bc2ddad54e305228 |
@@ -663,7 +663,7 @@
 | SRC/tests/test_app_bundle_json_strict.py | 2248 | be6df20aa4ec0dc0 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **658**，合计 **39.03 MB**（不含原始行情快照与构建产物）
+文件数: **658**，合计 **39.04 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 

@@ -13,7 +13,7 @@
 | 版本 | versionCode 11 → 12，versionName 1.4 → 1.5 |
 | 研究侧 | 早期 ETH 第三独立源 Kraken 逐笔成交聚合补齐（633 天），随附快照清单 / 条件表 / 数据包刷新 |
 
-release APK：2,332,264 字节，SHA-256 @a771078e1288304ed1ef3699b3a2772861687b8268ea920d29c0e8c528e32c18@，apksigner v2+v3 通过。
+release APK：2,332,264 字节，SHA-256 @6f024e190ad5195d1157fb5493b4cd0d56e7204767ea41c5216a022133472ecf@，apksigner v2+v3 通过。
 
 ## v2.3 — 2026-12-09 App 1.4：赔率卡统计区间 · 设置分模块 · 币种页移除持仓 · AI 审计先给结论
 
