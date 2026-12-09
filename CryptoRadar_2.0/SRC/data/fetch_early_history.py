@@ -282,6 +282,13 @@ def main():
                         choices=["all", "bitfinex", "cmc", "kraken"])
     parser.add_argument("--kraken-end", default="2017-08-18",
                         help="exclusive UTC end date for the Kraken tape walk")
+    parser.add_argument("--kraken-pages", type=int, default=0,
+                        help="stop the tape walk after this many pages in this run "
+                             "(0 = no limit); used to write a partial file from the checkpoint")
+    parser.add_argument("--allow-partial", action="store_true",
+                        help="write the bars collected so far even when the walk did not "
+                             "reach the end date; the coverage sidecar records the real "
+                             "window so the reader never mistakes it for a full series")
     args = parser.parse_args()
     os.makedirs(OUT, exist_ok=True)
     if args.source in ("all", "bitfinex"):
@@ -297,17 +304,37 @@ def main():
         log("cmc ETH pages=%d rows=%d -> %s" % (pages, count, name))
     if args.source in ("all", "kraken"):
         end = datetime.strptime(args.kraken_end, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-        bars, pages, trades, complete = fetch_kraken("ETHUSD", START_2015, end)
+        bars, pages, trades, complete = fetch_kraken(
+            "ETHUSD", START_2015, end, max_pages=args.kraken_pages or 100000)
         name = "ETH_USD_daily_kraken.csv"
-        if not complete:
+        if not complete and not args.allow_partial:
             # A partial tape must never look like a complete series: keep the
             # checkpoint and write no CSV until the walk reaches the end date.
             log("kraken ETH INCOMPLETE pages=%d trades=%d days=%d - checkpoint kept, no CSV written"
                 % (pages, trades, len(bars)))
             return 0
         path, count = write_csv(name, bars, "base")
-        log("kraken ETH pages=%d trades=%d days=%d complete -> %s"
-            % (pages, trades, count, name))
+        days = sorted(bars)
+        if days:
+            coverage = "%s .. %s" % (
+                datetime.fromtimestamp(days[0], timezone.utc).strftime("%Y-%m-%d"),
+                datetime.fromtimestamp(days[-1], timezone.utc).strftime("%Y-%m-%d"),
+            )
+        else:
+            coverage = "-"
+        with open(os.path.join(OUT, "ETH_USD_daily_kraken.coverage.txt"), "w", encoding="utf-8") as fh:
+            fh.write("source=Kraken public trades (ETH/USD), aggregated to UTC daily bars\n")
+            fh.write("requested_window=%s .. %s (exclusive end)\n" % (START_2015.date(), end.date()))
+            fh.write("actual_coverage=%s\n" % coverage)
+            fh.write("days=%d\n" % count)
+            fh.write("complete=%s\n" % ("true" if complete else "false"))
+            fh.write("note=%s\n" % (
+                "full window" if complete else
+                "PARTIAL: the walk stopped here because the 2017 trade density made the "
+                "remaining pages impractical. This file is an agreement-only cross-check "
+                "source; it must NOT be spliced into a continuous simulation."))
+        log("kraken ETH pages=%d trades=%d days=%d complete=%s coverage=%s -> %s"
+            % (pages, trades, count, complete, coverage, name))
         if os.path.exists(CHECKPOINT):
             os.remove(CHECKPOINT)
             log("kraken checkpoint cleared")

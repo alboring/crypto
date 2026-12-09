@@ -1,23 +1,31 @@
 package com.cryptoradar.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -35,7 +43,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -43,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.CryptoRadarSettings
 import com.cryptoradar.app.data.local.SettingsSanitizer
@@ -51,6 +66,7 @@ import com.cryptoradar.app.ui.theme.RadarCrash
 import com.cryptoradar.app.ui.theme.RadarEmerald
 import com.cryptoradar.app.ui.theme.RadarOutline
 import com.cryptoradar.app.ui.theme.RadarSheet
+import com.cryptoradar.app.ui.theme.RadarTextPrimary
 import com.cryptoradar.app.ui.theme.RadarTextSecondary
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -59,12 +75,20 @@ import kotlinx.coroutines.delay
 private const val STATUS_MESSAGE_AUTO_CLEAR_MILLIS = 4_000L
 
 /**
- * App 1.4: the settings page used to be one long scroll with every knob on
- * it. It is now split into modules, so each screen shows one topic:
- * alerts & scanning, position & discipline, and the read-only history.
- * The network / AI endpoints stay in the advanced sheet.
+ * App 1.5: the settings page is a list of entries, like the system settings.
+ *
+ * Every row opens a secondary screen that holds the actual controls, so the
+ * first level stays a clean map of the app instead of a wall of sliders.
  */
-private enum class SettingsCategory { Alerts, Position, History }
+private enum class SettingsSection(val key: String, val title: String) {
+    Alerts("alerts", "报警阈值"),
+    Scan("scan", "后台巡检"),
+    Position("position", "持仓与纪律"),
+    History("history", "历史表现"),
+    Advanced("advanced", "高级与网络"),
+}
+
+private enum class SettingsIcon { Alarms, Scan, Position, History, Advanced }
 
 @Composable
 private fun HistoryMetricColumn(
@@ -79,6 +103,217 @@ private fun HistoryMetricColumn(
         Text("胜率 ${winRate?.let { "%.1f%%".format(Locale.US, it) } ?: "—"}", style = MaterialTheme.typography.bodySmall)
         Text("平均盈亏比 ${ratio?.let { if (it.isInfinite()) "∞" else "%.2f".format(Locale.US, it) } ?: "—"}", style = MaterialTheme.typography.bodySmall)
         Text("已复盘 $resolvedCount 条", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+    }
+}
+
+/** A simple monochrome glyph; the app ships no icon font, so it is drawn. */
+@Composable
+private fun SettingsRowIcon(icon: SettingsIcon) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .background(RadarOutline.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        val tint = RadarEmerald
+        Canvas(modifier = Modifier.size(20.dp)) {
+            val w = size.width
+            val h = size.height
+            when (icon) {
+                SettingsIcon.Alarms -> {
+                    val heights = listOf(0.45f, 0.85f, 0.65f)
+                    heights.forEachIndexed { index, ratio ->
+                        val barWidth = w * 0.16f
+                        val left = w * 0.22f + index * (w * 0.28f)
+                        drawRoundRect(
+                            color = tint.copy(alpha = 0.9f),
+                            topLeft = Offset(left, h * (1f - ratio)),
+                            size = Size(barWidth, h * ratio),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f),
+                        )
+                    }
+                }
+                SettingsIcon.Scan -> {
+                    drawArc(
+                        color = tint.copy(alpha = 0.9f),
+                        startAngle = -40f,
+                        sweepAngle = 280f,
+                        useCenter = false,
+                        topLeft = Offset(w * 0.15f, h * 0.15f),
+                        size = Size(w * 0.7f, h * 0.7f),
+                        style = Stroke(width = w * 0.11f, cap = StrokeCap.Round),
+                    )
+                    drawLine(
+                        color = tint.copy(alpha = 0.9f),
+                        start = Offset(w * 0.5f, h * 0.28f),
+                        end = Offset(w * 0.5f, h * 0.54f),
+                        strokeWidth = w * 0.11f,
+                        cap = StrokeCap.Round,
+                    )
+                }
+                SettingsIcon.Position -> {
+                    drawRoundRect(
+                        color = tint.copy(alpha = 0.9f),
+                        topLeft = Offset(w * 0.16f, h * 0.28f),
+                        size = Size(w * 0.68f, h * 0.48f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.1f),
+                        style = Stroke(width = w * 0.09f),
+                    )
+                    drawLine(
+                        color = tint.copy(alpha = 0.9f),
+                        start = Offset(w * 0.16f, h * 0.44f),
+                        end = Offset(w * 0.84f, h * 0.44f),
+                        strokeWidth = w * 0.09f,
+                    )
+                }
+                SettingsIcon.History -> {
+                    val heights = listOf(0.35f, 0.7f, 0.5f, 0.9f)
+                    heights.forEachIndexed { index, ratio ->
+                        val barWidth = w * 0.15f
+                        val left = w * 0.14f + index * (w * 0.23f)
+                        drawRoundRect(
+                            color = tint.copy(alpha = 0.9f),
+                            topLeft = Offset(left, h * (1f - ratio)),
+                            size = Size(barWidth, h * ratio),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f),
+                        )
+                    }
+                }
+                SettingsIcon.Advanced -> {
+                    drawCircle(
+                        color = tint.copy(alpha = 0.9f),
+                        radius = w * 0.22f,
+                        center = Offset(w * 0.5f, h * 0.5f),
+                        style = Stroke(width = w * 0.1f),
+                    )
+                    repeat(4) { index ->
+                        val angle = Math.toRadians(index * 90.0 + 45.0)
+                        val start = Offset(
+                            w * 0.5f + kotlin.math.cos(angle).toFloat() * w * 0.34f,
+                            h * 0.5f + kotlin.math.sin(angle).toFloat() * h * 0.34f,
+                        )
+                        val end = Offset(
+                            w * 0.5f + kotlin.math.cos(angle).toFloat() * w * 0.46f,
+                            h * 0.5f + kotlin.math.sin(angle).toFloat() * h * 0.46f,
+                        )
+                        drawLine(tint.copy(alpha = 0.9f), start, end, strokeWidth = w * 0.1f, cap = StrokeCap.Round)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsChevron() {
+    Canvas(modifier = Modifier.size(12.dp)) {
+        val stroke = size.width * 0.16f
+        drawLine(
+            color = RadarTextSecondary,
+            start = Offset(size.width * 0.3f, size.height * 0.15f),
+            end = Offset(size.width * 0.7f, size.height * 0.5f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = RadarTextSecondary,
+            start = Offset(size.width * 0.7f, size.height * 0.5f),
+            end = Offset(size.width * 0.3f, size.height * 0.85f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    icon: SettingsIcon,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SettingsRowIcon(icon)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = RadarTextSecondary)
+        }
+        Spacer(Modifier.width(10.dp))
+        SettingsChevron()
+    }
+}
+
+@Composable
+private fun SettingsGroup(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.labelLarge,
+            color = RadarTextSecondary,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            border = BorderStroke(1.dp, RadarOutline),
+            colors = CardDefaults.cardColors(containerColor = RadarCard),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        ) {
+            Column { content() }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSubScreenHeader(title: String, onBack: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onBack()
+            }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(RadarOutline.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.size(16.dp)) {
+                val stroke = size.width * 0.14f
+                drawLine(
+                    color = RadarTextPrimary,
+                    start = Offset(size.width * 0.62f, size.height * 0.16f),
+                    end = Offset(size.width * 0.32f, size.height * 0.5f),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = RadarTextPrimary,
+                    start = Offset(size.width * 0.32f, size.height * 0.5f),
+                    end = Offset(size.width * 0.62f, size.height * 0.84f),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -110,7 +345,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val settings = uiState.settings
-    var category by rememberSaveable { mutableStateOf(SettingsCategory.Alerts) }
+    var sectionKey by rememberSaveable { mutableStateOf("") }
     var bottomThreshold by rememberSaveable { mutableFloatStateOf(settings.alertScoreThreshold.toFloat()) }
     var topThreshold by rememberSaveable { mutableFloatStateOf(settings.topAlertThreshold.toFloat()) }
     var flashThreshold by rememberSaveable { mutableFloatStateOf(settings.flashCrashThresholdPercent.toFloat()) }
@@ -132,7 +367,6 @@ fun SettingsScreen(
     var budgetStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var disciplineStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var disciplineStatusIsError by rememberSaveable { mutableStateOf(false) }
-    var showAdvanced by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(settings.alertScoreThreshold) { bottomThreshold = settings.alertScoreThreshold.toFloat() }
     LaunchedEffect(settings.topAlertThreshold) { topThreshold = settings.topAlertThreshold.toFloat() }
@@ -168,51 +402,86 @@ fun SettingsScreen(
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    stringResource(R.string.settings_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = RadarTextSecondary,
-                )
+    val section = SettingsSection.entries.firstOrNull { it.key == sectionKey }
+
+    if (section == null) {
+        // ---- level 1: a map of the app, every row opens a secondary screen ----
+        LazyColumn(
+            modifier = modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(R.string.settings_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        stringResource(R.string.settings_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RadarTextSecondary,
+                    )
+                }
             }
-        }
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SettingsCategory.entries.forEach { entry ->
-                    FilterChip(
-                        selected = category == entry,
-                        onClick = { category = entry },
-                        label = {
-                            Text(
-                                text = stringResource(
-                                    when (entry) {
-                                        SettingsCategory.Alerts -> R.string.settings_category_alerts
-                                        SettingsCategory.Position -> R.string.settings_category_position
-                                        SettingsCategory.History -> R.string.settings_category_history
-                                    },
-                                ),
-                            )
-                        },
+            item {
+                SettingsGroup(title = stringResource(R.string.settings_group_alerts)) {
+                    SettingsRow(
+                        icon = SettingsIcon.Alarms,
+                        title = SettingsSection.Alerts.title,
+                        subtitle = stringResource(R.string.settings_sub_alerts),
+                        onClick = { sectionKey = SettingsSection.Alerts.key },
+                    )
+                    SettingsRow(
+                        icon = SettingsIcon.Scan,
+                        title = SettingsSection.Scan.title,
+                        subtitle = stringResource(R.string.settings_sub_scan),
+                        onClick = { sectionKey = SettingsSection.Scan.key },
+                    )
+                }
+            }
+            item {
+                SettingsGroup(title = stringResource(R.string.settings_group_position)) {
+                    SettingsRow(
+                        icon = SettingsIcon.Position,
+                        title = SettingsSection.Position.title,
+                        subtitle = stringResource(R.string.settings_sub_position),
+                        onClick = { sectionKey = SettingsSection.Position.key },
+                    )
+                }
+            }
+            item {
+                SettingsGroup(title = stringResource(R.string.settings_group_data)) {
+                    SettingsRow(
+                        icon = SettingsIcon.History,
+                        title = SettingsSection.History.title,
+                        subtitle = stringResource(R.string.settings_sub_history),
+                        onClick = { sectionKey = SettingsSection.History.key },
+                    )
+                    SettingsRow(
+                        icon = SettingsIcon.Advanced,
+                        title = SettingsSection.Advanced.title,
+                        subtitle = stringResource(R.string.settings_sub_advanced),
+                        onClick = { sectionKey = SettingsSection.Advanced.key },
                     )
                 }
             }
         }
-        if (category == SettingsCategory.Alerts) {
-            item {
+        return
+    }
+
+    // ---- level 2: the actual controls of one section ----
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        SettingsSubScreenHeader(title = section.title) { sectionKey = "" }
+        when (section) {
+            SettingsSection.Alerts -> {
                 SettingsCard(title = stringResource(R.string.card_alert_threshold)) {
                     ThresholdHeader(
                         label = stringResource(R.string.alert_threshold_label),
@@ -231,8 +500,6 @@ fun SettingsScreen(
                         stringResource(R.string.alert_threshold_value, CryptoRadarSettings.MAX_ALERT_SCORE_THRESHOLD),
                     )
                 }
-            }
-            item {
                 SettingsCard(title = stringResource(R.string.card_top_alert_threshold)) {
                     ThresholdHeader(
                         label = stringResource(R.string.top_alert_threshold_label),
@@ -251,8 +518,6 @@ fun SettingsScreen(
                         stringResource(R.string.alert_threshold_value, CryptoRadarSettings.MAX_TOP_ALERT_THRESHOLD),
                     )
                 }
-            }
-            item {
                 SettingsCard(title = stringResource(R.string.card_flash_threshold)) {
                     ThresholdHeader(
                         label = stringResource(R.string.flash_threshold_label),
@@ -282,7 +547,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            item {
+            SettingsSection.Scan -> {
                 SettingsCard(title = stringResource(R.string.card_scan_interval)) {
                     ThresholdHeader(
                         label = stringResource(R.string.scan_interval_label),
@@ -302,10 +567,31 @@ fun SettingsScreen(
                         stringResource(R.string.scan_interval_value, CryptoRadarSettings.MAX_BACKGROUND_SCAN_INTERVAL_MINUTES),
                     )
                 }
+                SettingsCard(title = stringResource(R.string.card_background)) {
+                    Text(
+                        stringResource(R.string.background_desc, uiState.settings.backgroundScanIntervalMinutes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RadarTextSecondary,
+                    )
+                    Text(
+                        stringResource(R.string.research_notice_alerts),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RadarCrash,
+                    )
+                    StatusText(
+                        message = stringResource(
+                            if (notificationsEnabled) R.string.notifications_enabled else R.string.notifications_disabled,
+                        ),
+                        isError = !notificationsEnabled,
+                    )
+                    Button(onClick = onRunTestAlert, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.btn_test_alert))
+                    }
+                    testStatusMessage?.let { StatusText(it, testStatusIsError) }
+                    Text(stringResource(R.string.test_alert_desc), style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+                }
             }
-        }
-        if (category == SettingsCategory.Position) {
-            item {
+            SettingsSection.Position -> {
                 val budgetSaved = stringResource(R.string.settings_position_saved)
                 val budgetCleared = stringResource(R.string.settings_position_cleared)
                 SettingsCard(title = stringResource(R.string.settings_position_budget_title)) {
@@ -356,8 +642,6 @@ fun SettingsScreen(
                     }
                     budgetStatus?.let { StatusText(it, false) }
                 }
-            }
-            item {
                 val holdRiskSaved = stringResource(R.string.hold_risk_saved)
                 val holdRiskCleared = stringResource(R.string.hold_risk_cleared)
                 SettingsCard(title = stringResource(R.string.hold_risk_title)) {
@@ -406,8 +690,6 @@ fun SettingsScreen(
                     val holdRiskMessage = holdRiskStatus
                     if (holdRiskMessage != null) StatusText(holdRiskMessage, false)
                 }
-            }
-            item {
                 val disciplineSaved = stringResource(R.string.discipline_saved)
                 SettingsCard(title = stringResource(R.string.card_trading_discipline)) {
                     Text(
@@ -438,9 +720,7 @@ fun SettingsScreen(
                     disciplineStatus?.let { StatusText(it, disciplineStatusIsError) }
                 }
             }
-        }
-        if (category == SettingsCategory.History) {
-            item {
+            SettingsSection.History -> {
                 val history = uiState.signalHistorySummary
                 SettingsCard(title = "策略历史胜率") {
                     Text("高分信号累计触发：${history.highScoreCount} 次", style = MaterialTheme.typography.bodyMedium)
@@ -467,105 +747,21 @@ fun SettingsScreen(
                     )
                 }
             }
-        }
-        item {
-            OutlinedButton(
-                onClick = { showAdvanced = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.advanced_network_entry)) }
-        }
-    }
-
-    if (showAdvanced) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showAdvanced = false },
-            sheetState = sheetState,
-            containerColor = RadarSheet,
-            dragHandle = null,
-        ) {
-            AdvancedSettingsSheet(
-                uiState = uiState,
-                notificationsEnabled = notificationsEnabled,
-                onSaveNetwork = onSaveNetwork,
-                onResetNetwork = onResetNetwork,
-                onSaveDeepSeek = onSaveDeepSeek,
-                onTestDeepSeekConnection = onTestDeepSeekConnection,
-                deepSeekTestMessage = deepSeekTestMessage,
-                deepSeekTestIsError = deepSeekTestIsError,
-                isDeepSeekTesting = isDeepSeekTesting,
-                onRunTestAlert = onRunTestAlert,
-                testStatusMessage = testStatusMessage,
-                testStatusIsError = testStatusIsError,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun AdvancedSettingsSheet(
-    uiState: RadarUiState,
-    notificationsEnabled: Boolean,
-    onSaveNetwork: (String, String) -> Unit,
-    onResetNetwork: () -> Unit,
-    onSaveDeepSeek: (String, String, String) -> Unit,
-    onTestDeepSeekConnection: (String, String, String) -> Unit,
-    deepSeekTestMessage: String?,
-    deepSeekTestIsError: Boolean,
-    isDeepSeekTesting: Boolean,
-    onRunTestAlert: () -> Unit,
-    testStatusMessage: String?,
-    testStatusIsError: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(
-            stringResource(R.string.advanced_network_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-        )
-        NetworkSettingsCard(
-            settings = uiState.settings,
-            onSaveNetwork = onSaveNetwork,
-            onResetNetwork = onResetNetwork,
-        )
-        DeepSeekSettingsCard(
-            settings = uiState.settings,
-            onSave = onSaveDeepSeek,
-            onTest = onTestDeepSeekConnection,
-            testMessage = deepSeekTestMessage,
-            testIsError = deepSeekTestIsError,
-            isTesting = isDeepSeekTesting,
-        )
-        SettingsCard(title = stringResource(R.string.card_background)) {
-            Text(
-                stringResource(R.string.background_desc, uiState.settings.backgroundScanIntervalMinutes),
-                style = MaterialTheme.typography.bodySmall,
-                color = RadarTextSecondary,
-            )
-            Text(
-                stringResource(R.string.research_notice_alerts),
-                style = MaterialTheme.typography.labelSmall,
-                color = RadarCrash,
-            )
-            StatusText(
-                message = stringResource(
-                    if (notificationsEnabled) R.string.notifications_enabled else R.string.notifications_disabled,
-                ),
-                isError = !notificationsEnabled,
-            )
-            Button(onClick = onRunTestAlert, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.btn_test_alert))
+            SettingsSection.Advanced -> {
+                NetworkSettingsCard(
+                    settings = uiState.settings,
+                    onSaveNetwork = onSaveNetwork,
+                    onResetNetwork = onResetNetwork,
+                )
+                DeepSeekSettingsCard(
+                    settings = uiState.settings,
+                    onSave = onSaveDeepSeek,
+                    onTest = onTestDeepSeekConnection,
+                    testMessage = deepSeekTestMessage,
+                    testIsError = deepSeekTestIsError,
+                    isTesting = isDeepSeekTesting,
+                )
             }
-            testStatusMessage?.let { StatusText(it, testStatusIsError) }
-            Text(stringResource(R.string.test_alert_desc), style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
         }
     }
 }

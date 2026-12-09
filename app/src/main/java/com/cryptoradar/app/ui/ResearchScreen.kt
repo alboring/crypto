@@ -44,8 +44,10 @@ import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.data.local.ResearchBundleLoadResult
+import com.cryptoradar.app.domain.engine.AiTextSanitizer
 import com.cryptoradar.app.domain.engine.AiVerdictParser
 import com.cryptoradar.app.domain.engine.AiVerdictTone
+import com.cryptoradar.app.domain.engine.TermLabels
 import com.cryptoradar.app.domain.engine.HistoricalOddsLookup
 import com.cryptoradar.app.domain.engine.OddsBucketMatch
 import com.cryptoradar.app.domain.model.DriftAssessment
@@ -247,8 +249,13 @@ private fun DriftMonitorCard(
 ) {
     ResearchCard(title = "实盘漂移监控（A-06.2 · 只读观察）") {
         Text(
-            "期望值来自研究条件概率表（score≥50 桶），实测值来自本机 Room 信号快照。" +
+            "研究期望来自历史条件概率表（底部评分 ≥ 50 分的合并段），本机实测来自已回填的实盘信号快照。" +
                 "状态阈值固定为预注册值，不随实测调整。",
+            color = RadarTextSecondary,
+            fontSize = 11.sp,
+        )
+        Text(
+            stringResource(R.string.research_drift_expect_hint),
             color = RadarTextSecondary,
             fontSize = 11.sp,
         )
@@ -277,7 +284,7 @@ private fun DriftMonitorCard(
             }
         }
         if (!driftReviewText.isNullOrBlank()) {
-            Text(driftReviewText, color = RadarTextPrimary, fontSize = 11.sp)
+            Text(AiTextSanitizer.sanitize(driftReviewText), color = RadarTextPrimary, fontSize = 11.sp)
             Spacer(Modifier.height(4.dp))
         }
         if (onExportSnapshots != null) {
@@ -413,7 +420,7 @@ private fun ConditionalBlock(bundle: ResearchBundle, entry: ResearchSymbolEntry)
         return
     }
     Text(
-        "regime = " + regime,
+        "市场状态：" + TermLabels.regime(regime),
         color = RadarTextSecondary,
         fontSize = 11.sp,
         fontFamily = FontFamily.Monospace,
@@ -439,7 +446,7 @@ private fun ConditionalBlock(bundle: ResearchBundle, entry: ResearchSymbolEntry)
         )
         bottom.forEach { cell ->
             Text(
-                "  " + cell.bucket + "：" + percentText(cell.rate) +
+                "  " + TermLabels.bucket(cell.bucket) + "：" + percentText(cell.rate) +
                     "  n_eff " + cell.nEff.toInt() +
                     "  95%CI " + ciText(cell),
                 color = RadarTextPrimary,
@@ -458,7 +465,7 @@ private fun ConditionalBlock(bundle: ResearchBundle, entry: ResearchSymbolEntry)
         )
         top.forEach { cell ->
             Text(
-                "  " + cell.bucket + "：" + percentText(cell.rate) +
+                "  " + TermLabels.bucket(cell.bucket) + "：" + percentText(cell.rate) +
                     "  n_eff " + cell.nEff.toInt() +
                     "  95%CI " + ciText(cell),
                 color = RadarTextPrimary,
@@ -650,13 +657,13 @@ private fun AiAuditCard(
             Spacer(Modifier.height(8.dp))
             if (auditIsError) {
                 Text(
-                    auditText,
+                    AiTextSanitizer.sanitize(auditText),
                     color = RadarCrash,
                     fontSize = 11.sp,
                 )
             } else {
                 // App 1.1: the verdict becomes a badge plus short bullet points.
-                val verdict = AiVerdictParser.parse(auditText)
+                val verdict = AiVerdictParser.parse(AiTextSanitizer.sanitize(auditText))
                 Text(
                     text = verdict.label +
                         (if (verdict.detail.isBlank()) "" else "：" + verdict.detail),
@@ -925,20 +932,22 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                 val caliber = when {
                     odds.match == OddsBucketMatch.SCORE_BAND -> stringResource(
                         R.string.research_odds_bucket_band,
-                        HistoricalOddsLookup.bandLabel(odds.bucket),
+                        TermLabels.bucket(odds.bucket),
                         odds.cell.n,
                     )
                     odds.match == OddsBucketMatch.SCORE_50_PLUS -> stringResource(
                         R.string.research_odds_bucket_50plus,
+                        TermLabels.bucket(odds.bucket),
                         odds.cell.n,
                     )
                     odds.match == OddsBucketMatch.POOLED_SCORE_BAND -> stringResource(
                         R.string.research_odds_bucket_pooled_band,
-                        HistoricalOddsLookup.bandLabel(odds.bucket),
+                        TermLabels.bucket(odds.bucket),
                         odds.cell.n,
                     )
                     odds.match == OddsBucketMatch.POOLED_SCORE_50_PLUS -> stringResource(
                         R.string.research_odds_bucket_pooled_50plus,
+                        TermLabels.bucket(odds.bucket),
                         odds.cell.n,
                     )
                     odds.match == OddsBucketMatch.POOLED_REGIME_ALL -> stringResource(
@@ -950,7 +959,7 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                 Text(
                     text = stringResource(
                         R.string.research_odds_regime,
-                        regime ?: "-",
+                        TermLabels.regime(regime ?: ""),
                     ) + " · " + caliber,
                     style = MaterialTheme.typography.labelSmall,
                     color = RadarTextSecondary,

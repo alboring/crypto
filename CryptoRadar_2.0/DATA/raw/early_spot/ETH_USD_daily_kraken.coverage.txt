@@ -1,0 +1,6 @@
+source=Kraken public trades (ETH/USD), aggregated to UTC daily bars
+requested_window=2015-08-07 .. 2017-08-18 (exclusive end)
+actual_coverage=2015-08-07 .. 2017-05-05
+days=633
+complete=false
+note=PARTIAL: the walk stopped here because the 2017 trade density made the remaining pages impractical. This file is an agreement-only cross-check source; it must NOT be spliced into a continuous simulation.

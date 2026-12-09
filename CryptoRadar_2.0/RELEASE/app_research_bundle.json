@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at_utc": "2026-12-09T04:54:41.757294+00:00",
+    "generated_at_utc": "2026-12-09T06:57:46.271038+00:00",
     "bundle_version": "1.0",
     "research_status": "RESEARCH_OBSERVATION",
     "rule_version": "prereg_v1.0 (A-01/A-02/A-03)",
@@ -1602,7 +1602,7 @@
     ]
   },
   "conditional_statistics": {
-    "generated_at_utc": "2026-12-09T04:54:30.165246+00:00",
+    "generated_at_utc": "2026-12-09T06:57:36.091081+00:00",
     "source": "CryptoRadar_2.0 research dataset (Binance spot + Gate/Binance funding + F&G)",
     "disclaimer": "条件概率来自历史样本，不是预测保证；每格都给出独立事件数 n_eff，样本不足时该格不可用。研究模型未准入，本表仅用于解释历史关系。symbol=ALL 且 regime 非 ALL 的格为 BTC+ETH+SOL 同状态跨币池化格，仅用于稀疏分数段的兜底展示，不得当作训练标签。",
     "buckets": {
@@ -9505,7 +9505,7 @@
     ]
   },
   "drift_expectations": {
-    "generated_at_utc": "2026-12-09T04:54:31.337061+00:00",
+    "generated_at_utc": "2026-12-09T06:57:37.090067+00:00",
     "source": "CryptoRadar 2.0 conditional statistics (research window)",
     "bucket": "score>=50",
     "note": "期望值用于实盘漂移监控；实测值来自 App 自身的 Room 信号快照。",
@@ -9842,7 +9842,7 @@
     ]
   },
   "versions": {
-    "data_snapshot_sha256": "8eab403260d935783ce7fbd6c036374c05b457956e269e74c1e6e098a0fd9d17",
+    "data_snapshot_sha256": "9903cc237b5a11936832296f61aa94243ae5fc0af7e22e45047206386f0ec5c2",
     "research_config_sha256": "3e99ffec41347564c04cc636ae0144283972d102b6c34edd6f04b0af91e5a732",
     "prereg_sha256": "8e3edd7340addf7594cb69a7b0ebf0cd549a2aa9a89578b57fce4f7e2b720fee",
     "baseline_sha256": "be2ed4e8fbe0815197a054e410d272f1dd26ca3129d5a00936dc5f966fee324f"

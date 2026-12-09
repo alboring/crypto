@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.cryptoradar.app.R
 import com.cryptoradar.app.domain.model.BottomScoreResult
+import com.cryptoradar.app.domain.engine.AiTextSanitizer
 import com.cryptoradar.app.domain.engine.AiVerdict
 import com.cryptoradar.app.domain.engine.AiVerdictParser
 import com.cryptoradar.app.domain.engine.AiVerdictTone
@@ -614,7 +615,8 @@ private fun ExpandedMarketDetails(
                     Text(error, style = MaterialTheme.typography.bodySmall, color = RadarCrash)
                 }
                 market.aiAuditResult?.let { auditResult ->
-                    val auditText = auditResult.toDisplayText()
+                    // App 1.5: internal identifiers never reach the screen.
+                    val auditText = AiTextSanitizer.sanitize(auditResult.toDisplayText())
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = RadarCardRaised,

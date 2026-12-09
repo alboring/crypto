@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-09T04:54:30.165246+00:00",
+ "generated_at_utc": "2026-12-09T06:57:36.091081+00:00",
  "source": "CryptoRadar_2.0 research dataset (Binance spot + Gate/Binance funding + F&G)",
  "disclaimer": "条件概率来自历史样本，不是预测保证；每格都给出独立事件数 n_eff，样本不足时该格不可用。研究模型未准入，本表仅用于解释历史关系。symbol=ALL 且 regime 非 ALL 的格为 BTC+ETH+SOL 同状态跨币池化格，仅用于稀疏分数段的兜底展示，不得当作训练标签。",
  "buckets": {

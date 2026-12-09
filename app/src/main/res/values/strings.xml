@@ -91,17 +91,18 @@
     <string name="research_odds_sample_ok">样本充足（%1$d 个独立事件）</string>
     <string name="research_odds_sample_low">样本偏少，仅供参考（%1$d 个独立事件）</string>
     <string name="research_odds_regime">状态：%1$s</string>
-    <string name="research_odds_bucket_band">分数段 %1$s（共 %2$d 天样本）</string>
-    <string name="research_odds_bucket_50plus">分数段 ≥50 合并段（共 %1$d 天样本）</string>
-    <string name="research_odds_bucket_all">该状态全样本基准（共 %1$d 天样本）</string>
-    <string name="research_odds_bucket_pooled_band">跨币池化 · 分数段 %1$s（共 %2$d 天样本）</string>
-    <string name="research_odds_bucket_pooled_50plus">跨币池化 · 分数段 ≥50（共 %1$d 天样本）</string>
-    <string name="research_odds_bucket_pooled_all">跨币池化 · 该状态全样本基准（共 %1$d 天样本）</string>
+    <string name="research_odds_bucket_band">%1$s（共 %2$d 天样本）</string>
+    <string name="research_odds_bucket_50plus">%1$s（合并段，共 %2$d 天样本）</string>
+    <string name="research_odds_bucket_all">该状态全样本（共 %1$d 天样本）</string>
+    <string name="research_odds_bucket_pooled_band">跨币池化 · %1$s（共 %2$d 天样本）</string>
+    <string name="research_odds_bucket_pooled_50plus">跨币池化 · %1$s（合并段，共 %2$d 天样本）</string>
+    <string name="research_odds_bucket_pooled_all">跨币池化 · 该状态全样本（共 %1$d 天样本）</string>
     <string name="research_odds_detail">n_eff %1$s · 95%% 区间 %2$s%% ~ %3$s%%</string>
     <string name="research_drift_title">实盘漂移状态</string>
     <string name="research_drift_accumulating">样本积累中，暂无足够的实盘回填</string>
     <string name="research_drift_samples">已回填 %1$d 笔</string>
-    <string name="research_drift_compare">实测 %1$s · 期望 %2$s</string>
+    <string name="research_drift_compare">本机实测 %1$s · 研究期望 %2$s</string>
+    <string name="research_drift_expect_hint">研究期望 = 同状态、同分数段下的历史命中率基准；本机实测 = 已回填实盘样本的实际命中率</string>
     <string name="research_drift_export">导出实盘快照</string>
     <string name="research_ledger_show">展开完整研究台账（仅供审计）</string>
     <string name="research_ledger_hide">收起完整研究台账</string>
@@ -155,10 +156,15 @@
 
     <!-- Settings -->
     <string name="settings_title">参数设置</string>
-    <string name="settings_subtitle">按模块分类：报警与巡检 / 持仓与纪律 / 历史表现；网络与 AI 配置收纳在高级设置。</string>
-    <string name="settings_category_alerts">报警与巡检</string>
-    <string name="settings_category_position">持仓与纪律</string>
-    <string name="settings_category_history">历史表现</string>
+    <string name="settings_subtitle">点击任意一行进入对应的二级界面；策略阈值自动保存，纪律文本点击保存。</string>
+    <string name="settings_group_alerts">报警与巡检</string>
+    <string name="settings_group_position">持仓与纪律</string>
+    <string name="settings_group_data">数据与诊断</string>
+    <string name="settings_sub_alerts">抄底 / 逃顶 / 1 分钟插针阈值</string>
+    <string name="settings_sub_scan">后台巡检频率与告警自测</string>
+    <string name="settings_sub_position">总预算 / 持仓金额 / 交易纪律</string>
+    <string name="settings_sub_history">策略胜率与复盘统计</string>
+    <string name="settings_sub_advanced">数据节点 / AI 审计配置</string>
     <string name="card_alert_threshold">抄底报警阈值</string>
     <string name="alert_threshold_label">总分达到阈值时发送系统通知</string>
     <string name="alert_threshold_value">%1$d 分</string>

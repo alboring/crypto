@@ -31,7 +31,7 @@ import csv
 import math
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "SRC"))
@@ -46,6 +46,7 @@ ROUND_TRIP_COST = 0.0060
 ONE_WAY = ROUND_TRIP_COST / 2.0
 DAYS_PER_YEAR = 365.0
 SPLICE_DAY = "2017-08-17"
+SPLICE_LAST_DAY = "2017-08-17"   # the last day an early source must cover
 NL = chr(10)
 
 EARLY_SOURCES = {
@@ -244,6 +245,53 @@ def table_yearly(s1, c1, years):
     return NL.join(out)
 
 
+def fill_gaps(series):
+    """Carry the previous close over days that have no bar.
+
+    Exchange outages and aggregator no-print days would otherwise show up as
+    fake price jumps in a continuous simulation. The filled days are counted
+    and reported; the cross-source comparison always uses the raw bars.
+    """
+    if not series:
+        return series, 0
+    days = sorted(series)
+    out = {}
+    filled = 0
+    current = datetime.strptime(days[0], "%Y-%m-%d")
+    end = datetime.strptime(days[-1], "%Y-%m-%d")
+    previous = series[days[0]]
+    while current <= end:
+        key = current.strftime("%Y-%m-%d")
+        if key in series:
+            previous = series[key]
+            out[key] = series[key]
+        else:
+            out[key] = previous
+            filled += 1
+        current += timedelta(days=1)
+    return out, filled
+
+
+def is_contiguous_to(dates, end_day):
+    """True when the daily bars cover every day from the first one to end_day.
+
+    A source that stops early (for example a trade tape that was walked only
+    part of the way) must never be spliced into a continuous simulation: the
+    missing days would show up as a fake price jump. Such a source stays an
+    agreement-only cross-check.
+    """
+    if not dates:
+        return False
+    if dates[-1] != end_day:
+        return False
+    for i in range(1, len(dates)):
+        previous = datetime.strptime(dates[i - 1], "%Y-%m-%d")
+        current = datetime.strptime(dates[i], "%Y-%m-%d")
+        if (current - previous).days != 1:
+            return False
+    return True
+
+
 def source_agreement(series_a, series_b):
     """Compare two early sources on their overlapping days."""
     common = sorted(set(series_a) & set(series_b))
@@ -312,6 +360,7 @@ def main():
     coverage = []
     agreement_rows = []
     sensitivity = []
+    notes = []
     per_symbol = {}
 
     for symbol in ("BTC", "ETH"):
@@ -328,8 +377,35 @@ def main():
                 continue
             early = read_series(path, "open_time_utc", "close")
             per_symbol[symbol]["early"][label] = early
+            early_days = sorted(early)
+            if not early_days or early_days[-1] != SPLICE_LAST_DAY:
+                log("%s early source %s does not reach %s - agreement only"
+                    % (symbol, label, SPLICE_LAST_DAY))
+                notes.append(
+                    "%s / %s：覆盖 %s .. %s，未覆盖到 %s，**仅作交叉校验**，不参与拼接模拟"
+                    % (symbol, label,
+                       early_days[0] if early_days else "-",
+                       early_days[-1] if early_days else "-",
+                       SPLICE_LAST_DAY))
+                coverage.append((symbol, label, filename, len(early),
+                                 (min(early) + " .. " + max(early)) if early else "-",
+                                 0, "仅交叉校验（覆盖不完整）"))
+                continue
+            # A day with no bar (exchange outage or an aggregator no-print day)
+            # must not become a fake price jump in the simulation. The gap is
+            # filled by carrying the previous close - explicitly, and only for
+            # the continuous series; the cross-source table always compares the
+            # raw bars.
+            filled, filled_days = fill_gaps(early)
+            if filled_days:
+                notes.append(
+                    "%s / %s：原始 %d 天中有 %d 天无 K 线（交易所停摆或聚合缺日），"
+                    "拼接模拟按**平推前一收盘价**补齐并已在此声明；跨源一致性仍用未填充的原始数据"
+                    % (symbol, label, len(early), filled_days))
+                log("%s early source %s: filled %d gap days (previous close)"
+                    % (symbol, label, filled_days))
             series = {}
-            for day, close in early.items():
+            for day, close in filled.items():
                 if day < SPLICE_DAY:
                     series[day] = close
             for day, close in late.items():
@@ -353,6 +429,12 @@ def main():
     for row in coverage:
         add("| " + " | ".join([str(x) for x in row]) + " |")
     add("")
+    if notes:
+        add("**覆盖说明**：")
+        add("")
+        for note in notes:
+            add("- " + note)
+        add("")
 
     add("## 3. 早期段跨源一致性")
     add("")

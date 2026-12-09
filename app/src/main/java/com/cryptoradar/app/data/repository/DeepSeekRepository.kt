@@ -297,6 +297,26 @@ class DeepSeekRepository(
         .trim()
 
     /**
+     * App 1.5: the payload is written in research identifiers (bear_high,
+     * score>=50, n_eff, hold_risk_context). The prompt ships the Chinese
+     * wording and forbids identifiers in the answer; the app sanitizes the
+     * answer as a safety net, but the model should not need it.
+     */
+    private fun appendVocabulary(builder: StringBuilder) {
+        builder.appendLine("【术语对照：输出里只准用中文说法】")
+        builder.appendLine("市场状态：bear_high=熊市高波动、bear_normal=熊市常态、bear_low=熊市低波动、")
+        builder.appendLine("bull_high=牛市高波动、bull_normal=牛市常态、bull_low=牛市低波动、")
+        builder.appendLine("range_high=震荡高位、range_normal=震荡中位、range_low=震荡低位。")
+        builder.appendLine("分数段：score<50=底部评分低于 50 分、score 50-74=底部评分 50 到 74 分、")
+        builder.appendLine("score>=75=底部评分 75 分及以上、score>=50=底部评分 50 分及以上、ALL=该状态全部样本。")
+        builder.appendLine("内部字段一律翻成中文：hold_risk_context=持仓上下文、research_context=研究上下文、")
+        builder.appendLine("drift=漂移、n_eff=独立事件数、EMA20/EMA60=20 日均线/60 日均线、")
+        builder.appendLine("S1_EMA=趋势控波参考上限、P0=首档价格、Room=本机记录、regime=市场状态。")
+        builder.appendLine("硬性要求：输出中不得出现任何下划线标识符、JSON 字段名、英文代码或英文缩写；")
+        builder.appendLine("概率一律写成百分比（例如 62.9%），不要写 0.629。")
+    }
+
+    /**
      * Read-only research audit prompt. [admissionFacts] carries the real admission
      * state from the research bundle; the prompt never asserts that every model
      * is unadmitted.
@@ -323,6 +343,8 @@ class DeepSeekRepository(
             appendLine("请按此事实陈述，不得笼统声称「全部模型未通过准入」；")
             appendLine("底部方向若仍无准入模型，不得输出任何主动买入建议。")
         }
+        appendLine()
+        appendVocabulary(this)
         appendLine()
         appendLine("【写法：给结论，不要免责套话】")
         appendLine("1. 第一句就给可执行的结论，不要用免责说明开场。界面已常驻「研究观察状态」横幅，")
@@ -375,10 +397,11 @@ class DeepSeekRepository(
             appendLine("允许在 suggested_tiers 中给出保守的减仓档位参考。")
             appendLine("仍然禁止：给出加仓或买入建议、建议杠杆、合约、借贷或自动下单。")
         }
+        appendVocabulary(this)
         appendLine("【写法：给结论，不要免责套话】")
         appendLine("1. 第一句就给可执行的结论，不要用免责说明开场。界面已常驻「研究观察状态」横幅，")
         appendLine("   输出里不要重复「本系统未准入 / 不能作为投资依据 / 仅供参考」这类免责话。")
-        appendLine("2. 能给数字就给数字：S1_EMA 参考上限、当前仓位、条件概率与 n_eff 正是让人能照着核对的东西，直接写进结论。")
+        appendLine("2. 能给数字就给数字：趋势控波参考上限、当前仓位、条件概率与独立事件数正是让人能照着核对的东西，直接写进结论。")
         appendLine("3. 限定条件最多一句，并且只在确实构成限制时才写；不要每条结论都挂一个「仅供参考」。")
         appendLine("4. 不要复述屏幕已有的价格、RSI、Mayer、评分；也不要复述纪律原文。")
         appendLine("5. 免责声明最多出现一次，放在最后一条；不要在每个字段里重复同一句。")
@@ -404,6 +427,7 @@ class DeepSeekRepository(
         appendLine("禁止：给出买入或卖出建议、修改预测、修改仓位与持仓成本、修改模型权重与阈值与策略配置。")
         appendLine("当样本不足（少于 8 个已结算样本）或处于上涨 regime 时，提一句四维分在该条件下的历史有效性较弱即可。")
         appendLine()
+        appendVocabulary(this)
         appendLine("【写法：先给结论，再给要盯的动作】")
         appendLine("1. 第一句给结论（不超过 25 字），例如「7 日实测低于期望，先别信 30 日漂移」。")
         appendLine("2. 再给 2 到 3 条短要点，每条以 \"- \" 开头且不超过 40 字，写「该盯什么、什么时候该收紧」，不要只写风险。")
