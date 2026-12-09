@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -38,6 +39,8 @@ import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.ResearchBundleLoader
 import com.cryptoradar.app.data.local.ResearchBundleLoadResult
 import com.cryptoradar.app.data.repository.SnapshotExporter
+import com.cryptoradar.app.ui.components.RadarIcon
+import com.cryptoradar.app.ui.components.RadarIconKind
 import com.cryptoradar.app.ui.theme.RadarBackground
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarEmerald
@@ -169,21 +172,39 @@ fun CryptoRadarApp(
                 NavigationBarItem(
                     selected = destination == RadarDestination.DASHBOARD,
                     onClick = { destination = RadarDestination.DASHBOARD },
-                    icon = { Text("◎", style = MaterialTheme.typography.titleLarge) },
+                    icon = {
+                        RadarIcon(
+                            kind = RadarIconKind.Target,
+                            tint = if (destination == RadarDestination.DASHBOARD) RadarEmerald else RadarTextSecondary,
+                            size = 22.dp,
+                        )
+                    },
                     label = { Text(stringResource(R.string.nav_dashboard)) },
                     colors = navigationItemColors(),
                 )
                 NavigationBarItem(
                     selected = destination == RadarDestination.SETTINGS,
                     onClick = { destination = RadarDestination.SETTINGS },
-                    icon = { Text("≡", style = MaterialTheme.typography.titleLarge) },
+                    icon = {
+                        RadarIcon(
+                            kind = RadarIconKind.Advanced,
+                            tint = if (destination == RadarDestination.SETTINGS) RadarEmerald else RadarTextSecondary,
+                            size = 22.dp,
+                        )
+                    },
                     label = { Text(stringResource(R.string.nav_settings)) },
                     colors = navigationItemColors(),
                 )
                 NavigationBarItem(
                     selected = destination == RadarDestination.RESEARCH,
                     onClick = { destination = RadarDestination.RESEARCH },
-                    icon = { Text("▤", style = MaterialTheme.typography.titleLarge) },
+                    icon = {
+                        RadarIcon(
+                            kind = RadarIconKind.Ledger,
+                            tint = if (destination == RadarDestination.RESEARCH) RadarEmerald else RadarTextSecondary,
+                            size = 22.dp,
+                        )
+                    },
                     label = { Text(stringResource(R.string.nav_research)) },
                     colors = navigationItemColors(),
                 )
@@ -256,7 +277,7 @@ fun CryptoRadarApp(
 private fun navigationItemColors() = NavigationBarItemDefaults.colors(
     selectedIconColor = RadarEmerald,
     selectedTextColor = RadarEmerald,
-    indicatorColor = RadarOutline,
+    indicatorColor = RadarEmerald.copy(alpha = 0.12f),
     unselectedIconColor = RadarTextSecondary,
     unselectedTextColor = RadarTextSecondary,
 )

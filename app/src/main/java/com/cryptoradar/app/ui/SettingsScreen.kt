@@ -60,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.CryptoRadarSettings
+import com.cryptoradar.app.ui.components.RadarIcon
+import com.cryptoradar.app.ui.components.RadarIconKind
 import com.cryptoradar.app.data.local.SettingsSanitizer
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarCrash
@@ -88,8 +90,6 @@ private enum class SettingsSection(val key: String, val title: String) {
     Advanced("advanced", "高级与网络"),
 }
 
-private enum class SettingsIcon { Alarms, Scan, Position, History, Advanced }
-
 @Composable
 private fun HistoryMetricColumn(
     title: String,
@@ -108,126 +108,18 @@ private fun HistoryMetricColumn(
 
 /** A simple monochrome glyph; the app ships no icon font, so it is drawn. */
 @Composable
-private fun SettingsRowIcon(icon: SettingsIcon) {
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .background(RadarOutline.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        val tint = RadarEmerald
-        Canvas(modifier = Modifier.size(20.dp)) {
-            val w = size.width
-            val h = size.height
-            when (icon) {
-                SettingsIcon.Alarms -> {
-                    val heights = listOf(0.45f, 0.85f, 0.65f)
-                    heights.forEachIndexed { index, ratio ->
-                        val barWidth = w * 0.16f
-                        val left = w * 0.22f + index * (w * 0.28f)
-                        drawRoundRect(
-                            color = tint.copy(alpha = 0.9f),
-                            topLeft = Offset(left, h * (1f - ratio)),
-                            size = Size(barWidth, h * ratio),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f),
-                        )
-                    }
-                }
-                SettingsIcon.Scan -> {
-                    drawArc(
-                        color = tint.copy(alpha = 0.9f),
-                        startAngle = -40f,
-                        sweepAngle = 280f,
-                        useCenter = false,
-                        topLeft = Offset(w * 0.15f, h * 0.15f),
-                        size = Size(w * 0.7f, h * 0.7f),
-                        style = Stroke(width = w * 0.11f, cap = StrokeCap.Round),
-                    )
-                    drawLine(
-                        color = tint.copy(alpha = 0.9f),
-                        start = Offset(w * 0.5f, h * 0.28f),
-                        end = Offset(w * 0.5f, h * 0.54f),
-                        strokeWidth = w * 0.11f,
-                        cap = StrokeCap.Round,
-                    )
-                }
-                SettingsIcon.Position -> {
-                    drawRoundRect(
-                        color = tint.copy(alpha = 0.9f),
-                        topLeft = Offset(w * 0.16f, h * 0.28f),
-                        size = Size(w * 0.68f, h * 0.48f),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.1f),
-                        style = Stroke(width = w * 0.09f),
-                    )
-                    drawLine(
-                        color = tint.copy(alpha = 0.9f),
-                        start = Offset(w * 0.16f, h * 0.44f),
-                        end = Offset(w * 0.84f, h * 0.44f),
-                        strokeWidth = w * 0.09f,
-                    )
-                }
-                SettingsIcon.History -> {
-                    val heights = listOf(0.35f, 0.7f, 0.5f, 0.9f)
-                    heights.forEachIndexed { index, ratio ->
-                        val barWidth = w * 0.15f
-                        val left = w * 0.14f + index * (w * 0.23f)
-                        drawRoundRect(
-                            color = tint.copy(alpha = 0.9f),
-                            topLeft = Offset(left, h * (1f - ratio)),
-                            size = Size(barWidth, h * ratio),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(barWidth / 2f),
-                        )
-                    }
-                }
-                SettingsIcon.Advanced -> {
-                    drawCircle(
-                        color = tint.copy(alpha = 0.9f),
-                        radius = w * 0.22f,
-                        center = Offset(w * 0.5f, h * 0.5f),
-                        style = Stroke(width = w * 0.1f),
-                    )
-                    repeat(4) { index ->
-                        val angle = Math.toRadians(index * 90.0 + 45.0)
-                        val start = Offset(
-                            w * 0.5f + kotlin.math.cos(angle).toFloat() * w * 0.34f,
-                            h * 0.5f + kotlin.math.sin(angle).toFloat() * h * 0.34f,
-                        )
-                        val end = Offset(
-                            w * 0.5f + kotlin.math.cos(angle).toFloat() * w * 0.46f,
-                            h * 0.5f + kotlin.math.sin(angle).toFloat() * h * 0.46f,
-                        )
-                        drawLine(tint.copy(alpha = 0.9f), start, end, strokeWidth = w * 0.1f, cap = StrokeCap.Round)
-                    }
-                }
-            }
-        }
-    }
+private fun SettingsRowIcon(icon: RadarIconKind) {
+    RadarIcon(kind = icon, tint = RadarEmerald, plate = true, size = 20.dp)
 }
 
 @Composable
 private fun SettingsChevron() {
-    Canvas(modifier = Modifier.size(12.dp)) {
-        val stroke = size.width * 0.16f
-        drawLine(
-            color = RadarTextSecondary,
-            start = Offset(size.width * 0.3f, size.height * 0.15f),
-            end = Offset(size.width * 0.7f, size.height * 0.5f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            color = RadarTextSecondary,
-            start = Offset(size.width * 0.7f, size.height * 0.5f),
-            end = Offset(size.width * 0.3f, size.height * 0.85f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round,
-        )
-    }
+    RadarIcon(kind = RadarIconKind.Chevron, tint = RadarTextSecondary, size = 12.dp)
 }
 
 @Composable
 private fun SettingsRow(
-    icon: SettingsIcon,
+    icon: RadarIconKind,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -294,23 +186,7 @@ private fun SettingsSubScreenHeader(title: String, onBack: () -> Unit) {
                 .background(RadarOutline.copy(alpha = 0.35f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(modifier = Modifier.size(16.dp)) {
-                val stroke = size.width * 0.14f
-                drawLine(
-                    color = RadarTextPrimary,
-                    start = Offset(size.width * 0.62f, size.height * 0.16f),
-                    end = Offset(size.width * 0.32f, size.height * 0.5f),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = RadarTextPrimary,
-                    start = Offset(size.width * 0.32f, size.height * 0.5f),
-                    end = Offset(size.width * 0.62f, size.height * 0.84f),
-                    strokeWidth = stroke,
-                    cap = StrokeCap.Round,
-                )
-            }
+            RadarIcon(kind = RadarIconKind.Back, tint = RadarTextPrimary, size = 16.dp)
         }
         Spacer(Modifier.width(12.dp))
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -428,13 +304,13 @@ fun SettingsScreen(
             item {
                 SettingsGroup(title = stringResource(R.string.settings_group_alerts)) {
                     SettingsRow(
-                        icon = SettingsIcon.Alarms,
+                        icon = RadarIconKind.Alarms,
                         title = SettingsSection.Alerts.title,
                         subtitle = stringResource(R.string.settings_sub_alerts),
                         onClick = { sectionKey = SettingsSection.Alerts.key },
                     )
                     SettingsRow(
-                        icon = SettingsIcon.Scan,
+                        icon = RadarIconKind.Scan,
                         title = SettingsSection.Scan.title,
                         subtitle = stringResource(R.string.settings_sub_scan),
                         onClick = { sectionKey = SettingsSection.Scan.key },
@@ -444,7 +320,7 @@ fun SettingsScreen(
             item {
                 SettingsGroup(title = stringResource(R.string.settings_group_position)) {
                     SettingsRow(
-                        icon = SettingsIcon.Position,
+                        icon = RadarIconKind.Position,
                         title = SettingsSection.Position.title,
                         subtitle = stringResource(R.string.settings_sub_position),
                         onClick = { sectionKey = SettingsSection.Position.key },
@@ -454,13 +330,13 @@ fun SettingsScreen(
             item {
                 SettingsGroup(title = stringResource(R.string.settings_group_data)) {
                     SettingsRow(
-                        icon = SettingsIcon.History,
+                        icon = RadarIconKind.History,
                         title = SettingsSection.History.title,
                         subtitle = stringResource(R.string.settings_sub_history),
                         onClick = { sectionKey = SettingsSection.History.key },
                     )
                     SettingsRow(
-                        icon = SettingsIcon.Advanced,
+                        icon = RadarIconKind.Advanced,
                         title = SettingsSection.Advanced.title,
                         subtitle = stringResource(R.string.settings_sub_advanced),
                         onClick = { sectionKey = SettingsSection.Advanced.key },

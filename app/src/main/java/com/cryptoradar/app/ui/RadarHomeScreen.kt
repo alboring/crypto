@@ -348,7 +348,7 @@ private fun ConnectionIndicator(state: WebSocketConnectionState, hasStaleSymbols
     val color = when {
         isHealthy -> RadarEmerald
         state == WebSocketConnectionState.CONNECTED -> RadarAmber
-        else -> RadarUp
+        else -> RadarCrash
     }
     val label = when {
         state == WebSocketConnectionState.CONNECTED && hasStaleSymbols ->

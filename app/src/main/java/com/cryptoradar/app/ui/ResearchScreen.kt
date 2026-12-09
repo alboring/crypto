@@ -54,7 +54,20 @@ import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.domain.model.DriftStatus
 import com.cryptoradar.app.data.local.ResearchHorizon
 import com.cryptoradar.app.data.local.ResearchSymbolEntry
+import com.cryptoradar.app.ui.components.RadarCardTitle
+import com.cryptoradar.app.ui.components.RadarEmptyState
+import com.cryptoradar.app.ui.components.RadarIcon
+import com.cryptoradar.app.ui.components.RadarIconKind
+import com.cryptoradar.app.ui.components.RadarPill
+import com.cryptoradar.app.ui.components.RadarSurface
 import com.cryptoradar.app.ui.theme.RadarAmber
+import com.cryptoradar.app.ui.theme.RadarAmberDeep
+import com.cryptoradar.app.ui.theme.RadarClay
+import com.cryptoradar.app.ui.theme.RadarTextTertiary
+import com.cryptoradar.app.ui.theme.RadiusCard
+import com.cryptoradar.app.ui.theme.SpaceLg
+import com.cryptoradar.app.ui.theme.SpaceMd
+import com.cryptoradar.app.ui.theme.SpaceSm
 import com.cryptoradar.app.ui.theme.RadarBackground
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarCardRaised
@@ -123,13 +136,10 @@ fun ResearchScreen(
                 .background(RadarBackground)
                 .padding(16.dp),
         ) {
-            Text("研究快照不可用", color = RadarCrash, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                loadError
+            RadarEmptyState(
+                title = "研究快照不可用",
+                description = loadError
                     ?: "未找到 research_bundle.json 资产。请先运行 CryptoRadar_2.0 流水线生成研究快照。",
-                color = RadarTextSecondary,
-                style = MaterialTheme.typography.bodySmall,
             )
         }
         return
@@ -143,6 +153,13 @@ fun ResearchScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { AdmissionBanner(bundle) }
+        item {
+            ResearchSummaryCard(
+                bundle = bundle,
+                liveBottomScores = liveBottomScores,
+                driftAssessments = driftAssessments,
+            )
+        }
         item { HistoricalOddsCard(bundle = bundle, liveBottomScores = liveBottomScores) }
         item {
             DriftTrafficLightCard(
@@ -198,24 +215,90 @@ fun ResearchScreen(
     }
 }
 
+/**
+ * App 1.6: the one card that answers "what does the research say right now".
+ *
+ * Three rows, one per coin: the market state, the historical odds of the
+ * score band the user is actually in, and the drift state. Everything else on
+ * this page is the evidence behind these three lines.
+ */
+@Composable
+private fun ResearchSummaryCard(
+    bundle: ResearchBundle,
+    liveBottomScores: Map<String, Int>,
+    driftAssessments: List<DriftAssessment>,
+) {
+    RadarSurface {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RadarIcon(kind = RadarIconKind.Target, tint = RadarClay, plate = true)
+            Spacer(Modifier.width(SpaceSm))
+            RadarCardTitle("当前结论速览")
+        }
+        Text(
+            "一行一个币：当前市场状态下的历史表现与漂移状态；口径见下方各卡片。",
+            style = MaterialTheme.typography.bodySmall,
+            color = RadarTextSecondary,
+        )
+        bundle.symbols.forEach { entry ->
+            val regime = entry.marketRegimeV2.ifBlank { entry.marketRegime }
+            val liveScore = liveBottomScores[entry.symbol]
+            val odds = remember(bundle, entry.symbol, regime, liveScore) {
+                HistoricalOddsLookup.lookup(
+                    bundle = bundle,
+                    symbol = entry.symbol,
+                    regime = regime,
+                    bottomScore = liveScore,
+                )
+            }
+            val drift = driftAssessments
+                .filter { it.symbol == entry.symbol }
+                .maxByOrNull { it.samples }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = entry.symbol,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = RadarTextPrimary,
+                    modifier = Modifier.width(48.dp),
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = TermLabels.regime(regime),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RadarTextSecondary,
+                    )
+                    Text(
+                        text = odds?.let {
+                            "历史上涨概率 " + percentText(it.rate) +
+                                "（" + it.cell.nEff.toInt() + " 个独立事件）"
+                        } ?: "该状态下暂无足够历史样本",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RadarTextTertiary,
+                    )
+                }
+                drift?.let { RadarPill(it.status.label, driftTone(it.status)) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AdmissionBanner(bundle: ResearchBundle) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = RadarCardRaised),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, RadarCrash.copy(alpha = 0.45f), RoundedCornerShape(12.dp)),
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Text(
-                "研究观察状态：未准入 - 不产生买入信号",
-                color = RadarCrash,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                fontFamily = FontFamily.Monospace,
-                style = TnumStyle,
-            )
+    RadarSurface(borderColor = RadarCrash.copy(alpha = 0.38f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+                RadarIcon(kind = RadarIconKind.Shield, tint = RadarCrash, plate = true)
+                Spacer(Modifier.width(SpaceSm))
+                Text(
+                    "研究观察状态：未准入 - 不产生买入信号",
+                    color = RadarCrash,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 "准入 " + bundle.admitted + " / 拒绝 " + bundle.failed +
@@ -232,7 +315,6 @@ private fun AdmissionBanner(bundle: ResearchBundle) {
                 color = RadarTextSecondary,
                 fontSize = 11.sp,
             )
-        }
     }
 }
 
@@ -324,13 +406,7 @@ private fun pct(value: Double?): String {
 
 @Composable
 private fun DriftRow(assessment: DriftAssessment) {
-    val color = when (assessment.status) {
-        DriftStatus.NORMAL -> RadarEmerald
-        DriftStatus.WATCH -> RadarAmber
-        DriftStatus.DEGRADED -> RadarAmber
-        DriftStatus.PAUSED -> RadarCrash
-        DriftStatus.NO_BASELINE -> RadarTextSecondary
-    }
+    val color = driftTone(assessment.status)
     Column(Modifier.fillMaxWidth()) {
         Text(
             assessment.symbol + " · " + assessment.horizonDays + "d · " +
@@ -634,7 +710,7 @@ private fun AiAuditCard(
     auditIsError: Boolean,
     onAudit: () -> Unit,
 ) {
-    ResearchCard(title = "AI 只读审计（可选）") {
+    ResearchCard(title = "AI 只读审计（可选）", icon = RadarIconKind.Spark, iconTint = RadarClay) {
         Text(
             "AI 只能读取本快照、解释指标、检查数据异常与逻辑冲突，并提出待研究假设。" +
                 "它不能修改预测、不能修改用户仓位、不能修改模型权重与阈值，也不能下单。",
@@ -686,22 +762,21 @@ private fun AiAuditCard(
 }
 
 @Composable
-private fun ResearchCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = RadarCard),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Text(
-                title,
-                color = RadarTextPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.height(6.dp))
-            content()
+private fun ResearchCard(
+    title: String,
+    icon: RadarIconKind? = null,
+    iconTint: androidx.compose.ui.graphics.Color = RadarTextSecondary,
+    content: @Composable () -> Unit,
+) {
+    RadarSurface {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                RadarIcon(kind = icon, tint = iconTint, plate = true)
+                Spacer(Modifier.width(SpaceSm))
+            }
+            RadarCardTitle(title)
         }
+        content()
     }
 }
 
@@ -726,6 +801,18 @@ private fun InfoLine(label: String, value: String) {
             style = TnumStyle,
         )
     }
+}
+
+/**
+ * App 1.6: one tone per drift state, shared by the traffic light card and the
+ * summary so the same state never shows two colors.
+ */
+private fun driftTone(status: DriftStatus): androidx.compose.ui.graphics.Color = when (status) {
+    DriftStatus.NORMAL -> RadarEmerald
+    DriftStatus.WATCH -> RadarAmber
+    DriftStatus.DEGRADED -> RadarAmberDeep
+    DriftStatus.PAUSED -> RadarCrash
+    DriftStatus.NO_BASELINE -> RadarTextSecondary
 }
 
 private fun decisionColor(decision: String?): androidx.compose.ui.graphics.Color = when (decision) {
@@ -833,21 +920,11 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
     }
     val cell = odds?.cell
     val rate = odds?.rate
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = RadarCard,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, RadarOutline),
+    ResearchCard(
+        title = stringResource(R.string.research_odds_title),
+        icon = RadarIconKind.Chart,
+        iconTint = RadarClay,
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.research_odds_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 bundle.symbols.forEach { symbolEntry ->
                     val active = symbolEntry.symbol == selectedSymbol
@@ -965,6 +1042,11 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                     color = RadarTextSecondary,
                 )
                 Text(
+                    text = stringResource(R.string.research_odds_explain),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarTextTertiary,
+                )
+                Text(
                     text = stringResource(
                         R.string.research_odds_detail,
                         cell?.nEff?.let { String.format(java.util.Locale.US, "%.0f", it) } ?: "-",
@@ -975,7 +1057,6 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                     color = RadarTextSecondary,
                 )
             }
-        }
     }
 }
 
@@ -985,21 +1066,10 @@ private fun DriftTrafficLightCard(
     assessments: List<DriftAssessment>,
     onExportSnapshots: (() -> Unit)?,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = RadarCard,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(1.dp, RadarOutline),
+    ResearchCard(
+        title = stringResource(R.string.research_drift_title),
+        icon = RadarIconKind.Clock,
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.research_drift_title),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
             if (assessments.isEmpty()) {
                 Text(
                     text = stringResource(R.string.research_drift_accumulating),
@@ -1008,13 +1078,7 @@ private fun DriftTrafficLightCard(
                 )
             }
             assessments.forEach { assessment ->
-                val color = when (assessment.status) {
-                    com.cryptoradar.app.domain.model.DriftStatus.NORMAL -> RadarEmerald
-                    com.cryptoradar.app.domain.model.DriftStatus.WATCH -> RadarAmber
-                    com.cryptoradar.app.domain.model.DriftStatus.DEGRADED -> RadarUp
-                    com.cryptoradar.app.domain.model.DriftStatus.PAUSED -> RadarCrash
-                    com.cryptoradar.app.domain.model.DriftStatus.NO_BASELINE -> RadarTextSecondary
-                }
+                val color = driftTone(assessment.status)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1053,7 +1117,6 @@ private fun DriftTrafficLightCard(
                         color = RadarTextPrimary,
                     )
                 }
-            }
             if (onExportSnapshots != null) {
                 OutlinedButton(onClick = onExportSnapshots, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.research_drift_export))

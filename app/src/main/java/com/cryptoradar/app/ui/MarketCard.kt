@@ -92,6 +92,8 @@ import com.cryptoradar.app.ui.theme.RadarCrash
 import com.cryptoradar.app.ui.theme.RadarDown
 import com.cryptoradar.app.ui.theme.RadarEmerald
 import com.cryptoradar.app.ui.theme.RadarOutline
+import com.cryptoradar.app.ui.theme.RadarOutlineStrong
+import com.cryptoradar.app.ui.theme.RadiusChip
 import com.cryptoradar.app.ui.theme.RadarTextPrimary
 import com.cryptoradar.app.ui.theme.RadarTextSecondary
 import com.cryptoradar.app.ui.theme.RadarUp
@@ -242,12 +244,40 @@ fun MarketCard(
                         Text(
                             text = market.latestPrice?.let(::formatMarketPrice)
                                 ?: stringResource(R.string.value_placeholder),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold,
                             color = RadarTextPrimary,
                         )
-                        Spacer(modifier = Modifier.height(7.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Change24hBadge(changePercent = market.change24hPercent)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ScoreBadge(
+                                text = stringResource(
+                                    R.string.score_bottom_short,
+                                    market.score?.totalScore?.toString()
+                                        ?: stringResource(R.string.value_placeholder),
+                                ),
+                                color = RadarEmerald,
+                            )
+                            ScoreBadge(
+                                text = stringResource(
+                                    R.string.score_top_short,
+                                    market.topScore?.totalScore?.toString()
+                                        ?: stringResource(R.string.value_placeholder),
+                                ),
+                                color = RadarCrash,
+                            )
+                            val zoneLabel = if (topIsPrimary) {
+                                market.topScore?.zone?.label
+                            } else {
+                                market.score?.zone?.label
+                            }
+                            zoneLabel?.let { ScoreBadge(text = it, color = RadarTextSecondary) }
+                        }
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         ScoreRing(
@@ -257,24 +287,6 @@ fun MarketCard(
                             label = stringResource(
                                 if (topIsPrimary) R.string.score_ring_top_label else R.string.score_ring_bottom_label,
                             ),
-                        )
-                        Spacer(modifier = Modifier.height(5.dp))
-                        ScoreBadge(
-                            text = stringResource(
-                                R.string.score_bottom_short,
-                                market.score?.totalScore?.toString()
-                                    ?: stringResource(R.string.value_placeholder),
-                            ),
-                            color = RadarEmerald,
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        ScoreBadge(
-                            text = stringResource(
-                                R.string.score_top_short,
-                                market.topScore?.totalScore?.toString()
-                                    ?: stringResource(R.string.value_placeholder),
-                            ),
-                            color = RadarCrash,
                         )
                     }
                 }
@@ -417,7 +429,7 @@ private fun Change24hBadge(changePercent: Double?) {
         changePercent < 0.0 -> RadarDown
         else -> RadarTextSecondary
     }
-    Surface(color = color.copy(alpha = 0.12f), shape = MaterialTheme.shapes.small) {
+    Surface(color = color.copy(alpha = 0.12f), shape = RoundedCornerShape(RadiusChip)) {
         Text(
             text = changePercent?.let { stringResource(R.string.change_24h, formatSigned(it, 2)) }
                 ?: stringResource(R.string.change_24h_waiting),
@@ -436,7 +448,7 @@ private fun ScoreRing(score: Int, hasScore: Boolean, color: Color, label: String
         Canvas(modifier = Modifier.fillMaxSize()) {
             val stroke = 7.dp.toPx()
             drawArc(
-                color = RadarOutline,
+                color = RadarOutlineStrong,
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -964,10 +976,10 @@ private fun topZoneColor(score: Int, alertThreshold: Int): Color = when {
 
 @Composable
 private fun ScoreBadge(text: String, color: Color) {
-    Surface(color = color.copy(alpha = 0.13f), shape = MaterialTheme.shapes.small) {
+    Surface(color = color.copy(alpha = 0.13f), shape = RoundedCornerShape(RadiusChip)) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall,
             color = color,
             fontWeight = FontWeight.SemiBold,
