@@ -1,23 +1,24 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-09T04:34:57Z
+生成时间: 2026-12-09T05:06:21Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 9673 | 726bf672c2616797 |
-| CHANGELOG.md | 27195 | ab9d5fdc417d1551 |
-| DELIVERY_MANIFEST.md | 58373 | 0b782bbc2160eb2a |
+| CHANGELOG.md | 29963 | d315f6569c3bca16 |
+| DELIVERY_MANIFEST.md | 59380 | 6b4ab68e07b044b2 |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 11454 | 68eed947e72c521e |
+| STATUS.md | 12239 | ae256ea11f5f737f |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 853599 | df16e43d8ab74c7a |
 | DATA/conditional_statistics.csv | 119206 | abacf32cc5111c70 |
 | DATA/environment_manifest.md | 2721 | 77c1c73675a93b01 |
-| DATA/source_manifest.csv | 4707 | 0f620c1272ff2478 |
+| DATA/source_manifest.csv | 6087 | 831bf08f60bcf1eb |
 | DATA/quality_reports/baseline_reproduction_check.md | 289 | 12cf504545aa0f2e |
-| DATA/quality_reports/cross_source_consistency.md | 2793 | 25db16a43bf6558c |
-| DATA/quality_reports/data_quality_report.md | 2879 | f884de8cf2540f00 |
+| DATA/quality_reports/conditional_cell_quality.csv | 63648 | 7e1f7758688acee0 |
+| DATA/quality_reports/cross_source_consistency.md | 4904 | a48b16429b1db01e |
+| DATA/quality_reports/data_quality_report.md | 2879 | 92be508622e441a3 |
 | DATA/raw/alternative_me/fear_greed_daily.csv | 143098 | ebe525026c64c7b1 |
 | DATA/raw/binance/BTCUSDT_daily.csv | 726217 | 3a0561114b799189 |
 | DATA/raw/binance/BTCUSDT_funding_rate.csv | 546600 | e7edc76181010004 |
@@ -29,13 +30,16 @@
 | DATA/raw/binance/SOLUSDT_funding_rate.csv | 476927 | 3fa0f211ee95e73d |
 | DATA/raw/binance/SOLUSDT_weekly.csv | 67139 | ab7410b630069fcb |
 | DATA/raw/early_spot/BTC_USD_daily.csv | 101614 | 9c32b1bcb10fa24d |
+| DATA/raw/early_spot/BTC_USD_daily_bitfinex.csv | 116673 | f77f27b32328627f |
 | DATA/raw/early_spot/ETH_USD_daily.csv | 69 | 0b38a4c60bbee960 |
+| DATA/raw/early_spot/ETH_USD_daily_bitfinex.csv | 45171 | d5b99d10691c1921 |
+| DATA/raw/early_spot/ETH_USD_daily_cmc.csv | 81293 | 6d06f7d9b1a8dbc3 |
 | DATA/raw/gateio/BTC_USDT_spot_daily.csv | 193516 | 1932b5694de0cc45 |
 | DATA/raw/gateio/ETH_USDT_spot_daily.csv | 194837 | ec6cef3fc6d8f8a5 |
 | DATA/raw/gateio/SOL_USDT_spot_daily.csv | 190507 | 04659bc00619baf4 |
-| DATA/snapshot_manifest/audit_summary.json | 14370 | a29f6dd595e2c0c1 |
-| DATA/snapshot_manifest/stage1_data_snapshot_manifest.csv | 4716 | a7b7c1575eb3bfbe |
-| DATA/snapshot_manifest/stage1_data_snapshot_manifest.json | 7880 | 2a958a3f95ad7664 |
+| DATA/snapshot_manifest/audit_summary.json | 18101 | 7653d758affc4d03 |
+| DATA/snapshot_manifest/stage1_data_snapshot_manifest.csv | 6129 | a191e72247de8b50 |
+| DATA/snapshot_manifest/stage1_data_snapshot_manifest.json | 9947 | 8eab403260d93578 |
 | EXPERIMENTS/experiment_registry.csv | 123769 | 55fa1131832183e0 |
 | EXPERIMENTS/logs/01_data_acquisition.log | 2950 | 86566629c7736a6c |
 | EXPERIMENTS/logs/09_apk_build.log | 5324 | c8ed91553f18f6d8 |
@@ -53,7 +57,7 @@
 | EXPERIMENTS/logs/14d_run2_chain.log | 3142 | 834851f28fe51666 |
 | EXPERIMENTS/logs/16_gcm_device_login.log | 0 | e3b0c44298fc1c14 |
 | EXPERIMENTS/logs/16_gcm_device_login.log.err | 0 | e3b0c44298fc1c14 |
-| EXPERIMENTS/logs/pipeline.log | 41403 | af57d76c05a3acbf |
+| EXPERIMENTS/logs/pipeline.log | 44043 | aae87bfaeb8203bf |
 | EXPERIMENTS/results/conflict_log.csv | 89724 | 55157fd688763f8e |
 | EXPERIMENTS/results/framework_spike_summary.json | 395 | fa35cb955dc0cd4f |
 | EXPERIMENTS/results/framework_spike_windows.csv | 3296 | e83b521a20a276a8 |
@@ -493,15 +497,15 @@
 | EXPERIMENTS/results/screening/SOL_7_top_risk_screening.csv | 3717 | f3225fe6e7507048 |
 | EXPERIMENTS/results/screening/SOL_90_bottom_opportunity_screening.csv | 3717 | 340bc65c3f87717f |
 | EXPERIMENTS/results/screening/SOL_90_top_risk_screening.csv | 3734 | a2a9d191d561a650 |
-| RELEASE/app_research_bundle.json | 260423 | 929bb16b47b5aea3 |
-| RELEASE/conditional_statistics.json | 167504 | 991bb9a25b59afd8 |
-| RELEASE/drift_expectations.json | 6648 | a6b240a44ede5e8f |
+| RELEASE/app_research_bundle.json | 260423 | 3bd3c936cc305463 |
+| RELEASE/conditional_statistics.json | 167504 | ecdcb79368b712b9 |
+| RELEASE/drift_expectations.json | 6648 | 4fe7a47e97243b3a |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2312024 | 07f4cf3797c8c576 |
+| RELEASE/apk/app-release.apk | 2312024 | f831d59d46167383 |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
-| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3183632 | 78ccf88360bd45c7 |
+| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3183632 | 51a43c5eb1766d60 |
 | RELEASE/model_cards/BTC_30_bottom_opportunity_model_card.md | 1447 | 3c6b244d8f4f94d0 |
 | RELEASE/model_cards/BTC_30_top_risk_model_card.md | 1542 | 80c7e606c18ef07e |
 | RELEASE/model_cards/BTC_7_bottom_opportunity_model_card.md | 1457 | 68406cc6742ae2a7 |
@@ -539,8 +543,9 @@
 | REPORTS/audit/README.md | 1739 | 47b165b5a92a6ad5 |
 | REPORTS/audit/activation_intersection_discrepancy.md | 13335 | 741a1e73eb03d269 |
 | REPORTS/audit/app_live_drift_verification.md | 5173 | fe12c9a1cb60cbcd |
+| REPORTS/audit/conditional_cell_quality.md | 5066 | 84e5db8c5aee17e4 |
 | REPORTS/audit/conf_regime_support_fix.md | 12331 | 08b678e2e89f905b |
-| REPORTS/audit/early_cycle_trend_vol_check.md | 2773 | ebab9288fd2c9920 |
+| REPORTS/audit/early_cycle_trend_vol_check.md | 11328 | 88e923a85f1c8a1a |
 | REPORTS/audit/orthogonal_factor_probe.md | 11218 | e343168868cc9167 |
 | REPORTS/audit/orthogonal_factor_probe_plan.md | 10702 | d50de4a7aed59309 |
 | REPORTS/audit/post_p0_fix_validation.md | 5139 | 860fa9e1dcda4e3c |
@@ -550,7 +555,7 @@
 | REPORTS/audit/run4_validation_report.md | 8979 | 31cf39b05a3b7085 |
 | REPORTS/audit/simple_trend_vol_check.md | 21406 | 2dec48b81c127271 |
 | REPORTS/audit/simple_trend_vol_plateau.md | 19755 | 60e4190ab229f093 |
-| SPEC/data_dictionary.md | 8204 | 85dc12c171f861c2 |
+| SPEC/data_dictionary.md | 9446 | 57b106b6b01264e2 |
 | SPEC/evaluation_framework_v2_plan.md | 8529 | 76eb06791e005703 |
 | SPEC/experiment_preregistration.md | 36324 | 8e3edd7340addf75 |
 | SPEC/glossary.md | 2785 | bc2ddad54e305228 |
@@ -579,8 +584,9 @@
 | SRC/audit/audit_probe.py | 3479 | d8cdba5b8fe6982a |
 | SRC/audit/audit_registry_probe.py | 2325 | 02f064df825ebf80 |
 | SRC/audit/check_admission_state.py | 1014 | cad64be85ee9b133 |
+| SRC/audit/check_conditional_cell_quality.py | 7831 | 99782cc17de50d0d |
 | SRC/audit/check_confidence_regime_support.py | 3315 | 34e19b84a5a91ad9 |
-| SRC/audit/check_early_cycle_trend_vol.py | 11769 | 60095e485cc9ca55 |
+| SRC/audit/check_early_cycle_trend_vol.py | 18603 | 6f8946931f71e60d |
 | SRC/audit/check_gate_point_in_time.py | 3515 | f80c1cd6db905d0e |
 | SRC/audit/check_snapshot_ratchet.py | 1238 | 352bf16f67b0a053 |
 | SRC/audit/check_split_isolation.py | 3323 | bbaed49f91721f0f |
@@ -593,17 +599,18 @@
 | SRC/calibration/calibration.py | 10281 | 8e1e5eae0ad64be5 |
 | SRC/common/metrics.py | 8717 | 834f93a91d32ed2c |
 | SRC/common/util.py | 6141 | 0c7b6f4e262340b4 |
-| SRC/data/build_manifest.py | 6573 | 1fffa713badc28bb |
-| SRC/data/dataset.py | 9548 | 20890d2c9a567a2e |
+| SRC/data/build_manifest.py | 7887 | ec022f0ef6094df1 |
+| SRC/data/dataset.py | 11643 | 5473a86fa7ac3574 |
 | SRC/data/extend_history.py | 6321 | 539d40654d72502d |
 | SRC/data/extend_weekly_history.py | 5719 | 3d4fafaa55e3b5df |
+| SRC/data/fetch_early_history.py | 9081 | dd6be619a2653411 |
 | SRC/data/fetch_early_spot.py | 3195 | 4b1014c8b9fc9c79 |
 | SRC/data/fetch_fng.py | 3567 | cb46c3c86e045e29 |
 | SRC/data/fetch_gate_crosscheck.py | 4797 | d3506d506133d145 |
 | SRC/data/fetch_gate_history.py | 3736 | 3290ad081565379e |
 | SRC/data/fetch_market.py | 17697 | 92ddcc6a93d0bcaa |
 | SRC/data/probe_orthogonal_factors.py | 46344 | b0887790d73bf0de |
-| SRC/data/stage1_audit.py | 9500 | 1126c8568768b466 |
+| SRC/data/stage1_audit.py | 10545 | 935ffa2133914f3d |
 | SRC/features/baseline.py | 13699 | 21f2d72aed757374 |
 | SRC/features/factors.py | 9964 | a1b391d1372e9ec9 |
 | SRC/features/screening.py | 3699 | 1506cc20071a4a52 |
@@ -654,7 +661,7 @@
 | SRC/tests/test_app_bundle_json_strict.py | 2248 | be6df20aa4ec0dc0 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **649**，合计 **38.58 MB**（不含原始行情快照与构建产物）
+文件数: **656**，合计 **38.93 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 
