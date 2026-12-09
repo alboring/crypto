@@ -1,14 +1,14 @@
 # CryptoRadar 2.0 交付清单
 
-生成时间: 2026-12-09T05:06:21Z
+生成时间: 2026-12-09T06:11:57Z
 
 | 文件 | 字节 | SHA-256 (前 16) |
 |---|---|---|
 | AGENTS.md | 9673 | 726bf672c2616797 |
-| CHANGELOG.md | 29963 | d315f6569c3bca16 |
-| DELIVERY_MANIFEST.md | 59380 | 6b4ab68e07b044b2 |
+| CHANGELOG.md | 28052 | b9d300bf3dac526b |
+| DELIVERY_MANIFEST.md | 59381 | 8b085990e0e52146 |
 | README.md | 3324 | 772174fbec731cd5 |
-| STATUS.md | 12239 | ae256ea11f5f737f |
+| STATUS.md | 12259 | 2dc0808c56df17db |
 | CONFIG/production_config.yaml | 1350 | 985c99bb7cad940d |
 | CONFIG/research_config.yaml | 6886 | 3e99ffec41347564 |
 | DATA/availability_calendar.csv | 853599 | df16e43d8ab74c7a |
@@ -57,7 +57,7 @@
 | EXPERIMENTS/logs/14d_run2_chain.log | 3142 | 834851f28fe51666 |
 | EXPERIMENTS/logs/16_gcm_device_login.log | 0 | e3b0c44298fc1c14 |
 | EXPERIMENTS/logs/16_gcm_device_login.log.err | 0 | e3b0c44298fc1c14 |
-| EXPERIMENTS/logs/pipeline.log | 44043 | aae87bfaeb8203bf |
+| EXPERIMENTS/logs/pipeline.log | 46152 | c0103cdfaebf11f1 |
 | EXPERIMENTS/results/conflict_log.csv | 89724 | 55157fd688763f8e |
 | EXPERIMENTS/results/framework_spike_summary.json | 395 | fa35cb955dc0cd4f |
 | EXPERIMENTS/results/framework_spike_windows.csv | 3296 | e83b521a20a276a8 |
@@ -501,11 +501,11 @@
 | RELEASE/conditional_statistics.json | 167504 | ecdcb79368b712b9 |
 | RELEASE/drift_expectations.json | 6648 | 4fe7a47e97243b3a |
 | RELEASE/apk/app-debug.apk | 14432808 | e6393f38e78e2529 |
-| RELEASE/apk/app-release.apk | 2312024 | f831d59d46167383 |
+| RELEASE/apk/app-release.apk | 2329776 | e875bbb0a20dea5e |
 | RELEASE/approval_records/oos_evaluation_approval.json | 2922 | ce820d2141eab0c3 |
 | RELEASE/frozen_versions/code_manifest.json | 3967 | 520298551b5680e8 |
 | RELEASE/frozen_versions/frozen_versions.json | 5723 | 0cba6db2c3f94466 |
-| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3183632 | 51a43c5eb1766d60 |
+| RELEASE/frozen_versions/r8-mapping-release.txt.gz | 3185933 | a9bac1d6e825a099 |
 | RELEASE/model_cards/BTC_30_bottom_opportunity_model_card.md | 1447 | 3c6b244d8f4f94d0 |
 | RELEASE/model_cards/BTC_30_top_risk_model_card.md | 1542 | 80c7e606c18ef07e |
 | RELEASE/model_cards/BTC_7_bottom_opportunity_model_card.md | 1457 | 68406cc6742ae2a7 |
@@ -603,7 +603,7 @@
 | SRC/data/dataset.py | 11643 | 5473a86fa7ac3574 |
 | SRC/data/extend_history.py | 6321 | 539d40654d72502d |
 | SRC/data/extend_weekly_history.py | 5719 | 3d4fafaa55e3b5df |
-| SRC/data/fetch_early_history.py | 9081 | dd6be619a2653411 |
+| SRC/data/fetch_early_history.py | 11402 | 0e7351824f7f140c |
 | SRC/data/fetch_early_spot.py | 3195 | 4b1014c8b9fc9c79 |
 | SRC/data/fetch_fng.py | 3567 | cb46c3c86e045e29 |
 | SRC/data/fetch_gate_crosscheck.py | 4797 | d3506d506133d145 |
@@ -661,7 +661,7 @@
 | SRC/tests/test_app_bundle_json_strict.py | 2248 | be6df20aa4ec0dc0 |
 | SRC/tests/test_decision_layer_fixes.py | 4872 | e9319be3edb8762b |
 
-文件数: **656**，合计 **38.93 MB**（不含原始行情快照与构建产物）
+文件数: **656**，合计 **38.95 MB**（不含原始行情快照与构建产物）
 
 ## 核心结论
 
