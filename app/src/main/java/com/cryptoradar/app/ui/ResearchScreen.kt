@@ -789,16 +789,39 @@ private fun buildAuditSnapshot(bundle: ResearchBundle): String {
 @Composable
 private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<String, Int>) {
     var selectedSymbol by remember { mutableStateOf(bundle.symbols.firstOrNull()?.symbol ?: "") }
+    // App 1.4: the card can show the 7 / 30 / 90 day odds of the same score
+    // band. A horizon is only offered when the selected symbol and regime
+    // actually have cells for it.
+    var selectedHorizon by remember { mutableStateOf(HistoricalOddsLookup.DEFAULT_HORIZON_DAYS) }
     val entry = bundle.symbols.firstOrNull { it.symbol == selectedSymbol }
     val regime = entry?.marketRegimeV2?.takeIf { it.isNotBlank() }
     // App 1.1: three level lookup (score band -> score>=50 -> regime ALL).
     val liveScore = liveBottomScores[selectedSymbol]
-    val odds = remember(bundle, selectedSymbol, liveScore) {
+    val availableHorizons = remember(bundle, selectedSymbol, regime) {
+        bundle.conditional
+            .filter {
+                it.symbol == selectedSymbol &&
+                    it.regime == regime &&
+                    it.side == HistoricalOddsLookup.SIDE &&
+                    it.rate != null
+            }
+            .map { it.horizonDays }
+            .distinct()
+            .sorted()
+    }
+    val horizon = when {
+        selectedHorizon in availableHorizons -> selectedHorizon
+        HistoricalOddsLookup.DEFAULT_HORIZON_DAYS in availableHorizons ->
+            HistoricalOddsLookup.DEFAULT_HORIZON_DAYS
+        else -> availableHorizons.firstOrNull() ?: HistoricalOddsLookup.DEFAULT_HORIZON_DAYS
+    }
+    val odds = remember(bundle, selectedSymbol, liveScore, horizon) {
         HistoricalOddsLookup.lookup(
             bundle = bundle,
             symbol = selectedSymbol,
             regime = regime ?: "",
             bottomScore = liveScore,
+            horizonDays = horizon,
         )
     }
     val cell = odds?.cell
@@ -836,6 +859,34 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                     }
                 }
             }
+            if (availableHorizons.size > 1) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.research_odds_horizon_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = RadarTextSecondary,
+                    )
+                    availableHorizons.forEach { days ->
+                        val active = days == horizon
+                        Surface(
+                            color = if (active) RadarEmerald.copy(alpha = 0.18f) else RadarCardRaised,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.clickable { selectedHorizon = days },
+                        ) {
+                            Text(
+                                text = days.toString() + " 天",
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) RadarEmerald else RadarTextSecondary,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
+            }
             if (rate == null) {
                 Text(
                     text = stringResource(R.string.research_odds_no_cell),
@@ -844,7 +895,7 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                 )
             } else {
                 Text(
-                    text = stringResource(R.string.research_odds_up_probability),
+                    text = stringResource(R.string.research_odds_up_probability, horizon),
                     style = MaterialTheme.typography.labelLarge,
                     color = RadarTextSecondary,
                 )
@@ -860,12 +911,12 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                     color = RadarEmerald,
                 )
                 Text(
-                    text = if (cell != null && cell.n >= 30) {
-                        stringResource(R.string.research_odds_sample_ok, cell.n)
+                    text = if (cell != null && cell.nEff >= 30.0) {
+                        stringResource(R.string.research_odds_sample_ok, cell.nEff.toInt())
                     } else {
                         stringResource(
                             R.string.research_odds_sample_low,
-                            cell?.n ?: 0,
+                            cell?.nEff?.toInt() ?: 0,
                         )
                     },
                     style = MaterialTheme.typography.bodyMedium,

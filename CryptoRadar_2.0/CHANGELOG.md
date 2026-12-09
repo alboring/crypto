@@ -1,24 +1,19 @@
 # CryptoRadar 2.0 变更记录 (CHANGELOG)
 
-## v2.2 — 2026-12-09 早期历史补源 · 跨源一致性 · 条件格质量表 · App 1.3
+## v2.1 — 2026-12-09 App 1.2：随数据补齐重发 App 只读数据包
 
 | 项 | 内容 |
 |---|---|
-| 早期补源 | 新增 SRC/data/fetch_early_history.py（采集通道：Bitfinex 日线 / CoinMarketCap 日聚合 / Kraken 逐笔成交聚合），本次落地的源：BTC 早期独立第二源 Bitfinex 1318 天（2014-01-01 .. 2017-08-17）；ETH 早期主源 CoinMarketCap 732 天（2015-08-07 .. 2017-08-17，覆盖上线首日）；ETH 独立交易所源 Bitfinex 520 天（2016-03-09 .. 2017-08-17）。此前 ETH 在该区间为 0 行 |
-| 早期验证扩展 | SRC/audit/check_early_cycle_trend_vol.py 扩展为 BTC+ETH、多早期源，新增「早期段跨源一致性」与「同窗口换源敏感性」两节；BTC/Gate.io 口径逐位复现原结论（全周期年化收益：S1_EMA 37.98% vs C1 37.50%（差 +0.48%）。 全周期最大回撤：S1_EMA 37.49% vs C1 83.19%（削减 54.93%）。） |
-| ETH 上线年 | 2015 年：S1_EMA -7.03%（回撤 7.03%，暴露 2.62%） vs C1 23.92%（回撤 75.53%）。 —— 首次检验 ETH 归零段 |
-| 跨源一致性 | BTC Gate.io vs Bitfinex 1318 天：平均 0.028%、最大 9.026%、超 1% 10 天；ETH CMC vs Bitfinex 512 天：平均 1.277%、中位 0.524%、最大 13.554%、超 1% 153 天（早期 ETH 各交易所价差本身很大，如实公布，不做静默剔除） |
-| 源敏感性 | 同窗口换源结论不敏感：BTC 年化 60.99% vs 61.31%；ETH 年化 158.87% vs 159.45% |
-| 质量动作 A | Gate.io SOL/USDT 2020 段正式标记为「不可用于交叉校验」（dataset.py CROSS_SOURCE_EXCLUSIONS，带日期与理由）。SOL 超差 31 处，其中 30 处落在排除窗口内，有效窗口超差 1 处 / 2166 天；容差未放宽，窗口内数量与有效数量同时公布 |
-| 质量动作 B | 新增 SRC/audit/check_conditional_cell_quality.py：524 个可执行格全部标注 n / n_eff 与证据等级（充足 326 / 可用 166 / 偏薄 32 / 过薄 0），输出 DATA/quality_reports/conditional_cell_quality.csv 与 REPORTS/audit/conditional_cell_quality.md |
-| 多源一致性现状 | BTC 超差 0 处 / 2288 天；ETH 超差 1 处 / 2319 天 |
-| App | versionCode 9 → 10，versionName 1.2 → 1.3：研究数据包随快照清单更新重新打包（严格 RFC 8259，与 RELEASE/app_research_bundle.json 字节一致），功能与 1.2 相同，未改四维评分公式、后台巡检与冷却逻辑 |
-| 边界 | 未改动任何 run1–run4 模型卡、实验登记表或策略准入结论；未改 S1_EMA 参考公式；早期行情仍隔离在 DATA/raw/early_spot/，不进四维模型与已发布数据包 |
+| 触发 | 研究侧补齐周线 / 第二源历史并刷新条件概率表（见 v2.0），App 只读数据包随之变化，故重发 App。 |
+| 版本 | versionCode 8 → 9，versionName 1.1 → 1.2 |
+| App 变化 | 研究数据包（严格 RFC 8259，含 159 个跨币池化兜底格）同步进包；赔率卡新增跨币池化兜底层级；研究包体积 260,423 字节 |
+| 验证 | testDebugUnitTest / lintRelease / assembleRelease 全通过；apksigner v2+v3 通过 |
+| 边界 | 未改四维评分公式、后台巡检与冷却逻辑、S1_EMA 参考公式；未改研究模型、登记表与准入结论 |
 
-release APK：2,312,024 字节，SHA-256 @f831d59d46167383ff4c25df1da18a0b8a99940d078a94bbadec4fc601450663@，apksigner v2+v3 通过。
+release APK：2,312,024 字节，SHA-256 @07f4cf3797c8c576d89d677dfd7c5baa78e2de9c52f1a4073e433444bc35af6f@，apksigner v2+v3 通过。
 
 
-# v2.0 — 2026-12-09 数据补齐与刷新（周线回补 / 第二源历史 / 早期周期验证）
+## v2.0 — 2026-12-09 数据补齐与刷新（周线回补 / 第二源历史 / 早期周期验证）
 
 | 项 | 内容 |
 |---|---|

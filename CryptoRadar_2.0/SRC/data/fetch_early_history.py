@@ -10,6 +10,11 @@ Sources (public, keyless, no account):
 Everything lands in DATA/raw/early_spot/ (an isolated directory that is never
 read by the four dimension model, the experiment registry or a shipped package).
 The main series starts 2017-08-17, so these files only cover the pre-2017 gap.
+
+The Kraken channel walks the trade tape two years deep, which needs far more
+requests than a single command may run. It therefore checkpoints the
+aggregated daily bars after every page and resumes from the checkpoint, so an
+interrupted run never loses work.
 """
 from __future__ import annotations
 
@@ -20,6 +25,7 @@ import os
 import socket
 import ssl
 import sys
+import tempfile
 import time
 import urllib.request
 from datetime import datetime, timezone
@@ -34,6 +40,7 @@ TIMEOUT = 45
 HEADERS = {"User-Agent": "CryptoRadar2.0-Research/1.0", "Accept": "application/json"}
 HEADER = ["open_time_s", "open_time_utc", "close", "high", "low", "open",
           "base_volume", "is_closed", "volume_unit"]
+CHECKPOINT = os.path.join(tempfile.gettempdir(), "kraken_eth_daily_checkpoint.json")
 
 START_2014 = datetime(2014, 1, 1, tzinfo=timezone.utc)
 START_2015 = datetime(2015, 8, 7, tzinfo=timezone.utc)
@@ -167,16 +174,34 @@ def fetch_cmc(symbol, start, end):
 KR_URL = "https://api.kraken.com/0/public/Trades?pair=%s&since=%d"
 
 
-def fetch_kraken(pair, start, end, max_pages=900):
-    daily = {}
-    cur = ts(start)
+def load_checkpoint():
+    if os.path.exists(CHECKPOINT):
+        try:
+            with open(CHECKPOINT, "r", encoding="utf-8") as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            log("checkpoint unreadable - starting over")
+    return {"bars": {}, "last_stamp": None, "last_id": 0, "pages": 0}
+
+
+def save_checkpoint(state):
+    tmp = CHECKPOINT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(state, fh)
+    os.replace(tmp, CHECKPOINT)
+
+
+def fetch_kraken(pair, start, end, max_pages=100000):
+    """Aggregate the Kraken trade tape into UTC daily bars, checkpointing each page."""
+    state = load_checkpoint()
+    bars = {int(k): v for k, v in state.get("bars", {}).items()}
+    last_id = int(state.get("last_id", 0))
+    pages_done = int(state.get("pages", 0))
+    cur = int(state["last_stamp"]) + 1 if state.get("last_stamp") else ts(start)
     end_ts = ts(end)
-    last_id = 0
-    pages = 0
     trades_total = 0
-    while cur < end_ts and pages < max_pages:
+    while cur < end_ts and pages_done < max_pages:
         payload = http_json(KR_URL % (pair, cur))
-        pages += 1
         if not payload:
             break
         result = payload.get("result") or {}
@@ -209,10 +234,10 @@ def fetch_kraken(pair, start, end, max_pages=900):
             if trade_id:
                 last_id = max(last_id, trade_id)
             day = int(stamp // 86400) * 86400
-            bar = daily.get(day)
+            bar = bars.get(day)
             if bar is None:
                 bar = {"open": price, "high": price, "low": price, "close": price, "volume": 0.0}
-                daily[day] = bar
+                bars[day] = bar
             if price > bar["high"]:
                 bar["high"] = price
             if price < bar["low"]:
@@ -223,11 +248,19 @@ def fetch_kraken(pair, start, end, max_pages=900):
                 newest = int(stamp)
             added += 1
         trades_total += added
+        pages_done += 1
         if newest <= cur:
             break
         cur = newest + 1
-        time.sleep(0.25)
-    return daily, pages, trades_total
+        state = {"bars": {str(k): v for k, v in bars.items()},
+                 "last_stamp": newest, "last_id": last_id, "pages": pages_done}
+        save_checkpoint(state)
+        if pages_done % 10 == 0:
+            log("kraken pages=%d trades=%d days=%d cursor=%s" % (
+                pages_done, trades_total, len(bars),
+                datetime.fromtimestamp(newest, timezone.utc).strftime("%Y-%m-%d")))
+        time.sleep(0.15)
+    return bars, pages_done, trades_total, cur >= end_ts
 
 
 def write_csv(name, rows, volume_unit):
@@ -247,6 +280,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--source", default="all",
                         choices=["all", "bitfinex", "cmc", "kraken"])
+    parser.add_argument("--kraken-end", default="2017-08-18",
+                        help="exclusive UTC end date for the Kraken tape walk")
     args = parser.parse_args()
     os.makedirs(OUT, exist_ok=True)
     if args.source in ("all", "bitfinex"):
@@ -261,10 +296,21 @@ def main():
         path, count = write_csv(name, rows, "usd_24h")
         log("cmc ETH pages=%d rows=%d -> %s" % (pages, count, name))
     if args.source in ("all", "kraken"):
-        rows, pages, trades = fetch_kraken("ETHUSD", START_2015, END_EXCL)
+        end = datetime.strptime(args.kraken_end, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+        bars, pages, trades, complete = fetch_kraken("ETHUSD", START_2015, end)
         name = "ETH_USD_daily_kraken.csv"
-        path, count = write_csv(name, rows, "base")
-        log("kraken ETH pages=%d trades=%d rows=%d -> %s" % (pages, trades, count, name))
+        if not complete:
+            # A partial tape must never look like a complete series: keep the
+            # checkpoint and write no CSV until the walk reaches the end date.
+            log("kraken ETH INCOMPLETE pages=%d trades=%d days=%d - checkpoint kept, no CSV written"
+                % (pages, trades, len(bars)))
+            return 0
+        path, count = write_csv(name, bars, "base")
+        log("kraken ETH pages=%d trades=%d days=%d complete -> %s"
+            % (pages, trades, count, name))
+        if os.path.exists(CHECKPOINT):
+            os.remove(CHECKPOINT)
+            log("kraken checkpoint cleared")
     return 0
 
 

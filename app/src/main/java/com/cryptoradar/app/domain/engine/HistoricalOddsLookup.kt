@@ -34,6 +34,22 @@ data class HistoricalOdds(
     val score: Int?,
 ) {
     val rate: Double? get() = cell.rate
+
+    /**
+     * App 1.4: a human readable caliber for the matched cell, so the AI audit
+     * knows exactly which bucket it is reasoning about.
+     */
+    val caliberLabel: String
+        get() = when (match) {
+            OddsBucketMatch.SCORE_BAND ->
+                "分数段 " + HistoricalOddsLookup.bandLabel(bucket) + "（本币）"
+            OddsBucketMatch.SCORE_50_PLUS -> "分数段 ≥50 合并段（本币）"
+            OddsBucketMatch.REGIME_ALL -> "该状态全样本基准（本币）"
+            OddsBucketMatch.POOLED_SCORE_BAND ->
+                "跨币池化 · 分数段 " + HistoricalOddsLookup.bandLabel(bucket)
+            OddsBucketMatch.POOLED_SCORE_50_PLUS -> "跨币池化 · 分数段 ≥50"
+            OddsBucketMatch.POOLED_REGIME_ALL -> "跨币池化 · 该状态全样本基准"
+        }
 }
 
 /**
@@ -44,10 +60,22 @@ data class HistoricalOdds(
  *     (>=75 -> "score>=75", 50..74 -> "score 50-74", <50 -> "score<50");
  *  2. when the score is >= 50 and the fine bucket has no data -> "score>=50";
  *  3. still nothing -> the "ALL" bucket of the same regime.
+ *
+ * App 1.4: the horizon is a parameter, so the card can show the 7 / 30 / 90
+ * day odds of the same score band. The fallback chain is unchanged.
  */
 object HistoricalOddsLookup {
 
-    const val HORIZON_DAYS = 30
+    /**
+     * App 1.4: the odds card can switch between the horizons the research
+     * table ships (7 / 30 / 90 days). 30 days stays the default because that is
+     * the horizon the research conclusion and the AI context were built on.
+     */
+    const val DEFAULT_HORIZON_DAYS = 30
+
+    /** Backwards compatible alias for the default horizon. */
+    const val HORIZON_DAYS = DEFAULT_HORIZON_DAYS
+
     const val SIDE = "bottom"
     const val BUCKET_ALL = "ALL"
     const val BUCKET_SCORE_50_PLUS = "score>=50"
@@ -75,6 +103,7 @@ object HistoricalOddsLookup {
         symbol: String,
         regime: String,
         bottomScore: Int? = null,
+        horizonDays: Int = DEFAULT_HORIZON_DAYS,
     ): HistoricalOdds? {
         if (regime.isBlank()) return null
         val entry = bundle.symbols.firstOrNull { it.symbol == symbol }
@@ -82,7 +111,7 @@ object HistoricalOddsLookup {
         val cells = bundle.conditional.filter {
             it.symbol == symbol &&
                 it.regime == regime &&
-                it.horizonDays == HORIZON_DAYS &&
+                it.horizonDays == horizonDays &&
                 it.side == SIDE &&
                 it.rate != null
         }
@@ -90,7 +119,7 @@ object HistoricalOddsLookup {
         val pooled = bundle.conditional.filter {
             it.symbol == POOLED_SYMBOL &&
                 it.regime == regime &&
-                it.horizonDays == HORIZON_DAYS &&
+                it.horizonDays == horizonDays &&
                 it.side == SIDE &&
                 it.rate != null
         }

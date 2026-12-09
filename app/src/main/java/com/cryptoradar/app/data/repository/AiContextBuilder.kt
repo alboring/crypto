@@ -1,5 +1,6 @@
 package com.cryptoradar.app.data.repository
 
+import com.cryptoradar.app.domain.engine.HistoricalOddsLookup
 import com.cryptoradar.app.data.local.AlertHistoryRecord
 import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.domain.model.AiAuditRequestContext
@@ -108,6 +109,8 @@ data class DeepSeekAuditSnapshot(
                 .put("conditional_ci_hi", context.conditionalCiHi.asJsonValue())
                 .put("conditional_n_eff", context.conditionalNEff.asJsonValue())
                 .put("conditional_sample_size", context.conditionalSampleSize)
+                .put("conditional_bucket", context.conditionalBucket ?: JSONObject.NULL)
+                .put("conditional_caliber", context.conditionalCaliber ?: JSONObject.NULL)
                 .put("drift_status", context.driftStatus)
                 .put("drift_settled_samples", context.driftSamples)
                 .put("drift_observed_hit_rate", context.driftObservedHitRate.asJsonValue())
@@ -239,11 +242,24 @@ object AiContextBuilder {
         bundle: ResearchBundle?,
         symbol: String,
         driftAssessments: List<DriftAssessment>,
+        bottomScore: Int? = null,
     ): ResearchContextPayload? {
         if (bundle == null) return null
         val entry = bundle.symbols.firstOrNull { it.symbol == symbol }
         val regime = entry?.marketRegimeV2?.takeIf { it.isNotBlank() }
-        val cell = regime?.let { value ->
+        // App 1.4: use the same fallback chain as the odds card so the audit
+        // reasons about the score band the user actually holds, not always the
+        // merged score>=50 bucket. The merged bucket stays as the fallback.
+        val odds = regime?.let { value ->
+            HistoricalOddsLookup.lookup(
+                bundle = bundle,
+                symbol = symbol,
+                regime = value,
+                bottomScore = bottomScore,
+                horizonDays = 30,
+            )
+        }
+        val cell = odds?.cell ?: regime?.let { value ->
             bundle.conditional.firstOrNull {
                 it.symbol == symbol && it.regime == value && it.bucket == "score>=50" &&
                     it.horizonDays == 30 && it.side == "bottom" && it.rate != null
@@ -268,6 +284,9 @@ object AiContextBuilder {
             conditionalCiHi = cell?.ciHi,
             conditionalNEff = cell?.nEff,
             conditionalSampleSize = cell?.n ?: 0,
+            conditionalBucket = cell?.bucket,
+            conditionalCaliber = odds?.caliberLabel
+                ?: cell?.let { "分数段 ≥50 合并段（本币）" },
             driftStatus = drift?.status?.label ?: "无观测",
             driftSamples = drift?.samples ?: 0,
             driftObservedHitRate = drift?.observedHitRate,

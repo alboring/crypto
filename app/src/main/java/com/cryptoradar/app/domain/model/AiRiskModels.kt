@@ -60,6 +60,9 @@ data class ResearchContextPayload(
     val conditionalCiHi: Double?,
     val conditionalNEff: Double?,
     val conditionalSampleSize: Int,
+    /** App 1.4: which bucket the probability came from, and its caliber. */
+    val conditionalBucket: String? = null,
+    val conditionalCaliber: String? = null,
     val driftStatus: String,
     val driftSamples: Int,
     val driftObservedHitRate: Double?,

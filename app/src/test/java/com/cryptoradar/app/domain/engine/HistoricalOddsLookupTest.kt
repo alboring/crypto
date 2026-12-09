@@ -13,10 +13,17 @@ import org.junit.Test
  */
 class HistoricalOddsLookupTest {
 
-    private fun cell(symbol: String, regime: String, bucket: String, n: Int, rate: Double?) =
+    private fun cell(
+        symbol: String,
+        regime: String,
+        bucket: String,
+        n: Int,
+        rate: Double?,
+        horizon: Int = 30,
+    ) =
         ResearchConditionalCell(
             symbol = symbol,
-            horizonDays = 30,
+            horizonDays = horizon,
             side = "bottom",
             regime = regime,
             bucket = bucket,
@@ -122,6 +129,33 @@ class HistoricalOddsLookupTest {
         assertEquals(OddsBucketMatch.POOLED_SCORE_BAND, odds!!.match)
         assertEquals("score>=75", odds.bucket)
         assertEquals(0.42, odds.rate!!, 1e-9)
+    }
+
+    @Test
+    fun horizonSelectsTheMatchingCellAndNeverLeaksAcrossHorizons() {
+        val cells = listOf(
+            cell("SOL", "range_high", "score<50", 67, 0.5672, horizon = 7),
+            cell("SOL", "range_high", "score<50", 67, 0.4120, horizon = 30),
+            cell("SOL", "range_high", "score<50", 40, 0.3310, horizon = 90),
+        )
+        val seven = HistoricalOddsLookup.lookup(
+            bundle(cells), "SOL", "range_high", bottomScore = 45, horizonDays = 7,
+        )
+        assertNotNull(seven)
+        assertEquals(0.5672, seven!!.rate!!, 1e-9)
+        val thirty = HistoricalOddsLookup.lookup(
+            bundle(cells), "SOL", "range_high", bottomScore = 45, horizonDays = 30,
+        )
+        assertEquals(0.4120, thirty!!.rate!!, 1e-9)
+        val ninety = HistoricalOddsLookup.lookup(
+            bundle(cells), "SOL", "range_high", bottomScore = 45, horizonDays = 90,
+        )
+        assertEquals(0.3310, ninety!!.rate!!, 1e-9)
+        // A horizon without cells must return null instead of borrowing another one.
+        val missing = HistoricalOddsLookup.lookup(
+            bundle(cells), "SOL", "range_high", bottomScore = 45, horizonDays = 14,
+        )
+        assertNull(missing)
     }
 
     @Test

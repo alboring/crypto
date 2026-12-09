@@ -653,6 +653,7 @@ class RadarViewModel(
                         bundle = researchBundleFlow.value,
                         symbol = symbol,
                         driftAssessments = driftAssessments.value,
+                        bottomScore = runtime.market.score?.totalScore,
                     ),
                     holdRiskContext = HoldRiskContext(
                         positionPercent = settings.positionPercent,

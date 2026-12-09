@@ -71,22 +71,22 @@
     <string name="cockpit_disclaimer">基于历史趋势控波与四维观察，非买卖指令</string>
     <string name="cockpit_show_dimensions">展开四维明细</string>
     <string name="cockpit_hide_dimensions">收起四维明细</string>
-    <string name="cockpit_position_title">我的持仓 vs 参考上限</string>
-    <string name="cockpit_budget_label">总预算（USDT）</string>
-    <string name="cockpit_position_amount_label">当前持仓（USDT）</string>
-    <string name="cockpit_position_save">保存</string>
-    <string name="cockpit_position_clear">清除</string>
-    <string name="cockpit_position_under">低于参考上限，可分批空间 %1$s</string>
-    <string name="cockpit_position_over">超出参考上限 %1$s，建议留意减仓纪律</string>
-    <string name="cockpit_position_no_data">填写总预算与当前持仓，自动对比 S1_EMA 参考上限</string>
-    <string name="cockpit_prefill_calculator">一键带入计算器</string>
+    <string name="settings_position_budget_title">总预算与持仓金额（可选 · 仅本地存储）</string>
+    <string name="settings_position_budget_desc">只用于本地控仓核对与 AI 审计上下文：不连接交易所账户、不自动下单，也不会展示在币种详情页。</string>
+    <string name="settings_position_budget_label">总预算（USDT）</string>
+    <string name="settings_position_amount_label">当前持仓（USDT）</string>
+    <string name="settings_position_save">保存</string>
+    <string name="settings_position_clear">清除</string>
+    <string name="settings_position_saved">预算与持仓金额已保存</string>
+    <string name="settings_position_cleared">预算与持仓金额已清除</string>
     <string name="ai_key_missing_hint">配置 DeepSeek API Key 后可用 AI 风控审计</string>
     <string name="cockpit_retry">重试</string>
     <string name="cockpit_switch_node">切换节点</string>
     <string name="cockpit_status_offline">行情连接已断开</string>
     <string name="cockpit_status_scanning">实时数据正常 · 正在刷新</string>
     <string name="research_odds_title">历史类似状态赔率</string>
-    <string name="research_odds_up_probability">历史上出现当前分数区间后，30 天上涨概率</string>
+    <string name="research_odds_up_probability">历史上出现当前分数区间后，%1$d 天上涨概率</string>
+    <string name="research_odds_horizon_label">统计区间</string>
     <string name="research_odds_no_cell">该状态下暂无足够历史样本</string>
     <string name="research_odds_sample_ok">样本充足（%1$d 个独立事件）</string>
     <string name="research_odds_sample_low">样本偏少，仅供参考（%1$d 个独立事件）</string>
@@ -155,7 +155,10 @@
 
     <!-- Settings -->
     <string name="settings_title">参数设置</string>
-    <string name="settings_subtitle">策略阈值自动保存；纪律文本点击保存，高级配置单独收纳。</string>
+    <string name="settings_subtitle">按模块分类：报警与巡检 / 持仓与纪律 / 历史表现；网络与 AI 配置收纳在高级设置。</string>
+    <string name="settings_category_alerts">报警与巡检</string>
+    <string name="settings_category_position">持仓与纪律</string>
+    <string name="settings_category_history">历史表现</string>
     <string name="card_alert_threshold">抄底报警阈值</string>
     <string name="alert_threshold_label">总分达到阈值时发送系统通知</string>
     <string name="alert_threshold_value">%1$d 分</string>

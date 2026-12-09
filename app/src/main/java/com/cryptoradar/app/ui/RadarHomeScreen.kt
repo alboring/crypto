@@ -98,8 +98,6 @@ fun RadarHomeScreen(
     onDeepSeekAudit: (String, AiAuditRequestContext) -> Unit = { _, _ -> },
     onApplyAiSuggestedTiers: (String, BatchCalculatorMode?, List<AiSuggestedTier>?) -> Unit = { _, _, _ -> },
     onUpdateBatchStrategy: (Int, Int, Int) -> Unit = { _, _, _ -> },
-    /** App 1.0: saves the local budget / position inputs. */
-    onSavePositionBudget: (Double?, Double?) -> Unit = { _, _ -> },
     /** App 1.0: opens the settings page so the user can switch the data node. */
     onSwitchNode: () -> Unit = {},
 ) {
@@ -260,11 +258,7 @@ fun RadarHomeScreen(
                         }
                     },
                     onUpdateBatchStrategy = onUpdateBatchStrategy,
-                    totalBudgetUsdt = uiState.settings.totalBudgetUsdt,
-                    positionUsdt = uiState.settings.positionUsdt,
-                    positionPercent = uiState.settings.positionPercent,
                     hasDeepSeekKey = uiState.settings.deepseekApiKey.isNotBlank(),
-                    onSavePositionBudget = onSavePositionBudget,
                 )
             }
 

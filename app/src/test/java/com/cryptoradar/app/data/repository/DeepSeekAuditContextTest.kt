@@ -72,6 +72,22 @@ class DeepSeekAuditContextTest {
     }
 
     @Test
+    fun promptsDemandAnActionableConclusionInsteadOfDisclaimers() {
+        val bottom = repository.buildSystemPrompt("纪律", AiScoreMode.BOTTOM)
+        assertTrue(bottom.contains("给结论，不要免责套话"))
+        assertTrue(bottom.contains("第几档现在不该执行"))
+        assertFalse(
+            bottom.contains("如需压力测试说明，只能写在 counter_evidence 内，并明确标注为『非买入推荐』"),
+        )
+        val research = repository.buildResearchSystemPrompt("纪律", "研究状态：RESEARCH_OBSERVATION")
+        assertTrue(research.contains("给结论，不要免责套话"))
+        assertTrue(research.contains("当前没有发现反证"))
+        assertFalse(research.contains("按保守原则解释"))
+        val drift = repository.buildDriftReviewSystemPrompt("纪律")
+        assertTrue(drift.contains("先给结论，再给要盯的动作"))
+    }
+
+    @Test
     fun reasonerGetsALargerTokenBudget() {
         assertTrue(DeepSeekRepository.isReasonerModel("deepseek-reasoner"))
         assertFalse(DeepSeekRepository.isReasonerModel("deepseek-chat"))

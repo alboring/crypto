@@ -75,7 +75,6 @@ import com.cryptoradar.app.domain.engine.AiVerdict
 import com.cryptoradar.app.domain.engine.AiVerdictParser
 import com.cryptoradar.app.domain.engine.AiVerdictTone
 import com.cryptoradar.app.domain.engine.CockpitStatusComposer
-import com.cryptoradar.app.domain.engine.PositionCapLinker
 import com.cryptoradar.app.domain.model.AiAuditRequestContext
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.AiSuggestedTier
@@ -131,20 +130,13 @@ fun MarketCard(
     onDeepSeekAudit: (String, AiAuditRequestContext) -> Unit,
     onApplyAiSuggestedTiers: (String, BatchCalculatorMode?, List<AiSuggestedTier>?) -> Unit,
     onUpdateBatchStrategy: (Int, Int, Int) -> Unit,
-    /** Local budget / position inputs for the cockpit strip (App 1.0). */
-    totalBudgetUsdt: Double? = null,
-    positionUsdt: Double? = null,
-    positionPercent: Double? = null,
     /** False collapses the AI block into a single hint line. */
     hasDeepSeekKey: Boolean = false,
-    onSavePositionBudget: (Double?, Double?) -> Unit = { _, _ -> },
 ) {
     val flashAlpha = remember(market.symbol) { Animatable(0f) }
     var flashColor by remember(market.symbol) { mutableStateOf(RadarUp) }
     val selectedScoreTab = if (scoreMode == AiScoreMode.BOTTOM) 0 else 1
     var calculatorPlan by remember(market.symbol) { mutableStateOf<BatchPlanAuditSnapshot?>(null) }
-    // App 1.0: the "one click into the calculator" request (amount + request id).
-    var calculatorPrefill by remember { mutableStateOf<Pair<Long, Double>?>(null) }
 
     // A single long-lived collector per card. snapshotFlow conflates while animateTo suspends, so
     // the animation always runs to completion instead of being restarted by every 250ms tick.
@@ -408,15 +400,7 @@ fun MarketCard(
                         onClearAiTiers = {
                             onApplyAiSuggestedTiers(market.symbol, null, null)
                         },
-                        totalBudgetUsdt = totalBudgetUsdt,
-                        positionUsdt = positionUsdt,
-                        positionPercent = positionPercent,
                         hasDeepSeekKey = hasDeepSeekKey,
-                        onSavePositionBudget = onSavePositionBudget,
-                        calculatorPrefill = calculatorPrefill,
-                        onPrefillCalculator = { amount ->
-                            calculatorPrefill = System.currentTimeMillis() to amount
-                        },
                     )
                 }
             }
@@ -506,16 +490,8 @@ private fun ExpandedMarketDetails(
     onUpdateBatchStrategy: (Int, Int, Int) -> Unit,
     onCalculatorPlanChanged: (BatchPlanAuditSnapshot) -> Unit,
     onClearAiTiers: () -> Unit,
-    /** App 1.0: local budget / position inputs. */
-    totalBudgetUsdt: Double? = null,
-    positionUsdt: Double? = null,
-    positionPercent: Double? = null,
     /** False collapses the AI block into a single hint line. */
     hasDeepSeekKey: Boolean = false,
-    onSavePositionBudget: (Double?, Double?) -> Unit = { _, _ -> },
-    /** App 1.0: the "one click into the calculator" request. */
-    calculatorPrefill: Pair<Long, Double>? = null,
-    onPrefillCalculator: (Double) -> Unit = {},
 ) {
     val clipboardManager = LocalContext.current.getSystemService(ClipboardManager::class.java)
     val haptics = LocalHapticFeedback.current
@@ -586,15 +562,6 @@ private fun ExpandedMarketDetails(
             Spacer(Modifier.height(10.dp))
             TrendVolPositionRow(cap = cap)
         }
-        Spacer(Modifier.height(12.dp))
-        PositionCapStrip(
-            capWeight = market.trendVolPositionCap?.targetWeight,
-            totalBudgetUsdt = totalBudgetUsdt,
-            positionUsdt = positionUsdt,
-            positionPercent = positionPercent,
-            onSave = onSavePositionBudget,
-            onPrefillCalculator = onPrefillCalculator,
-        )
         Spacer(modifier = Modifier.height(14.dp))
         if (!hasDeepSeekKey) {
             // App 1.0: without a key the AI area stays a single quiet line.
@@ -737,8 +704,6 @@ private fun ExpandedMarketDetails(
             onPlanSnapshotChanged = onCalculatorPlanChanged,
             onStrategyChange = onUpdateBatchStrategy,
             onClearAiTiers = onClearAiTiers,
-            prefillEntryBudgetUsdt = calculatorPrefill?.second,
-            prefillRequestId = calculatorPrefill?.first ?: 0L,
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
@@ -1092,99 +1057,6 @@ private fun TrendVolPositionRow(cap: TrendVolPositionCap) {
         )
     }
 }
-/**
- * Local position strip (App 1.0).
- *
- * The budget and the position amount are typed by the user and stored locally;
- * the card only compares them with the read-only S1_EMA reference cap. It never
- * changes a score, never triggers an alert and never places an order.
- */
-@Composable
-private fun PositionCapStrip(
-    capWeight: Double?,
-    totalBudgetUsdt: Double?,
-    positionUsdt: Double?,
-    positionPercent: Double?,
-    onSave: (Double?, Double?) -> Unit,
-    onPrefillCalculator: (Double) -> Unit,
-) {
-    var budgetInput by remember { mutableStateOf(totalBudgetUsdt?.let { formatDecimal(it, 2) } ?: "") }
-    var positionInput by remember { mutableStateOf(positionUsdt?.let { formatDecimal(it, 2) } ?: "") }
-    val link = remember(totalBudgetUsdt, positionUsdt, positionPercent, capWeight) {
-        PositionCapLinker.link(totalBudgetUsdt, positionUsdt, positionPercent, capWeight)
-    }
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.cockpit_position_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = budgetInput,
-                onValueChange = { budgetInput = it },
-                label = { Text(stringResource(R.string.cockpit_budget_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = positionInput,
-                onValueChange = { positionInput = it },
-                label = { Text(stringResource(R.string.cockpit_position_amount_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                onClick = {
-                    onSave(
-                        budgetInput.trim().toDoubleOrNull(),
-                        positionInput.trim().toDoubleOrNull(),
-                    )
-                },
-            ) { Text(stringResource(R.string.cockpit_position_save)) }
-            TextButton(
-                onClick = {
-                    budgetInput = ""
-                    positionInput = ""
-                    onSave(null, null)
-                },
-            ) { Text(stringResource(R.string.cockpit_position_clear)) }
-        }
-        val gapWeight = link.gapWeight
-        val gapText = when {
-            link.positionWeight == null || link.capWeight == null ->
-                stringResource(R.string.cockpit_position_no_data)
-            link.isOverCap -> stringResource(
-                R.string.cockpit_position_over,
-                formatDecimal((-(gapWeight ?: 0.0)) * 100.0, 1) + "%",
-            )
-            else -> stringResource(
-                R.string.cockpit_position_under,
-                link.gapUsdt?.let { formatDecimal(it, 0) + " USDT" }
-                    ?: (formatDecimal((gapWeight ?: 0.0) * 100.0, 1) + "%"),
-            )
-        }
-        Text(
-            text = gapText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (link.isOverCap) RadarCrash else RadarEmerald,
-        )
-        val space = link.gapUsdt?.takeIf { it > 0.0 }
-        if (space != null) {
-            OutlinedButton(onClick = { onPrefillCalculator(space) }) {
-                Text(stringResource(R.string.cockpit_prefill_calculator))
-            }
-        }
-    }
-}
-
 /** Verdict block of the AI audit card (App 1.0): a badge plus the reason. */
 @Composable
 private fun AiVerdictBlock(verdict: AiVerdict) {
