@@ -72,14 +72,26 @@ DATA/quality_reports/cross_source_consistency.md。
 
 | 字段 | 含义 | 单位 | 来源 | 用途 |
 |---|---|---|---|---|
-| open_time_s | 日线开始时刻 | s | Gate.io api/v4/spot/candlesticks | **仅**早期周期趋势验证 |
-| open/high/low/close | 日 OHLC | USDT | 同上 | 同上 |
-| base_volume | 基础币成交量 | 币 | 同上 | 同上 |
+| open_time_s | 日线开始时刻 | s | 见下方来源清单 | **仅**早期周期趋势验证 |
+| open_time_utc | 日线开始时刻（UTC 文本） | — | 同上 | 同上 |
+| open/high/low/close | 日 OHLC | USD | 同上 | 同上 |
+| base_volume | 成交量 | 币（base）或 USD（usd_24h，见 volume_unit） | 同上 | 同上 |
+| is_closed | 是否为已收盘日线 | 布尔 | 同上 | 同上 |
+| volume_unit | 成交量单位标记 | 枚举 | 同上 | 同上 |
 
-**位置**：DATA/raw/early_spot/（与主数据目录分离）。**覆盖**：BTC 1325 天（2014-01-01 → 2017-08-17）；
-ETH 在该区间无可达公开源（采集日志记录为 0 行，不填充）。**禁止**：不得进入四维模型、实验登记表或任何已发布数据包；
+**位置**：DATA/raw/early_spot/（与主数据目录分离）。**禁止**：不得进入四维模型、实验登记表或任何已发布数据包；
 只允许 SRC/audit/check_early_cycle_trend_vol.py 这一个隔离只读验证脚本读取。
 
+| 文件 | 来源 | 币种 | 天数 | 覆盖区间 | 说明 |
+|---|---|---|---|---|---|
+| BTC_USD_daily.csv | Gate.io | BTC | 1325 | 2014-01-01 .. 2017-08-17 | 早期主源 |
+| BTC_USD_daily_bitfinex.csv | Bitfinex | BTC | 1318 | 2014-01-01 .. 2017-08-17 | 独立第二源，用于早期段交叉校验 |
+| ETH_USD_daily.csv | Gate.io | ETH | 0 | - | 该区间无可达公开源，保留 0 行采集证据，不填充 |
+| ETH_USD_daily_bitfinex.csv | Bitfinex | ETH | 520 | 2016-03-09 .. 2017-08-17 | 独立交易所源，用于早期段交叉校验 |
+| ETH_USD_daily_cmc.csv | CoinMarketCap | ETH | 732 | 2015-08-07 .. 2017-08-17 | 覆盖上线首日；成交量为 24h USD 计价（volume_unit=usd_24h） |
+
+**早期段跨源一致性（容差 1.0%）**：BTC Gate.io vs Bitfinex 1318 天，平均 0.028%、最大 9.026%、超 1% 10 天；ETH CoinMarketCap vs Bitfinex 512 天，平均 1.277%、中位 0.524%、最大 13.554%、超 1% 153 天。早期 ETH 各交易所价差本身很大，该数字如实公布、不做静默剔除；源敏感性（换源后结论是否改变）见
+REPORTS/audit/early_cycle_trend_vol_check.md 第 6 节。
 
 ## 5. 派生因子（Stage 3 产出，定义见 `SRC/features/factors.py`）
 

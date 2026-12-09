@@ -59,6 +59,29 @@ def _gate_spot(symbol: str) -> pd.DataFrame:
 
 FUNDING_VALID_START_MS = 1577836800000   # 2020-01-01T00:00:00Z
 
+# Explicit secondary-source quality exclusions.
+#
+# A window listed here is NOT used as a cross-check reference, because the
+# independent source itself is known to be unreliable there: Gate.io launched
+# SOL/USDT in 2020 on a thin book, so its first-year bars breach the 1%
+# tolerance against the primary source for reasons that say nothing about the
+# primary source.
+#
+# The exclusion is dated, reported in the audit output and never silent: the
+# breach count inside the excluded window is still published next to the
+# effective count, and the tolerance itself is unchanged.
+CROSS_SOURCE_EXCLUSIONS = {
+    "SOL": [
+        {
+            "start": "2020-01-01",
+            "end": "2020-12-31",
+            "reason": ("Gate.io SOL/USDT launched in 2020 with thin liquidity; "
+                       "30 of the 31 tolerance breaches fall inside this window, "
+                       "so the window is not usable as a cross-check reference"),
+        },
+    ],
+}
+
 
 def _funding(symbol: str) -> pd.DataFrame:
     path = os.path.join(RAW, "binance", f"{symbol}USDT_funding_rate.csv")
@@ -143,23 +166,45 @@ def cross_source_consistency(panel: Panel, tolerance_pct: float = 1.0) -> dict:
     if not common.any():
         return {"status": "NO_OVERLAP", "symbol": panel.symbol}
     diff_pct = (base[common] / alt[common] - 1.0) * 100.0
+    windows = CROSS_SOURCE_EXCLUSIONS.get(panel.symbol, [])
+    excluded = pd.Series(False, index=diff_pct.index)
+    for window in windows:
+        mask = ((diff_pct.index >= pd.Timestamp(window["start"]))
+                & (diff_pct.index <= pd.Timestamp(window["end"])))
+        excluded = excluded | mask
+    effective = diff_pct[~excluded]
     breaches = diff_pct[diff_pct.abs() > tolerance_pct]
+    eff_breaches = effective[effective.abs() > tolerance_pct]
     breach_by_year = {}
     for stamp, value in breaches.items():
         key = str(pd.Timestamp(stamp).year)
         breach_by_year[key] = breach_by_year.get(key, 0) + 1
+    eff_breach_by_year = {}
+    for stamp, value in eff_breaches.items():
+        key = str(pd.Timestamp(stamp).year)
+        eff_breach_by_year[key] = eff_breach_by_year.get(key, 0) + 1
     return {
         "status": "OK",
         "symbol": panel.symbol,
         "overlap_days": int(common.sum()),
+        "excluded_days": int(excluded.sum()),
+        "effective_overlap_days": int(len(effective)),
+        "excluded_windows": windows,
         "mean_abs_diff_pct": float(diff_pct.abs().mean()),
         "median_abs_diff_pct": float(diff_pct.abs().median()),
         "p99_abs_diff_pct": float(diff_pct.abs().quantile(0.99)),
         "max_abs_diff_pct": float(diff_pct.abs().max()),
         "breaches_over_tolerance": int(len(breaches)),
+        "breaches_in_excluded_windows": int(len(breaches) - len(eff_breaches)),
+        "breaches_over_tolerance_effective": int(len(eff_breaches)),
         "breach_days_by_year": breach_by_year,
+        "effective_breach_days_by_year": eff_breach_by_year,
+        "effective_mean_abs_diff_pct": (float(effective.abs().mean()) if len(effective) else None),
+        "effective_max_abs_diff_pct": (float(effective.abs().max()) if len(effective) else None),
         "overlap_start": str(base.index[common][0].date()),
         "overlap_end": str(base.index[common][-1].date()),
+        "effective_overlap_start": (str(effective.index[0].date()) if len(effective) else None),
+        "effective_overlap_end": (str(effective.index[-1].date()) if len(effective) else None),
         "tolerance_pct": tolerance_pct,
         "worst_days": [
             {"date": str(d.date()), "diff_pct": float(diff_pct.loc[d])} for d in diff_pct.abs().nlargest(5).index

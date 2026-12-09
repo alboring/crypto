@@ -1,5 +1,5 @@
 {
- "generated_at_utc": "2026-12-09T04:25:17.318315+00:00",
+ "generated_at_utc": "2026-12-09T04:54:31.337061+00:00",
  "source": "CryptoRadar 2.0 conditional statistics (research window)",
  "bucket": "score>=50",
  "note": "期望值用于实盘漂移监控；实测值来自 App 自身的 Room 信号快照。",

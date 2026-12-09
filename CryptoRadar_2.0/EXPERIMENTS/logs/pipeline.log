@@ -380,3 +380,29 @@
 [2026-12-09T04:26:14Z] panel ETH: rows=3399 funding_missing=867 fng_missing=168 baseline=PASS
 [2026-12-09T04:26:14Z] panel SOL: rows=2309 funding_missing=33 fng_missing=0 baseline=PASS
 [2026-12-09T04:26:15Z] stage1 audit written
+[2026-12-09T04:51:08Z] bitfinex BTC pages=2 rows=1318 -> BTC_USD_daily_bitfinex.csv
+[2026-12-09T04:51:21Z] bitfinex ETH pages=2 rows=520 -> ETH_USD_daily_bitfinex.csv
+[2026-12-09T04:51:28Z] cmc ETH pages=1 rows=732 -> ETH_USD_daily_cmc.csv
+[2026-12-09T04:52:47Z] conditional cell quality written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\conditional_cell_quality.md
+[2026-12-09T04:53:23Z] BTC early rows=1325 (Gate.io) | full series rows=4723 (2014-01-01 .. 2026-12-06)
+[2026-12-09T04:53:23Z] BTC early rows=1318 (Bitfinex) | full series rows=4716 (2014-01-01 .. 2026-12-06)
+[2026-12-09T04:53:23Z] ETH early rows=732 (CoinMarketCap) | full series rows=4130 (2015-08-07 .. 2026-12-06)
+[2026-12-09T04:53:23Z] ETH early rows=520 (Bitfinex) | full series rows=3918 (2016-03-09 .. 2026-12-06)
+[2026-12-09T04:53:23Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
+[2026-12-09T04:53:38Z] BTC early rows=1325 (Gate.io) | full series rows=4723 (2014-01-01 .. 2026-12-06)
+[2026-12-09T04:53:38Z] BTC early rows=1318 (Bitfinex) | full series rows=4716 (2014-01-01 .. 2026-12-06)
+[2026-12-09T04:53:38Z] ETH early rows=732 (CoinMarketCap) | full series rows=4130 (2015-08-07 .. 2026-12-06)
+[2026-12-09T04:53:38Z] ETH early rows=520 (Bitfinex) | full series rows=3918 (2016-03-09 .. 2026-12-06)
+[2026-12-09T04:53:38Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
+[2026-12-09T04:54:06Z] panel BTC: rows=3399 funding_missing=867 fng_missing=168 baseline=PASS
+[2026-12-09T04:54:06Z] panel ETH: rows=3399 funding_missing=867 fng_missing=168 baseline=PASS
+[2026-12-09T04:54:06Z] panel SOL: rows=2309 funding_missing=33 fng_missing=0 baseline=PASS
+[2026-12-09T04:54:07Z] stage1 audit written
+[2026-12-09T04:54:11Z] conditional statistics rows=1179 actionable=524
+[2026-12-09T04:54:25Z] BTC early rows=1325 (Gate.io) | full series rows=4723 (2014-01-01 .. 2026-12-06)
+[2026-12-09T04:54:25Z] BTC early rows=1318 (Bitfinex) | full series rows=4716 (2014-01-01 .. 2026-12-06)
+[2026-12-09T04:54:25Z] ETH early rows=732 (CoinMarketCap) | full series rows=4130 (2015-08-07 .. 2026-12-06)
+[2026-12-09T04:54:25Z] ETH early rows=520 (Bitfinex) | full series rows=3918 (2016-03-09 .. 2026-12-06)
+[2026-12-09T04:54:25Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
+[2026-12-09T04:54:26Z] conditional cell quality written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\conditional_cell_quality.md
+[2026-12-09T04:54:30Z] conditional statistics rows=1179 actionable=524

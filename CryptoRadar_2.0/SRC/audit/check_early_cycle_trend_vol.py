@@ -1,5 +1,6 @@
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""Read-only check: does S1_EMA survive the 2014-2015 (and 2018 / 2022) bears?
+"""Read-only check: does S1_EMA survive the early bears (2014-2016) and later?
 
 The rule under test is the one the App 1.1 shows as the reference position cap:
 
@@ -14,6 +15,15 @@ pessimistic round-trip cost charged per unit of turnover.
 This script is isolated: it reads DATA/raw/early_spot/ (early public spot bars)
 plus DATA/raw/binance/ (2017-08 onwards) and never writes into the four
 dimension model, the experiment registry or any shipped data package.
+
+Early sources per symbol (all under DATA/raw/early_spot/):
+  BTC : Gate.io spot daily, Bitfinex daily
+  ETH : CoinMarketCap daily aggregate, Kraken trade-aggregated daily, Bitfinex daily
+
+Besides the per-source result the script publishes
+  * the early-window cross-source agreement (n days, mean/median/P99/max abs diff)
+  * a source-sensitivity check: the same rule, the same window, every source
+so that a conclusion can be read together with the evidence behind the numbers.
 """
 from __future__ import annotations
 
@@ -36,6 +46,19 @@ ROUND_TRIP_COST = 0.0060
 ONE_WAY = ROUND_TRIP_COST / 2.0
 DAYS_PER_YEAR = 365.0
 SPLICE_DAY = "2017-08-17"
+NL = chr(10)
+
+EARLY_SOURCES = {
+    "BTC": [("Gate.io", "BTC_USD_daily.csv"),
+            ("Bitfinex", "BTC_USD_daily_bitfinex.csv")],
+    "ETH": [("CoinMarketCap", "ETH_USD_daily_cmc.csv"),
+            ("Kraken", "ETH_USD_daily_kraken.csv"),
+            ("Bitfinex", "ETH_USD_daily_bitfinex.csv")],
+}
+BEAR_YEARS = {
+    "BTC": [2014, 2015, 2016, 2017, 2018, 2022],
+    "ETH": [2015, 2016, 2017, 2018, 2022],
+}
 
 
 def read_series(path, ts_col, close_col):
@@ -221,7 +244,27 @@ def table_yearly(s1, c1, years):
     return NL.join(out)
 
 
-def conclusion(s1, c1):
+def source_agreement(series_a, series_b):
+    """Compare two early sources on their overlapping days."""
+    common = sorted(set(series_a) & set(series_b))
+    if not common:
+        return None
+    diffs = sorted(abs(series_a[d] / series_b[d] - 1.0) * 100.0 for d in common)
+    over = [d for d in diffs if d > 1.0]
+    p99 = diffs[min(len(diffs) - 1, int(len(diffs) * 0.99))]
+    return {
+        "days": len(common),
+        "start": common[0],
+        "end": common[-1],
+        "mean": sum(diffs) / len(diffs),
+        "median": diffs[len(diffs) // 2],
+        "p99": p99,
+        "max": diffs[-1],
+        "over": len(over),
+    }
+
+
+def conclusion(s1, c1, years, label):
     if not s1 or not c1:
         return "数据不足，无法给出结论。"
     dd_cut = (c1["maxdd"] - s1["maxdd"]) / c1["maxdd"] if c1["maxdd"] > 0 else 0.0
@@ -232,8 +275,9 @@ def conclusion(s1, c1):
     out.append("- 全周期年化收益：S1_EMA " + pct(s1["cagr"]) + " vs C1 " + pct(c1["cagr"])
                + "（差 " + ("+" if dcagr >= 0 else "") + pct(dcagr) + "）。")
     out.append("- 成本拖累：S1_EMA 累计手续费 " + pct(s1["cost"]) + "（占初始本金），"
-               + "相当于最终净值的 " + pct(s1["cost_share_final"]) + "；调仓 " + fmt(s1["trades_per_year"], 1) + " 次/年。")
-    for y in (2014, 2015, 2018, 2022):
+               + "相当于最终净值的 " + pct(s1["cost_share_final"]) + "；调仓 "
+               + fmt(s1["trades_per_year"], 1) + " 次/年。")
+    for y in years:
         a = year_metrics(s1["daily"], y)
         b = year_metrics(c1["daily"], y)
         if a is None or b is None:
@@ -241,41 +285,18 @@ def conclusion(s1, c1):
         out.append("- " + str(y) + " 年：S1_EMA " + pct(a["total"]) + "（回撤 " + pct(a["maxdd"])
                    + "，暴露 " + pct(a["exposure"]) + "） vs C1 " + pct(b["total"])
                    + "（回撤 " + pct(b["maxdd"]) + "）。")
+    out.append("- 数据来源：" + label + "。")
     return NL.join(out)
 
 
-NL = chr(10)
-
-
 def main():
-    btc_path = os.path.join(BINANCE, "BTCUSDT_daily.csv")
-    early_path = os.path.join(EARLY, "BTC_USD_daily.csv")
-    if not os.path.exists(early_path):
-        raise SystemExit("early spot file missing: " + early_path)
-    early = read_series(early_path, "open_time_utc", "close")
-    late = read_series(btc_path, "open_time_utc", "close")
-    series = {}
-    for day, close in early.items():
-        if day < SPLICE_DAY:
-            series[day] = close
-    for day, close in late.items():
-        if day >= SPLICE_DAY:
-            series[day] = close
-    dates = sorted(series)
-    closes = [series[d] for d in dates]
-    log("early rows=%d (%s .. %s) | full series rows=%d (%s .. %s)" % (
-        len(early), min(early), max(early), len(dates), dates[0], dates[-1]))
-
-    s1 = simulate(dates, closes)
-    c1 = always_on(dates, closes)
-
     lines = []
     add = lines.append
     add("# 早期周期趋势控波验证（S1_EMA vs 买入持有，隔离只读）")
     add("")
     add("> 只读脚本：SRC/audit/check_early_cycle_trend_vol.py；数字全部由脚本生成。")
     add("> 早期行情来自 DATA/raw/early_spot/（公开现货源，独立目录），" + SPLICE_DAY + " 之后接")
-    add("> DATA/raw/binance/BTCUSDT_daily.csv；本验证**不进入**四维模型、实验登记表或任何已发布数据包。")
+    add("> DATA/raw/binance/<币种>USDT_daily.csv；本验证**不进入**四维模型、实验登记表或任何已发布数据包。")
     add("")
     add("## 1. 规则与执行口径")
     add("")
@@ -287,18 +308,153 @@ def main():
     add("| 死区 | 目标仓位变化 < 5% 不调仓 |")
     add("| 成本 | 0.60% 悲观往返（每单位换手 0.30%） |")
     add("")
-    add("## 2. 全周期（" + dates[0] + " .. " + dates[-1] + "）")
+
+    coverage = []
+    agreement_rows = []
+    sensitivity = []
+    per_symbol = {}
+
+    for symbol in ("BTC", "ETH"):
+        late_path = os.path.join(BINANCE, symbol + "USDT_daily.csv")
+        if not os.path.exists(late_path):
+            log("missing main series: " + late_path)
+            continue
+        late = read_series(late_path, "open_time_utc", "close")
+        per_symbol[symbol] = {"late": late, "early": {}, "runs": {}}
+        for label, filename in EARLY_SOURCES[symbol]:
+            path = os.path.join(EARLY, filename)
+            if not os.path.exists(path):
+                coverage.append((symbol, label, filename, 0, "缺文件", 0, ""))
+                continue
+            early = read_series(path, "open_time_utc", "close")
+            per_symbol[symbol]["early"][label] = early
+            series = {}
+            for day, close in early.items():
+                if day < SPLICE_DAY:
+                    series[day] = close
+            for day, close in late.items():
+                if day >= SPLICE_DAY:
+                    series[day] = close
+            dates = sorted(series)
+            closes = [series[d] for d in dates]
+            s1 = simulate(dates, closes)
+            c1 = always_on(dates, closes)
+            per_symbol[symbol]["runs"][label] = (s1, c1, dates)
+            coverage.append((symbol, label, filename, len(early),
+                             (min(early) + " .. " + max(early)) if early else "-",
+                             len(dates), dates[0] + " .. " + dates[-1]))
+            log(symbol + " early rows=" + str(len(early)) + " (" + label + ") | full series rows="
+                + str(len(dates)) + " (" + dates[0] + " .. " + dates[-1] + ")")
+
+    add("## 2. 早期数据源与覆盖")
     add("")
-    add(table_full([("S1_EMA 趋势控波", s1), ("C1 买入持有", c1)]))
+    add("| 币种 | 来源 | 文件 | 早期天数 | 早期区间 | 拼接后总天数 | 拼接后区间 |")
+    add("|---|---|---|---|---|---|---|")
+    for row in coverage:
+        add("| " + " | ".join([str(x) for x in row]) + " |")
     add("")
-    add("## 3. 熊市年份对比")
+
+    add("## 3. 早期段跨源一致性")
     add("")
-    add(table_yearly(s1, c1, [2014, 2015, 2016, 2017, 2018, 2022]))
+    add("同一交易日的收盘价相对偏差；容差 1.0%（与主数据交叉校验同一口径）。")
     add("")
-    add("## 4. 结论")
+    add("| 币种 | 源 A | 源 B | 重叠天数 | 重叠区间 | 平均偏差 | 中位偏差 | P99 | 最大 | 超 1% 天数 |")
+    add("|---|---|---|---|---|---|---|---|---|---|")
+    for symbol in ("BTC", "ETH"):
+        labels = list(per_symbol.get(symbol, {}).get("early", {}).keys())
+        for i in range(len(labels)):
+            for j in range(i + 1, len(labels)):
+                a = per_symbol[symbol]["early"][labels[i]]
+                b = per_symbol[symbol]["early"][labels[j]]
+                ag = source_agreement(a, b)
+                if ag is None:
+                    continue
+                agreement_rows.append(ag)
+                add("| " + symbol + " | " + labels[i] + " | " + labels[j] + " | "
+                    + str(ag["days"]) + " | " + ag["start"] + " .. " + ag["end"] + " | "
+                    + fmt(ag["mean"], 3) + "% | " + fmt(ag["median"], 3) + "% | "
+                    + fmt(ag["p99"], 3) + "% | " + fmt(ag["max"], 3) + "% | " + str(ag["over"]) + " |")
     add("")
-    add(conclusion(s1, c1))
+
+    add("## 4. 全周期表现")
     add("")
+    section = 0
+    for symbol in ("BTC", "ETH"):
+        runs = per_symbol.get(symbol, {}).get("runs", {})
+        if not runs:
+            continue
+        section += 1
+        add("### 4." + str(section) + " " + symbol)
+        add("")
+        for label, _filename in EARLY_SOURCES[symbol]:
+            if label not in runs:
+                continue
+            s1, c1, dates = runs[label]
+            add("**早期源：" + label + "**（" + dates[0] + " .. " + dates[-1] + "）")
+            add("")
+            add(table_full([("S1_EMA 趋势控波", s1), ("C1 买入持有", c1)]))
+            add("")
+
+    add("## 5. 关键年份对比")
+    add("")
+    section = 0
+    for symbol in ("BTC", "ETH"):
+        runs = per_symbol.get(symbol, {}).get("runs", {})
+        if not runs:
+            continue
+        section += 1
+        add("### 5." + str(section) + " " + symbol)
+        add("")
+        for label, _filename in EARLY_SOURCES[symbol]:
+            if label not in runs:
+                continue
+            s1, c1, _dates = runs[label]
+            add("**早期源：" + label + "**")
+            add("")
+            add(table_yearly(s1, c1, BEAR_YEARS[symbol]))
+            add("")
+
+    add("## 6. 源敏感性（同窗口、同规则、不同早期源）")
+    add("")
+    add("同一段早期窗口内，只替换早期行情来源，其余口径完全不变；用于判断结论是否依赖某个单一源。")
+    add("")
+    add("| 币种 | 窗口 | 早期源 | 年化收益 | 最大回撤 | Calmar | 平均暴露 | 调仓次数/年 |")
+    add("|---|---|---|---|---|---|---|---|")
+    for symbol in ("BTC", "ETH"):
+        early_map = per_symbol.get(symbol, {}).get("early", {})
+        labels = list(early_map.keys())
+        for i in range(len(labels)):
+            for j in range(i + 1, len(labels)):
+                common = sorted(set(early_map[labels[i]]) & set(early_map[labels[j]]))
+                if len(common) < 200:
+                    continue
+                for label in (labels[i], labels[j]):
+                    dates = common
+                    closes = [early_map[label][d] for d in dates]
+                    m = simulate(dates, closes)
+                    if m is None:
+                        continue
+                    sensitivity.append((symbol, dates[0] + " .. " + dates[-1], label, m))
+                    add("| " + symbol + " | " + dates[0] + " .. " + dates[-1] + " | " + label + " | "
+                        + pct(m["cagr"]) + " | " + pct(m["maxdd"]) + " | " + fmt(m["calmar"]) + " | "
+                        + pct(m["exposure"]) + " | " + fmt(m["trades_per_year"], 1) + " |")
+    add("")
+
+    add("## 7. 结论")
+    add("")
+    for symbol in ("BTC", "ETH"):
+        runs = per_symbol.get(symbol, {}).get("runs", {})
+        for label, _filename in EARLY_SOURCES[symbol]:
+            if label not in runs:
+                continue
+            s1, c1, _dates = runs[label]
+            add("### " + symbol + " / " + label)
+            add("")
+            add(conclusion(s1, c1, BEAR_YEARS[symbol], label))
+            add("")
+    add("本验证为隔离只读研究，不改变任何已冻结结论、准入状态或评分公式。")
+    add("")
+
     os.makedirs(os.path.dirname(REPORT), exist_ok=True)
     with open(REPORT, "w", encoding="utf-8", newline=NL) as fh:
         fh.write(NL.join(lines))

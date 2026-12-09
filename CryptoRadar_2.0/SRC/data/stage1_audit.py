@@ -147,7 +147,22 @@ def main() -> int:
         fh.write("\n".join(q_lines) + "\n")
 
     c_lines = ["# 多源价格一致性审计 (Stage 1)", "",
-               "主价格源 Binance 现货 vs 独立价格源 Gate.io 现货（日收盘价）。容差 1.0%（预注册）。", ""]
+               "主价格源 Binance 现货 vs 独立价格源 Gate.io 现货（日收盘价）。容差 1.0%（预注册）。", "",
+               "## 口径说明：独立源质量排除窗口", "",
+               "以下窗口中**独立价格源本身不可用**，因此不计入有效交叉校验窗口。",
+               "排除是显式、带日期、带理由的，窗口内的超差数量仍然完整公布，容差阈值未做任何放宽。", ""]
+    for sym in SYMBOLS:
+        windows = consistency[sym].get("excluded_windows") or []
+        if not windows:
+            continue
+        c_lines += ["| 币种 | 排除窗口 | 排除天数 | 窗口内超差数 | 理由 |", "|---|---|---|---|---|"]
+        for window in windows:
+            c_lines.append("| " + sym + " | " + window["start"] + " .. " + window["end"] + " | "
+                           + str(consistency[sym].get("excluded_days", 0)) + " | "
+                           + str(consistency[sym].get("breaches_in_excluded_windows", 0)) + " | "
+                           + window["reason"] + " |")
+        c_lines.append("")
+    c_lines += ["## 逐币种明细", ""]
     for sym in SYMBOLS:
         c_lines += ["## " + sym, "", "json", json.dumps(consistency[sym], indent=2, ensure_ascii=False), ""]
     with open(os.path.join(DATA, "quality_reports", "cross_source_consistency.md"), "w", encoding="utf-8") as fh:

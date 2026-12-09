@@ -1,0 +1,525 @@
+symbol,horizon_days,side,scope,scope_value,bucket,n,n_eff,rate,ci_lo,ci_hi,ci_width,median_return,mean_return,pooled,evidence_grade,thin
+ALL,7,bottom,pooled,bear_high,ALL,760,415.2,0.5013,0.4659,0.5368,0.07090000000000007,0.00113,0.00884,True,solid,False
+ALL,7,bottom,pooled,bear_high,ALL,760,415.2,0.5013,0.4659,0.5368,0.07090000000000007,0.00113,0.00884,True,solid,False
+ALL,7,bottom,pooled,bear_high,score 50-74,170,143.9,0.4294,0.3574,0.5046,0.14720000000000005,-0.01594,-0.00128,True,solid,False
+ALL,7,bottom,pooled,bear_high,score 50-74,170,143.9,0.4294,0.3574,0.5046,0.14720000000000005,-0.01594,-0.00128,True,solid,False
+ALL,7,bottom,pooled,bear_high,score<50,535,535.0,0.5009,0.4587,0.5431,0.08440000000000003,0.00122,0.00746,True,solid,False
+ALL,7,bottom,pooled,bear_high,score<50,535,535.0,0.5009,0.4587,0.5431,0.08440000000000003,0.00122,0.00746,True,solid,False
+ALL,7,bottom,pooled,bear_high,score>=50,225,156.6,0.5022,0.4374,0.567,0.12959999999999994,0.00103,0.01212,True,solid,False
+ALL,7,bottom,pooled,bear_high,score>=75,55,55.0,0.7273,0.5977,0.8272,0.22950000000000004,0.04463,0.05353,True,solid,False
+ALL,7,bottom,pooled,bear_high,score>=75,55,55.0,0.7273,0.5977,0.8272,0.22950000000000004,0.04463,0.05353,True,solid,False
+ALL,7,bottom,pooled,bear_low,ALL,1071,370.3,0.4426,0.4131,0.4725,0.05939999999999995,-0.0109,-0.01051,True,solid,False
+ALL,7,bottom,pooled,bear_low,ALL,1071,370.3,0.4426,0.4131,0.4725,0.05939999999999995,-0.0109,-0.01051,True,solid,False
+ALL,7,bottom,pooled,bear_low,score 50-74,48,48.0,0.2708,0.1657,0.41,0.2443,-0.04094,-0.06082,True,solid,False
+ALL,7,bottom,pooled,bear_low,score 50-74,48,48.0,0.2708,0.1657,0.41,0.2443,-0.04094,-0.06082,True,solid,False
+ALL,7,bottom,pooled,bear_low,score<50,1018,388.2,0.4479,0.4176,0.4786,0.061,-0.01006,-0.01003,True,solid,False
+ALL,7,bottom,pooled,bear_low,score<50,1018,388.2,0.4479,0.4176,0.4786,0.061,-0.01006,-0.01003,True,solid,False
+ALL,7,bottom,pooled,bear_low,score>=50,53,30.3,0.3396,0.2269,0.4741,0.24720000000000003,-0.03573,-0.01963,True,solid,False
+ALL,7,bottom,pooled,bear_normal,ALL,841,360.4,0.5101,0.4764,0.5438,0.06739999999999996,0.00172,0.00108,True,solid,False
+ALL,7,bottom,pooled,bear_normal,ALL,841,360.4,0.5101,0.4764,0.5438,0.06739999999999996,0.00172,0.00108,True,solid,False
+ALL,7,bottom,pooled,bear_normal,score 50-74,87,87.0,0.4598,0.359,0.564,0.20499999999999996,-0.00924,0.01993,True,solid,False
+ALL,7,bottom,pooled,bear_normal,score 50-74,87,87.0,0.4598,0.359,0.564,0.20499999999999996,-0.00924,0.01993,True,solid,False
+ALL,7,bottom,pooled,bear_normal,score<50,738,281.7,0.5149,0.4789,0.5508,0.07189999999999996,0.00197,-0.0007,True,solid,False
+ALL,7,bottom,pooled,bear_normal,score<50,738,281.7,0.5149,0.4789,0.5508,0.07189999999999996,0.00197,-0.0007,True,solid,False
+ALL,7,bottom,pooled,bear_normal,score>=50,103,103.0,0.4757,0.3819,0.5713,0.1894,-0.00707,0.01382,True,solid,False
+ALL,7,bottom,pooled,bear_normal,score>=75,16,16.0,0.5625,0.3318,0.769,0.43720000000000003,0.03434,-0.01942,True,adequate,False
+ALL,7,bottom,pooled,bear_normal,score>=75,16,16.0,0.5625,0.3318,0.769,0.43720000000000003,0.03434,-0.01942,True,adequate,False
+ALL,7,bottom,pooled,bull_high,ALL,797,264.8,0.4906,0.456,0.5253,0.06929999999999997,-0.00227,0.00856,True,solid,False
+ALL,7,bottom,pooled,bull_high,ALL,797,264.8,0.4906,0.456,0.5253,0.06929999999999997,-0.00227,0.00856,True,solid,False
+ALL,7,bottom,pooled,bull_high,score<50,797,264.8,0.4906,0.456,0.5253,0.06929999999999997,-0.00227,0.00856,True,solid,False
+ALL,7,bottom,pooled,bull_high,score<50,797,264.8,0.4906,0.456,0.5253,0.06929999999999997,-0.00227,0.00856,True,solid,False
+ALL,7,bottom,pooled,bull_low,ALL,969,152.7,0.4592,0.4281,0.4907,0.06260000000000004,-0.00749,0.01124,True,solid,False
+ALL,7,bottom,pooled,bull_low,ALL,969,152.7,0.4592,0.4281,0.4907,0.06260000000000004,-0.00749,0.01124,True,solid,False
+ALL,7,bottom,pooled,bull_low,score<50,969,152.7,0.4592,0.4281,0.4907,0.06260000000000004,-0.00749,0.01124,True,solid,False
+ALL,7,bottom,pooled,bull_low,score<50,969,152.7,0.4592,0.4281,0.4907,0.06260000000000004,-0.00749,0.01124,True,solid,False
+ALL,7,bottom,pooled,bull_normal,ALL,1644,307.9,0.4848,0.4607,0.509,0.04830000000000001,-0.0033,0.0116,True,solid,False
+ALL,7,bottom,pooled,bull_normal,ALL,1644,307.9,0.4848,0.4607,0.509,0.04830000000000001,-0.0033,0.0116,True,solid,False
+ALL,7,bottom,pooled,bull_normal,score<50,1644,307.9,0.4848,0.4607,0.509,0.04830000000000001,-0.0033,0.0116,True,solid,False
+ALL,7,bottom,pooled,bull_normal,score<50,1644,307.9,0.4848,0.4607,0.509,0.04830000000000001,-0.0033,0.0116,True,solid,False
+ALL,7,bottom,pooled,range_high,ALL,479,479.0,0.453,0.409,0.4978,0.08880000000000005,-0.00563,-0.01066,True,solid,False
+ALL,7,bottom,pooled,range_high,ALL,479,479.0,0.453,0.409,0.4978,0.08880000000000005,-0.00563,-0.01066,True,solid,False
+ALL,7,bottom,pooled,range_high,score 50-74,22,21.7,0.1818,0.0731,0.3852,0.3121,-0.02753,-0.04725,True,adequate,False
+ALL,7,bottom,pooled,range_high,score 50-74,22,21.7,0.1818,0.0731,0.3852,0.3121,-0.02753,-0.04725,True,adequate,False
+ALL,7,bottom,pooled,range_high,score<50,453,453.0,0.4636,0.4182,0.5096,0.09140000000000004,-0.00498,-0.00912,True,solid,False
+ALL,7,bottom,pooled,range_high,score<50,453,453.0,0.4636,0.4182,0.5096,0.09140000000000004,-0.00498,-0.00912,True,solid,False
+ALL,7,bottom,pooled,range_high,score>=50,26,26.0,0.2692,0.137,0.4608,0.3238,-0.02093,-0.03746,True,adequate,False
+ALL,7,bottom,pooled,range_low,ALL,809,212.6,0.5204,0.486,0.5546,0.0686,0.00429,0.01266,True,solid,False
+ALL,7,bottom,pooled,range_low,ALL,809,212.6,0.5204,0.486,0.5546,0.0686,0.00429,0.01266,True,solid,False
+ALL,7,bottom,pooled,range_low,score<50,803,207.7,0.5181,0.4835,0.5524,0.06890000000000002,0.0039,0.01246,True,solid,False
+ALL,7,bottom,pooled,range_low,score<50,803,207.7,0.5181,0.4835,0.5524,0.06890000000000002,0.0039,0.01246,True,solid,False
+ALL,7,bottom,pooled,range_normal,ALL,1713,406.6,0.554,0.5304,0.5774,0.04700000000000004,0.01297,0.03084,True,solid,False
+ALL,7,bottom,pooled,range_normal,ALL,1713,406.6,0.554,0.5304,0.5774,0.04700000000000004,0.01297,0.03084,True,solid,False
+ALL,7,bottom,pooled,range_normal,score 50-74,59,59.0,0.6441,0.5166,0.754,0.23740000000000006,0.06244,0.10021,True,solid,False
+ALL,7,bottom,pooled,range_normal,score 50-74,59,59.0,0.6441,0.5166,0.754,0.23740000000000006,0.06244,0.10021,True,solid,False
+ALL,7,bottom,pooled,range_normal,score<50,1652,435.8,0.5508,0.5268,0.5747,0.04789999999999994,0.01192,0.02845,True,solid,False
+ALL,7,bottom,pooled,range_normal,score<50,1652,435.8,0.5508,0.5268,0.5747,0.04789999999999994,0.01192,0.02845,True,solid,False
+ALL,7,bottom,pooled,range_normal,score>=50,61,61.0,0.6393,0.5139,0.7483,0.23439999999999994,0.05464,0.09554,True,solid,False
+ALL,30,bottom,pooled,bear_high,ALL,759,196.7,0.531,0.4954,0.5662,0.07080000000000003,0.01123,0.04892,True,solid,False
+ALL,30,bottom,pooled,bear_high,ALL,759,196.7,0.531,0.4954,0.5662,0.07080000000000003,0.01123,0.04892,True,solid,False
+ALL,30,bottom,pooled,bear_high,score 50-74,169,40.6,0.6213,0.5462,0.691,0.14479999999999993,0.07038,0.07273,True,solid,False
+ALL,30,bottom,pooled,bear_high,score 50-74,169,40.6,0.6213,0.5462,0.691,0.14479999999999993,0.07038,0.07273,True,solid,False
+ALL,30,bottom,pooled,bear_high,score<50,535,146.7,0.4953,0.4531,0.5376,0.08449999999999996,-0.00089,0.03828,True,solid,False
+ALL,30,bottom,pooled,bear_high,score<50,535,146.7,0.4953,0.4531,0.5376,0.08449999999999996,-0.00089,0.03828,True,solid,False
+ALL,30,bottom,pooled,bear_high,score>=50,224,39.5,0.6161,0.5509,0.6773,0.12640000000000007,0.06643,0.07433,True,solid,False
+ALL,30,bottom,pooled,bear_high,score>=75,55,43.6,0.6,0.4681,0.7188,0.2507,0.05929,0.07925,True,solid,False
+ALL,30,bottom,pooled,bear_high,score>=75,55,43.6,0.6,0.4681,0.7188,0.2507,0.05929,0.07925,True,solid,False
+ALL,30,bottom,pooled,bear_low,ALL,1071,131.2,0.4155,0.3863,0.4453,0.059,-0.04338,-0.03443,True,solid,False
+ALL,30,bottom,pooled,bear_low,ALL,1071,131.2,0.4155,0.3863,0.4453,0.059,-0.04338,-0.03443,True,solid,False
+ALL,30,bottom,pooled,bear_low,score 50-74,48,9.8,0.4375,0.307,0.5773,0.27030000000000004,-0.03033,-0.02556,True,thin,True
+ALL,30,bottom,pooled,bear_low,score 50-74,48,9.8,0.4375,0.307,0.5773,0.27030000000000004,-0.03033,-0.02556,True,thin,True
+ALL,30,bottom,pooled,bear_low,score<50,1018,131.1,0.4116,0.3817,0.4421,0.06040000000000001,-0.04671,-0.04229,True,solid,False
+ALL,30,bottom,pooled,bear_low,score<50,1018,131.1,0.4116,0.3817,0.4421,0.06040000000000001,-0.04671,-0.04229,True,solid,False
+ALL,30,bottom,pooled,bear_low,score>=50,53,9.0,0.4906,0.3612,0.6212,0.25999999999999995,-0.0042,0.11662,True,thin,True
+ALL,30,bottom,pooled,bear_normal,ALL,841,97.3,0.5791,0.5454,0.612,0.06659999999999999,0.03502,0.0547,True,solid,False
+ALL,30,bottom,pooled,bear_normal,ALL,841,97.3,0.5791,0.5454,0.612,0.06659999999999999,0.03502,0.0547,True,solid,False
+ALL,30,bottom,pooled,bear_normal,score 50-74,87,87.0,0.6207,0.5157,0.7155,0.19979999999999998,0.04844,0.14237,True,solid,False
+ALL,30,bottom,pooled,bear_normal,score 50-74,87,87.0,0.6207,0.5157,0.7155,0.19979999999999998,0.04844,0.14237,True,solid,False
+ALL,30,bottom,pooled,bear_normal,score<50,738,90.3,0.5772,0.5413,0.6124,0.07110000000000005,0.03096,0.04538,True,solid,False
+ALL,30,bottom,pooled,bear_normal,score<50,738,90.3,0.5772,0.5413,0.6124,0.07110000000000005,0.03096,0.04538,True,solid,False
+ALL,30,bottom,pooled,bear_normal,score>=50,103,103.0,0.5922,0.4957,0.6822,0.18650000000000005,0.04553,0.12152,True,solid,False
+ALL,30,bottom,pooled,bear_normal,score>=75,16,10.9,0.4375,0.231,0.6682,0.43720000000000003,-0.01363,0.00813,True,adequate,False
+ALL,30,bottom,pooled,bear_normal,score>=75,16,10.9,0.4375,0.231,0.6682,0.43720000000000003,-0.01363,0.00813,True,adequate,False
+ALL,30,bottom,pooled,bull_high,ALL,797,72.6,0.5307,0.496,0.5652,0.06920000000000004,0.01306,0.0729,True,solid,False
+ALL,30,bottom,pooled,bull_high,ALL,797,72.6,0.5307,0.496,0.5652,0.06920000000000004,0.01306,0.0729,True,solid,False
+ALL,30,bottom,pooled,bull_high,score<50,797,72.6,0.5307,0.496,0.5652,0.06920000000000004,0.01306,0.0729,True,solid,False
+ALL,30,bottom,pooled,bull_high,score<50,797,72.6,0.5307,0.496,0.5652,0.06920000000000004,0.01306,0.0729,True,solid,False
+ALL,30,bottom,pooled,bull_low,ALL,968,62.3,0.468,0.4367,0.4995,0.06280000000000002,-0.01639,0.09976,True,solid,False
+ALL,30,bottom,pooled,bull_low,ALL,968,62.3,0.468,0.4367,0.4995,0.06280000000000002,-0.01639,0.09976,True,solid,False
+ALL,30,bottom,pooled,bull_low,score<50,968,62.3,0.468,0.4367,0.4995,0.06280000000000002,-0.01639,0.09976,True,solid,False
+ALL,30,bottom,pooled,bull_low,score<50,968,62.3,0.468,0.4367,0.4995,0.06280000000000002,-0.01639,0.09976,True,solid,False
+ALL,30,bottom,pooled,bull_normal,ALL,1635,90.6,0.4465,0.4225,0.4707,0.04820000000000002,-0.02797,0.03512,True,solid,False
+ALL,30,bottom,pooled,bull_normal,ALL,1635,90.6,0.4465,0.4225,0.4707,0.04820000000000002,-0.02797,0.03512,True,solid,False
+ALL,30,bottom,pooled,bull_normal,score<50,1635,90.6,0.4465,0.4225,0.4707,0.04820000000000002,-0.02797,0.03512,True,solid,False
+ALL,30,bottom,pooled,bull_normal,score<50,1635,90.6,0.4465,0.4225,0.4707,0.04820000000000002,-0.02797,0.03512,True,solid,False
+ALL,30,bottom,pooled,range_high,ALL,450,134.6,0.5267,0.4805,0.5724,0.09190000000000004,0.00575,0.05459,True,solid,False
+ALL,30,bottom,pooled,range_high,ALL,450,134.6,0.5267,0.4805,0.5724,0.09190000000000004,0.00575,0.05459,True,solid,False
+ALL,30,bottom,pooled,range_high,score<50,441,132.8,0.5261,0.4794,0.5723,0.09290000000000004,0.00541,0.05535,True,solid,False
+ALL,30,bottom,pooled,range_high,score<50,441,132.8,0.5261,0.4794,0.5723,0.09290000000000004,0.00541,0.05535,True,solid,False
+ALL,30,bottom,pooled,range_low,ALL,807,50.2,0.5601,0.5256,0.594,0.06840000000000002,0.02406,0.07319,True,solid,False
+ALL,30,bottom,pooled,range_low,ALL,807,50.2,0.5601,0.5256,0.594,0.06840000000000002,0.02406,0.07319,True,solid,False
+ALL,30,bottom,pooled,range_low,score<50,801,50.9,0.5593,0.5247,0.5933,0.0686,0.02406,0.07362,True,solid,False
+ALL,30,bottom,pooled,range_low,score<50,801,50.9,0.5593,0.5247,0.5933,0.0686,0.02406,0.07362,True,solid,False
+ALL,30,bottom,pooled,range_normal,ALL,1686,147.2,0.5943,0.5707,0.6175,0.046800000000000064,0.05535,0.14667,True,solid,False
+ALL,30,bottom,pooled,range_normal,ALL,1686,147.2,0.5943,0.5707,0.6175,0.046800000000000064,0.05535,0.14667,True,solid,False
+ALL,30,bottom,pooled,range_normal,score 50-74,47,39.2,0.766,0.6278,0.864,0.23619999999999997,0.1814,0.52674,True,solid,False
+ALL,30,bottom,pooled,range_normal,score 50-74,47,39.2,0.766,0.6278,0.864,0.23619999999999997,0.1814,0.52674,True,solid,False
+ALL,30,bottom,pooled,range_normal,score<50,1637,139.9,0.5895,0.5655,0.6131,0.047599999999999976,0.05458,0.13598,True,solid,False
+ALL,30,bottom,pooled,range_normal,score<50,1637,139.9,0.5895,0.5655,0.6131,0.047599999999999976,0.05458,0.13598,True,solid,False
+ALL,30,bottom,pooled,range_normal,score>=50,49,39.6,0.7551,0.6191,0.854,0.2349,0.14364,0.50399,True,solid,False
+ALL,90,bottom,pooled,bear_high,ALL,759,54.9,0.6443,0.6096,0.6775,0.06789999999999996,0.13005,0.1733,True,solid,False
+ALL,90,bottom,pooled,bear_high,ALL,759,54.9,0.6443,0.6096,0.6775,0.06789999999999996,0.13005,0.1733,True,solid,False
+ALL,90,bottom,pooled,bear_high,score 50-74,169,51.4,0.6272,0.5522,0.6965,0.14429999999999998,0.06339,0.1338,True,solid,False
+ALL,90,bottom,pooled,bear_high,score 50-74,169,51.4,0.6272,0.5522,0.6965,0.14429999999999998,0.06339,0.1338,True,solid,False
+ALL,90,bottom,pooled,bear_high,score<50,535,54.0,0.6393,0.5977,0.6788,0.08109999999999995,0.16446,0.17192,True,solid,False
+ALL,90,bottom,pooled,bear_high,score<50,535,54.0,0.6393,0.5977,0.6788,0.08109999999999995,0.16446,0.17192,True,solid,False
+ALL,90,bottom,pooled,bear_high,score>=50,224,130.8,0.6562,0.5919,0.7153,0.12340000000000007,0.08028,0.17658,True,solid,False
+ALL,90,bottom,pooled,bear_high,score>=75,55,33.0,0.7455,0.617,0.8419,0.2249,0.21916,0.30801,True,solid,False
+ALL,90,bottom,pooled,bear_high,score>=75,55,33.0,0.7455,0.617,0.8419,0.2249,0.21916,0.30801,True,solid,False
+ALL,90,bottom,pooled,bear_low,ALL,1071,57.7,0.436,0.4066,0.4659,0.059299999999999964,-0.10236,0.02536,True,solid,False
+ALL,90,bottom,pooled,bear_low,ALL,1071,57.7,0.436,0.4066,0.4659,0.059299999999999964,-0.10236,0.02536,True,solid,False
+ALL,90,bottom,pooled,bear_low,score 50-74,48,47.0,0.2083,0.1173,0.3426,0.2253,-0.25568,-0.17917,True,solid,False
+ALL,90,bottom,pooled,bear_low,score 50-74,48,47.0,0.2083,0.1173,0.3426,0.2253,-0.25568,-0.17917,True,solid,False
+ALL,90,bottom,pooled,bear_low,score<50,1018,61.8,0.444,0.4138,0.4747,0.06090000000000001,-0.09885,0.02965,True,solid,False
+ALL,90,bottom,pooled,bear_low,score<50,1018,61.8,0.444,0.4138,0.4747,0.06090000000000001,-0.09885,0.02965,True,solid,False
+ALL,90,bottom,pooled,bear_low,score>=50,53,29.4,0.283,0.1797,0.4157,0.23600000000000002,-0.18818,-0.05711,True,adequate,False
+ALL,90,bottom,pooled,bear_normal,ALL,841,49.5,0.4839,0.4503,0.5177,0.06740000000000007,-0.04008,0.10573,True,solid,False
+ALL,90,bottom,pooled,bear_normal,ALL,841,49.5,0.4839,0.4503,0.5177,0.06740000000000007,-0.04008,0.10573,True,solid,False
+ALL,90,bottom,pooled,bear_normal,score 50-74,87,87.0,0.5287,0.4249,0.6302,0.20529999999999998,0.13858,0.10937,True,solid,False
+ALL,90,bottom,pooled,bear_normal,score 50-74,87,87.0,0.5287,0.4249,0.6302,0.20529999999999998,0.13858,0.10937,True,solid,False
+ALL,90,bottom,pooled,bear_normal,score<50,738,35.3,0.4783,0.4425,0.5144,0.07189999999999996,-0.04619,0.10366,True,solid,False
+ALL,90,bottom,pooled,bear_normal,score<50,738,35.3,0.4783,0.4425,0.5144,0.07189999999999996,-0.04619,0.10366,True,solid,False
+ALL,90,bottom,pooled,bear_normal,score>=50,103,103.0,0.5243,0.4287,0.6181,0.18939999999999996,0.11792,0.12057,True,solid,False
+ALL,90,bottom,pooled,bear_normal,score>=75,16,15.0,0.5,0.28,0.72,0.43999999999999995,0.03026,0.18151,True,adequate,False
+ALL,90,bottom,pooled,bear_normal,score>=75,16,15.0,0.5,0.28,0.72,0.43999999999999995,0.03026,0.18151,True,adequate,False
+ALL,90,bottom,pooled,bull_high,ALL,797,39.7,0.6499,0.6162,0.6823,0.06610000000000005,0.28697,0.39306,True,solid,False
+ALL,90,bottom,pooled,bull_high,ALL,797,39.7,0.6499,0.6162,0.6823,0.06610000000000005,0.28697,0.39306,True,solid,False
+ALL,90,bottom,pooled,bull_high,score<50,797,39.7,0.6499,0.6162,0.6823,0.06610000000000005,0.28697,0.39306,True,solid,False
+ALL,90,bottom,pooled,bull_high,score<50,797,39.7,0.6499,0.6162,0.6823,0.06610000000000005,0.28697,0.39306,True,solid,False
+ALL,90,bottom,pooled,bull_low,ALL,904,31.7,0.5365,0.5039,0.5688,0.06489999999999996,0.02674,0.38049,True,solid,False
+ALL,90,bottom,pooled,bull_low,ALL,904,31.7,0.5365,0.5039,0.5688,0.06489999999999996,0.02674,0.38049,True,solid,False
+ALL,90,bottom,pooled,bull_low,score<50,904,31.7,0.5365,0.5039,0.5688,0.06489999999999996,0.02674,0.38049,True,solid,False
+ALL,90,bottom,pooled,bull_low,score<50,904,31.7,0.5365,0.5039,0.5688,0.06489999999999996,0.02674,0.38049,True,solid,False
+ALL,90,bottom,pooled,bull_normal,ALL,1591,59.6,0.4871,0.4626,0.5117,0.04910000000000003,-0.00791,0.17164,True,solid,False
+ALL,90,bottom,pooled,bull_normal,ALL,1591,59.6,0.4871,0.4626,0.5117,0.04910000000000003,-0.00791,0.17164,True,solid,False
+ALL,90,bottom,pooled,bull_normal,score<50,1591,59.6,0.4871,0.4626,0.5117,0.04910000000000003,-0.00791,0.17164,True,solid,False
+ALL,90,bottom,pooled,bull_normal,score<50,1591,59.6,0.4871,0.4626,0.5117,0.04910000000000003,-0.00791,0.17164,True,solid,False
+ALL,90,bottom,pooled,range_high,ALL,418,33.1,0.6268,0.5795,0.6718,0.09229999999999994,0.16688,0.40632,True,solid,False
+ALL,90,bottom,pooled,range_high,ALL,418,33.1,0.6268,0.5795,0.6718,0.09229999999999994,0.16688,0.40632,True,solid,False
+ALL,90,bottom,pooled,range_high,score<50,409,33.5,0.6186,0.5706,0.6643,0.0937,0.17287,0.41156,True,solid,False
+ALL,90,bottom,pooled,range_high,score<50,409,33.5,0.6186,0.5706,0.6643,0.0937,0.17287,0.41156,True,solid,False
+ALL,90,bottom,pooled,range_low,ALL,804,38.0,0.6206,0.5866,0.6535,0.06689999999999996,0.1045,0.22215,True,solid,False
+ALL,90,bottom,pooled,range_low,ALL,804,38.0,0.6206,0.5866,0.6535,0.06689999999999996,0.1045,0.22215,True,solid,False
+ALL,90,bottom,pooled,range_low,score<50,798,38.4,0.6203,0.5861,0.6533,0.06720000000000004,0.10682,0.22352,True,solid,False
+ALL,90,bottom,pooled,range_low,score<50,798,38.4,0.6203,0.5861,0.6533,0.06720000000000004,0.10682,0.22352,True,solid,False
+ALL,90,bottom,pooled,range_normal,ALL,1649,51.1,0.5021,0.478,0.5262,0.04820000000000002,0.00446,0.58511,True,solid,False
+ALL,90,bottom,pooled,range_normal,ALL,1649,51.1,0.5021,0.478,0.5262,0.04820000000000002,0.00446,0.58511,True,solid,False
+ALL,90,bottom,pooled,range_normal,score 50-74,47,47.0,0.7872,0.651,0.8801,0.22909999999999997,0.17139,2.23871,True,solid,False
+ALL,90,bottom,pooled,range_normal,score 50-74,47,47.0,0.7872,0.651,0.8801,0.22909999999999997,0.17139,2.23871,True,solid,False
+ALL,90,bottom,pooled,range_normal,score<50,1600,48.1,0.4938,0.4693,0.5182,0.0489,-0.01255,0.53718,True,solid,False
+ALL,90,bottom,pooled,range_normal,score<50,1600,48.1,0.4938,0.4693,0.5182,0.0489,-0.01255,0.53718,True,solid,False
+ALL,90,bottom,pooled,range_normal,score>=50,49,49.0,0.7755,0.6412,0.8698,0.22860000000000003,0.15219,2.15016,True,solid,False
+BTC,7,bottom,regime,bear_high,ALL,250,118.2,0.504,0.4424,0.5654,0.123,0.0016,0.00572,False,solid,False
+BTC,7,bottom,regime,bear_high,score 50-74,40,40.0,0.55,0.3983,0.6929,0.2946,0.00653,0.01695,False,solid,False
+BTC,7,bottom,regime,bear_high,score<50,191,191.0,0.466,0.3966,0.5367,0.14009999999999995,-0.00432,-0.00308,False,solid,False
+BTC,7,bottom,regime,bear_high,score>=50,59,59.0,0.6271,0.4995,0.7392,0.23969999999999997,0.01885,0.03423,False,solid,False
+BTC,7,bottom,regime,bear_high,score>=75,19,19.0,0.7895,0.5667,0.9149,0.34820000000000007,0.05045,0.07059,False,adequate,False
+BTC,7,bottom,regime,bear_low,ALL,389,273.9,0.4576,0.4087,0.5073,0.09859999999999997,-0.00659,-0.00613,False,solid,False
+BTC,7,bottom,regime,bear_low,score<50,388,267.0,0.4562,0.4073,0.5059,0.09860000000000002,-0.00664,-0.0062,False,solid,False
+BTC,7,bottom,regime,bear_normal,ALL,256,155.7,0.5273,0.4662,0.5876,0.12140000000000001,0.00419,-0.01046,False,solid,False
+BTC,7,bottom,regime,bear_normal,score 50-74,13,7.5,0.6154,0.3552,0.8229,0.46769999999999995,0.03833,0.01939,False,thin,True
+BTC,7,bottom,regime,bear_normal,score<50,240,224.1,0.525,0.4619,0.5873,0.12540000000000007,0.00406,-0.01228,False,solid,False
+BTC,7,bottom,regime,bear_normal,score>=50,16,7.9,0.5625,0.3318,0.769,0.43720000000000003,0.03673,0.01695,False,thin,True
+BTC,7,bottom,regime,bull_high,ALL,347,178.5,0.5418,0.4892,0.5935,0.1043,0.01108,0.01458,False,solid,False
+BTC,7,bottom,regime,bull_high,score<50,347,178.5,0.5418,0.4892,0.5935,0.1043,0.01108,0.01458,False,solid,False
+BTC,7,bottom,regime,bull_low,ALL,395,75.5,0.4456,0.3973,0.4949,0.09760000000000002,-0.00632,-0.00207,False,solid,False
+BTC,7,bottom,regime,bull_low,score<50,395,75.5,0.4456,0.3973,0.4949,0.09760000000000002,-0.00632,-0.00207,False,solid,False
+BTC,7,bottom,regime,bull_normal,ALL,645,138.1,0.4884,0.45,0.5269,0.07690000000000002,-0.00153,0.01007,False,solid,False
+BTC,7,bottom,regime,bull_normal,score<50,645,138.1,0.4884,0.45,0.5269,0.07690000000000002,-0.00153,0.01007,False,solid,False
+BTC,7,bottom,regime,range_high,ALL,228,199.5,0.4298,0.3673,0.4947,0.12739999999999996,-0.01298,-0.01191,False,solid,False
+BTC,7,bottom,regime,range_high,score<50,220,220.0,0.4409,0.3769,0.507,0.1301,-0.01052,-0.00927,False,solid,False
+BTC,7,bottom,regime,range_low,ALL,286,94.1,0.535,0.4771,0.5919,0.11479999999999996,0.00648,0.0099,False,solid,False
+BTC,7,bottom,regime,range_low,score<50,280,86.9,0.5286,0.4701,0.5863,0.11620000000000003,0.00583,0.00928,False,solid,False
+BTC,7,bottom,regime,range_normal,ALL,595,150.2,0.5765,0.5364,0.6156,0.07920000000000005,0.01297,0.02611,False,solid,False
+BTC,7,bottom,regime,range_normal,score<50,591,148.4,0.5736,0.5334,0.6129,0.07950000000000002,0.01239,0.02561,False,solid,False
+BTC,7,top,regime,bear_high,score<50,250,118.2,0.496,0.4346,0.5576,0.123,0.0016,0.00572,False,solid,False
+BTC,7,top,regime,bear_low,score<50,389,273.9,0.5424,0.4927,0.5913,0.09860000000000002,-0.00659,-0.00613,False,solid,False
+BTC,7,top,regime,bear_normal,score<50,256,155.7,0.4727,0.4124,0.5338,0.12140000000000006,0.00419,-0.01046,False,solid,False
+BTC,7,top,regime,bull_high,score 50-69,50,50.0,0.5,0.3664,0.6336,0.26720000000000005,0.00292,0.00122,False,solid,False
+BTC,7,top,regime,bull_high,score<50,227,151.6,0.4714,0.4074,0.5362,0.12880000000000003,0.00475,0.00456,False,solid,False
+BTC,7,top,regime,bull_high,score>=70,70,38.3,0.3857,0.2805,0.5028,0.2223,0.05229,0.05661,False,solid,False
+BTC,7,top,regime,bull_low,score<50,388,72.8,0.5515,0.5018,0.6003,0.09849999999999992,-0.00532,-0.00056,False,solid,False
+BTC,7,top,regime,bull_normal,score 50-69,40,40.0,0.425,0.2851,0.5781,0.2929999999999999,0.0254,0.02783,False,solid,False
+BTC,7,top,regime,bull_normal,score<50,588,161.6,0.5238,0.4834,0.5639,0.08049999999999996,-0.00303,0.00642,False,solid,False
+BTC,7,top,regime,bull_normal,score>=70,17,9.7,0.2941,0.1328,0.5313,0.39849999999999997,0.08895,0.09425,False,thin,True
+BTC,7,top,regime,range_high,score<50,228,199.5,0.5702,0.5053,0.6327,0.12740000000000007,-0.01298,-0.01191,False,solid,False
+BTC,7,top,regime,range_low,score<50,286,94.1,0.465,0.4081,0.5229,0.11480000000000001,0.00648,0.0099,False,solid,False
+BTC,7,top,regime,range_normal,score<50,593,151.7,0.4216,0.3825,0.4617,0.07919999999999999,0.01388,0.02652,False,solid,False
+BTC,30,bottom,regime,bear_high,ALL,250,115.0,0.58,0.5181,0.6395,0.12139999999999995,0.01823,0.02794,False,solid,False
+BTC,30,bottom,regime,bear_high,score 50-74,40,37.9,0.675,0.5202,0.7992,0.279,0.07166,0.07097,False,solid,False
+BTC,30,bottom,regime,bear_high,score<50,191,47.1,0.534,0.4633,0.6034,0.14010000000000006,0.00756,0.00748,False,solid,False
+BTC,30,bottom,regime,bear_high,score>=50,59,59.0,0.7288,0.604,0.8256,0.22160000000000002,0.09728,0.09416,False,solid,False
+BTC,30,bottom,regime,bear_high,score>=75,19,19.0,0.8421,0.6243,0.9448,0.3205,0.13428,0.14297,False,adequate,False
+BTC,30,bottom,regime,bear_low,ALL,389,67.4,0.3805,0.3336,0.4297,0.09610000000000002,-0.03938,-0.04151,False,solid,False
+BTC,30,bottom,regime,bear_low,score<50,388,68.5,0.3814,0.3345,0.4307,0.09620000000000001,-0.04021,-0.04154,False,solid,False
+BTC,30,bottom,regime,bear_normal,ALL,256,34.6,0.5625,0.5013,0.6219,0.12060000000000004,0.01233,0.01065,False,solid,False
+BTC,30,bottom,regime,bear_normal,score 50-74,13,13.0,0.5385,0.2914,0.7679,0.47650000000000003,0.00134,0.00042,False,adequate,False
+BTC,30,bottom,regime,bear_normal,score<50,240,30.1,0.5708,0.5076,0.6319,0.12429999999999997,0.01385,0.01185,False,solid,False
+BTC,30,bottom,regime,bear_normal,score>=50,16,16.0,0.4375,0.231,0.6682,0.43720000000000003,-0.00295,-0.00733,False,adequate,False
+BTC,30,bottom,regime,bull_high,ALL,347,34.0,0.6081,0.5558,0.658,0.10220000000000007,0.03213,0.10317,False,solid,False
+BTC,30,bottom,regime,bull_high,score<50,347,34.0,0.6081,0.5558,0.658,0.10220000000000007,0.03213,0.10317,False,solid,False
+BTC,30,bottom,regime,bull_low,ALL,395,39.1,0.4835,0.4347,0.5327,0.09799999999999998,-0.00734,0.03212,False,solid,False
+BTC,30,bottom,regime,bull_low,score<50,395,39.1,0.4835,0.4347,0.5327,0.09799999999999998,-0.00734,0.03212,False,solid,False
+BTC,30,bottom,regime,bull_normal,ALL,639,54.4,0.4335,0.3956,0.4722,0.0766,-0.02601,0.01674,False,solid,False
+BTC,30,bottom,regime,bull_normal,score<50,639,54.4,0.4335,0.3956,0.4722,0.0766,-0.02601,0.01674,False,solid,False
+BTC,30,bottom,regime,range_high,ALL,214,34.2,0.5421,0.4751,0.6075,0.13240000000000002,0.00661,0.0011,False,solid,False
+BTC,30,bottom,regime,range_high,score<50,213,34.4,0.5446,0.4775,0.6101,0.1326,0.00714,0.00115,False,solid,False
+BTC,30,bottom,regime,range_low,ALL,286,19.7,0.5944,0.5366,0.6497,0.11310000000000009,0.03609,0.0351,False,adequate,False
+BTC,30,bottom,regime,range_low,score<50,280,20.6,0.5929,0.5344,0.6488,0.11440000000000006,0.03642,0.03549,False,adequate,False
+BTC,30,bottom,regime,range_normal,ALL,592,66.8,0.6453,0.6059,0.6828,0.07689999999999997,0.08006,0.14221,False,solid,False
+BTC,30,bottom,regime,range_normal,score<50,588,65.7,0.6429,0.6033,0.6805,0.07720000000000005,0.08084,0.14216,False,solid,False
+BTC,30,top,regime,bear_high,score<50,250,115.0,0.42,0.3605,0.4819,0.12140000000000001,0.01823,0.02794,False,solid,False
+BTC,30,top,regime,bear_low,score<50,389,67.4,0.6195,0.5703,0.6664,0.09609999999999996,-0.03938,-0.04151,False,solid,False
+BTC,30,top,regime,bear_normal,score<50,256,34.6,0.4375,0.3781,0.4987,0.12059999999999998,0.01233,0.01065,False,solid,False
+BTC,30,top,regime,bull_high,score 50-69,50,11.8,0.44,0.3116,0.5769,0.2653,0.02749,0.11515,False,adequate,False
+BTC,30,top,regime,bull_high,score<50,227,77.5,0.4493,0.386,0.5144,0.12839999999999996,0.01222,0.06587,False,solid,False
+BTC,30,top,regime,bull_high,score>=70,70,23.8,0.1714,0.1009,0.2762,0.1753,0.21411,0.21555,False,adequate,False
+BTC,30,top,regime,bull_low,score<50,388,39.0,0.5129,0.4633,0.5623,0.09900000000000003,-0.00455,0.03515,False,solid,False
+BTC,30,top,regime,bull_normal,score 50-69,40,40.0,0.55,0.3983,0.6929,0.2946,-0.00489,0.04034,False,solid,False
+BTC,30,top,regime,bull_normal,score<50,582,66.6,0.5842,0.5437,0.6236,0.07990000000000008,-0.02966,0.01006,False,solid,False
+BTC,30,top,regime,bull_normal,score>=70,17,17.0,0.0,0.0,0.1843,0.1843,0.183,0.19002,False,adequate,False
+BTC,30,top,regime,range_high,score<50,214,34.2,0.4579,0.3925,0.5249,0.13240000000000002,0.00661,0.0011,False,solid,False
+BTC,30,top,regime,range_low,score<50,286,19.7,0.4056,0.3503,0.4634,0.11309999999999998,0.03609,0.0351,False,adequate,False
+BTC,30,top,regime,range_normal,score<50,590,67.5,0.3542,0.3167,0.3937,0.07700000000000001,0.08084,0.1428,False,solid,False
+BTC,90,bottom,regime,bear_high,ALL,250,20.7,0.592,0.5301,0.6511,0.121,0.09891,0.0974,False,adequate,False
+BTC,90,bottom,regime,bear_high,score 50-74,40,40.0,0.675,0.5202,0.7992,0.279,0.10021,0.13103,False,solid,False
+BTC,90,bottom,regime,bear_high,score<50,191,33.7,0.5812,0.5103,0.6488,0.13850000000000007,0.10724,0.07598,False,solid,False
+BTC,90,bottom,regime,bear_high,score>=50,59,48.8,0.6271,0.4995,0.7392,0.23969999999999997,0.04088,0.16672,False,solid,False
+BTC,90,bottom,regime,bear_high,score>=75,19,16.8,0.5263,0.3171,0.7267,0.4096,0.0087,0.24186,False,adequate,False
+BTC,90,bottom,regime,bear_low,ALL,389,19.4,0.4036,0.356,0.4531,0.09710000000000002,-0.13882,0.00571,False,adequate,False
+BTC,90,bottom,regime,bear_low,score<50,388,19.4,0.4046,0.357,0.4542,0.09720000000000001,-0.13852,0.00614,False,adequate,False
+BTC,90,bottom,regime,bear_normal,ALL,256,9.3,0.3789,0.3217,0.4397,0.118,-0.11239,0.09124,False,thin,True
+BTC,90,bottom,regime,bear_normal,score 50-74,13,5.8,0.6154,0.3552,0.8229,0.46769999999999995,0.25753,0.1233,False,thin,True
+BTC,90,bottom,regime,bear_normal,score<50,240,8.5,0.3708,0.3122,0.4335,0.12130000000000002,-0.11412,0.09302,False,thin,True
+BTC,90,bottom,regime,bear_normal,score>=50,16,5.6,0.5,0.28,0.72,0.43999999999999995,0.05641,0.06448,False,thin,True
+BTC,90,bottom,regime,bull_high,ALL,347,29.6,0.5735,0.5209,0.6244,0.10349999999999993,0.06663,0.19819,False,adequate,False
+BTC,90,bottom,regime,bull_high,score<50,347,29.6,0.5735,0.5209,0.6244,0.10349999999999993,0.06663,0.19819,False,adequate,False
+BTC,90,bottom,regime,bull_low,ALL,378,15.3,0.6587,0.6095,0.7047,0.09519999999999995,0.08527,0.21826,False,adequate,False
+BTC,90,bottom,regime,bull_low,score<50,378,15.3,0.6587,0.6095,0.7047,0.09519999999999995,0.08527,0.21826,False,adequate,False
+BTC,90,bottom,regime,bull_normal,ALL,620,32.4,0.4952,0.456,0.5344,0.07839999999999997,-0.00157,0.14168,False,solid,False
+BTC,90,bottom,regime,bull_normal,score<50,620,32.4,0.4952,0.456,0.5344,0.07839999999999997,-0.00157,0.14168,False,solid,False
+BTC,90,bottom,regime,range_high,ALL,203,18.4,0.601,0.5323,0.6659,0.13360000000000005,0.20479,0.0805,False,adequate,False
+BTC,90,bottom,regime,range_high,score<50,202,18.5,0.599,0.5302,0.6641,0.13390000000000002,0.19996,0.07931,False,adequate,False
+BTC,90,bottom,regime,range_low,ALL,286,10.8,0.507,0.4493,0.5645,0.11520000000000002,0.00812,0.10909,False,adequate,False
+BTC,90,bottom,regime,range_low,score<50,280,11.1,0.5036,0.4454,0.5617,0.11629999999999996,0.00652,0.11057,False,adequate,False
+BTC,90,bottom,regime,range_normal,ALL,579,25.1,0.6269,0.5868,0.6654,0.0786,0.19166,0.36731,False,adequate,False
+BTC,90,bottom,regime,range_normal,score<50,575,25.2,0.6296,0.5894,0.6681,0.07869999999999999,0.19361,0.36927,False,adequate,False
+BTC,90,top,regime,bear_high,score<50,250,20.7,0.408,0.3489,0.4699,0.121,0.09891,0.0974,False,adequate,False
+BTC,90,top,regime,bear_low,score<50,389,19.4,0.5964,0.5469,0.644,0.09709999999999996,-0.13882,0.00571,False,adequate,False
+BTC,90,top,regime,bear_normal,score<50,256,9.3,0.6211,0.5603,0.6783,0.118,-0.11239,0.09124,False,thin,True
+BTC,90,top,regime,bull_high,score 50-69,50,20.0,0.66,0.5215,0.7756,0.2541,-0.10753,0.06965,False,adequate,False
+BTC,90,top,regime,bull_high,score<50,227,13.7,0.4229,0.3604,0.4879,0.1275,0.06821,0.15256,False,adequate,False
+BTC,90,top,regime,bull_high,score>=70,70,10.1,0.2714,0.1812,0.3854,0.20420000000000002,0.46483,0.43797,False,adequate,False
+BTC,90,top,regime,bull_low,score<50,371,14.7,0.3369,0.2907,0.3865,0.0958,0.08578,0.22614,False,adequate,False
+BTC,90,top,regime,bull_normal,score 50-69,40,40.0,0.625,0.4703,0.7578,0.28750000000000003,-0.09173,0.12547,False,solid,False
+BTC,90,top,regime,bull_normal,score<50,563,37.0,0.5115,0.4703,0.5526,0.08229999999999998,-0.0035,0.11541,False,solid,False
+BTC,90,top,regime,bull_normal,score>=70,17,17.0,0.0,0.0,0.1843,0.1843,1.02785,1.04991,False,adequate,False
+BTC,90,top,regime,range_high,score<50,203,18.4,0.399,0.3341,0.4677,0.1336,0.20479,0.0805,False,adequate,False
+BTC,90,top,regime,range_low,score<50,286,10.8,0.493,0.4355,0.5507,0.11519999999999997,0.00812,0.10909,False,adequate,False
+BTC,90,top,regime,range_normal,score<50,577,25.0,0.3726,0.3341,0.4128,0.07869999999999999,0.19166,0.36864,False,adequate,False
+ETH,7,bottom,regime,bear_high,ALL,341,322.3,0.5337,0.4807,0.586,0.10529999999999995,0.0097,0.01865,False,solid,False
+ETH,7,bottom,regime,bear_high,score 50-74,63,63.0,0.4603,0.3431,0.5821,0.23899999999999993,-0.00746,0.00985,False,solid,False
+ETH,7,bottom,regime,bear_high,score<50,266,206.1,0.5414,0.4813,0.6002,0.11889999999999995,0.0099,0.01948,False,solid,False
+ETH,7,bottom,regime,bear_high,score>=50,75,75.0,0.5067,0.396,0.6167,0.2207,0.00775,0.01571,False,solid,False
+ETH,7,bottom,regime,bear_high,score>=75,12,12.0,0.75,0.4677,0.9111,0.4434,0.0493,0.04646,False,adequate,False
+ETH,7,bottom,regime,bear_low,ALL,365,78.8,0.4384,0.3884,0.4896,0.10119999999999996,-0.01136,-0.01051,False,solid,False
+ETH,7,bottom,regime,bear_low,score 50-74,18,18.0,0.1111,0.031,0.328,0.29700000000000004,-0.06918,-0.12141,False,adequate,False
+ETH,7,bottom,regime,bear_low,score<50,347,86.0,0.4553,0.4037,0.5079,0.10420000000000001,-0.0074,-0.00476,False,solid,False
+ETH,7,bottom,regime,bear_low,score>=50,18,18.0,0.1111,0.031,0.328,0.29700000000000004,-0.06918,-0.12141,False,adequate,False
+ETH,7,bottom,regime,bear_normal,ALL,326,117.9,0.4816,0.4279,0.5357,0.10779999999999995,-0.0039,-0.0067,False,solid,False
+ETH,7,bottom,regime,bear_normal,score 50-74,37,23.1,0.4324,0.2867,0.5909,0.30419999999999997,-0.01611,-0.01866,False,adequate,False
+ETH,7,bottom,regime,bear_normal,score<50,285,90.2,0.4842,0.4268,0.5421,0.11530000000000001,-0.00189,-0.00451,False,solid,False
+ETH,7,bottom,regime,bear_normal,score>=50,41,21.4,0.4634,0.3206,0.6125,0.29190000000000005,-0.00924,-0.02194,False,adequate,False
+ETH,7,bottom,regime,bull_high,ALL,282,111.2,0.4362,0.3795,0.4945,0.11499999999999999,-0.01004,-0.00406,False,solid,False
+ETH,7,bottom,regime,bull_high,score<50,282,111.2,0.4362,0.3795,0.4945,0.11499999999999999,-0.01004,-0.00406,False,solid,False
+ETH,7,bottom,regime,bull_low,ALL,358,42.0,0.4777,0.4264,0.5294,0.10299999999999998,-0.0061,0.01007,False,solid,False
+ETH,7,bottom,regime,bull_low,score<50,358,42.0,0.4777,0.4264,0.5294,0.10299999999999998,-0.0061,0.01007,False,solid,False
+ETH,7,bottom,regime,bull_normal,ALL,602,107.8,0.5066,0.4668,0.5464,0.0796,0.00048,0.01411,False,solid,False
+ETH,7,bottom,regime,bull_normal,score<50,602,107.8,0.5066,0.4668,0.5464,0.0796,0.00048,0.01411,False,solid,False
+ETH,7,bottom,regime,range_high,ALL,176,176.0,0.4716,0.3992,0.5452,0.14600000000000002,-0.0028,-0.01324,False,solid,False
+ETH,7,bottom,regime,range_high,score 50-74,11,11.0,0.0,0.0,0.2588,0.2588,-0.02937,-0.04053,False,adequate,False
+ETH,7,bottom,regime,range_high,score<50,162,162.0,0.5,0.4239,0.5761,0.15219999999999995,-7e-05,-0.01203,False,solid,False
+ETH,7,bottom,regime,range_high,score>=50,14,14.0,0.1429,0.0401,0.3994,0.35929999999999995,-0.022,-0.02717,False,adequate,False
+ETH,7,bottom,regime,range_low,ALL,303,80.6,0.4785,0.4229,0.5347,0.11179999999999995,-0.0049,-0.00071,False,solid,False
+ETH,7,bottom,regime,range_low,score<50,303,80.6,0.4785,0.4229,0.5347,0.11179999999999995,-0.0049,-0.00071,False,solid,False
+ETH,7,bottom,regime,range_normal,ALL,638,238.6,0.5611,0.5224,0.5992,0.07679999999999998,0.01764,0.02688,False,solid,False
+ETH,7,bottom,regime,range_normal,score 50-74,26,17.5,0.5385,0.3546,0.7124,0.3578,0.02764,0.03869,False,adequate,False
+ETH,7,bottom,regime,range_normal,score<50,610,291.1,0.5623,0.5227,0.6012,0.0784999999999999,0.017,0.0266,False,solid,False
+ETH,7,bottom,regime,range_normal,score>=50,28,16.1,0.5357,0.3581,0.7047,0.3466,0.02147,0.03291,False,adequate,False
+ETH,7,top,regime,bear_high,score<50,341,322.3,0.4663,0.414,0.5193,0.1053,0.0097,0.01865,False,solid,False
+ETH,7,top,regime,bear_low,score<50,365,78.8,0.5616,0.5104,0.6116,0.10120000000000007,-0.01136,-0.01051,False,solid,False
+ETH,7,top,regime,bear_normal,score<50,326,117.9,0.5184,0.4643,0.5721,0.10780000000000006,-0.0039,-0.0067,False,solid,False
+ETH,7,top,regime,bull_high,score 50-69,16,16.0,0.5625,0.3318,0.769,0.43720000000000003,-0.03929,-0.03731,False,adequate,False
+ETH,7,top,regime,bull_high,score<50,220,121.0,0.6091,0.5433,0.6712,0.1279,-0.01306,-0.01109,False,solid,False
+ETH,7,top,regime,bull_high,score>=70,46,46.0,0.3478,0.2268,0.4923,0.2655,0.04333,0.0411,False,solid,False
+ETH,7,top,regime,bull_low,score 50-69,13,13.0,0.3846,0.1771,0.6448,0.4677,0.04199,0.02877,False,adequate,False
+ETH,7,top,regime,bull_low,score<50,342,42.5,0.5292,0.4763,0.5815,0.10520000000000002,-0.00676,0.00877,False,solid,False
+ETH,7,top,regime,bull_normal,score 50-69,73,73.0,0.3425,0.2439,0.4567,0.2128,0.0453,0.06192,False,solid,False
+ETH,7,top,regime,bull_normal,score<50,478,100.6,0.5209,0.4761,0.5654,0.08929999999999999,-0.00595,0.00133,False,solid,False
+ETH,7,top,regime,bull_normal,score>=70,51,51.0,0.451,0.3227,0.5862,0.26350000000000007,0.02167,0.06542,False,solid,False
+ETH,7,top,regime,range_high,score<50,176,176.0,0.5284,0.4548,0.6008,0.14600000000000002,-0.0028,-0.01324,False,solid,False
+ETH,7,top,regime,range_low,score<50,303,80.6,0.5215,0.4653,0.5771,0.11179999999999995,-0.0049,-0.00071,False,solid,False
+ETH,7,top,regime,range_normal,score<50,630,235.3,0.4333,0.3952,0.4723,0.0771,0.01841,0.02781,False,solid,False
+ETH,30,bottom,regime,bear_high,ALL,340,56.5,0.5529,0.4998,0.6049,0.10509999999999997,0.02818,0.09619,False,solid,False
+ETH,30,bottom,regime,bear_high,score 50-74,62,62.0,0.8065,0.6915,0.8857,0.19420000000000004,0.16432,0.19213,False,solid,False
+ETH,30,bottom,regime,bear_high,score<50,266,41.6,0.4887,0.4292,0.5485,0.11929999999999996,-0.00401,0.06838,False,solid,False
+ETH,30,bottom,regime,bear_high,score>=50,74,64.0,0.7838,0.6773,0.8623,0.18499999999999994,0.17756,0.19615,False,solid,False
+ETH,30,bottom,regime,bear_high,score>=75,12,9.0,0.6667,0.3906,0.8619,0.4713,0.3058,0.21694,False,thin,True
+ETH,30,bottom,regime,bear_low,ALL,365,21.1,0.4521,0.4018,0.5033,0.10149999999999998,-0.06067,-0.03416,False,adequate,False
+ETH,30,bottom,regime,bear_low,score 50-74,18,18.0,0.1111,0.031,0.328,0.29700000000000004,-0.35286,-0.2779,False,adequate,False
+ETH,30,bottom,regime,bear_low,score<50,347,22.6,0.4697,0.4178,0.5223,0.10449999999999998,-0.04864,-0.02151,False,adequate,False
+ETH,30,bottom,regime,bear_low,score>=50,18,18.0,0.1111,0.031,0.328,0.29700000000000004,-0.35286,-0.2779,False,adequate,False
+ETH,30,bottom,regime,bear_normal,ALL,326,27.1,0.6166,0.5627,0.6677,0.10499999999999998,0.06204,0.06949,False,adequate,False
+ETH,30,bottom,regime,bear_normal,score 50-74,37,37.0,0.5946,0.4349,0.7365,0.30160000000000003,0.03162,-0.01566,False,solid,False
+ETH,30,bottom,regime,bear_normal,score<50,285,35.1,0.6211,0.5635,0.6754,0.1119,0.06429,0.08237,False,solid,False
+ETH,30,bottom,regime,bear_normal,score>=50,41,41.0,0.5854,0.4337,0.7224,0.28870000000000007,0.03162,-0.02,False,solid,False
+ETH,30,bottom,regime,bull_high,ALL,282,39.4,0.4858,0.4281,0.5439,0.11580000000000007,-0.00634,0.06644,False,solid,False
+ETH,30,bottom,regime,bull_high,score<50,282,39.4,0.4858,0.4281,0.5439,0.11580000000000007,-0.00634,0.06644,False,solid,False
+ETH,30,bottom,regime,bull_low,ALL,358,12.8,0.4385,0.3881,0.4903,0.10220000000000001,-0.02291,0.04277,False,adequate,False
+ETH,30,bottom,regime,bull_low,score<50,358,12.8,0.4385,0.3881,0.4903,0.10220000000000001,-0.02291,0.04277,False,adequate,False
+ETH,30,bottom,regime,bull_normal,ALL,600,24.8,0.4867,0.4469,0.5266,0.07969999999999994,-0.00549,0.05093,False,adequate,False
+ETH,30,bottom,regime,bull_normal,score<50,600,24.8,0.4867,0.4469,0.5266,0.07969999999999994,-0.00549,0.05093,False,adequate,False
+ETH,30,bottom,regime,range_high,ALL,169,27.9,0.4911,0.4168,0.5659,0.14909999999999995,-0.007,-0.03418,False,adequate,False
+ETH,30,bottom,regime,range_high,score<50,161,25.0,0.4845,0.4085,0.5611,0.15260000000000007,-0.0071,-0.0369,False,adequate,False
+ETH,30,bottom,regime,range_low,ALL,303,32.6,0.505,0.4489,0.5608,0.11189999999999994,0.00162,0.02228,False,solid,False
+ETH,30,bottom,regime,range_low,score<50,303,32.6,0.505,0.4489,0.5608,0.11189999999999994,0.00162,0.02228,False,solid,False
+ETH,30,bottom,regime,range_normal,ALL,625,75.6,0.5648,0.5257,0.6032,0.07750000000000001,0.02754,0.09291,False,solid,False
+ETH,30,bottom,regime,range_normal,score 50-74,20,8.7,0.75,0.5313,0.8881,0.3568,0.13224,0.40623,False,thin,True
+ETH,30,bottom,regime,range_normal,score<50,603,65.1,0.5589,0.519,0.598,0.07899999999999996,0.02333,0.08293,False,solid,False
+ETH,30,bottom,regime,range_normal,score>=50,22,8.0,0.7273,0.5185,0.8685,0.3500000000000001,0.10213,0.36652,False,thin,True
+ETH,30,top,regime,bear_high,score<50,340,56.5,0.4471,0.3951,0.5002,0.10509999999999997,0.02818,0.09619,False,solid,False
+ETH,30,top,regime,bear_low,score<50,365,21.1,0.5479,0.4967,0.5982,0.10149999999999998,-0.06067,-0.03416,False,adequate,False
+ETH,30,top,regime,bear_normal,score<50,326,27.1,0.3834,0.3323,0.4373,0.10500000000000004,0.06204,0.06949,False,adequate,False
+ETH,30,top,regime,bull_high,score 50-69,16,6.0,0.375,0.1848,0.6136,0.42880000000000007,0.15773,0.28328,False,thin,True
+ETH,30,top,regime,bull_high,score<50,220,40.3,0.5909,0.5249,0.6538,0.12890000000000001,-0.03779,0.02016,False,solid,False
+ETH,30,top,regime,bull_high,score>=70,46,11.3,0.1957,0.1065,0.3317,0.2252,0.13331,0.21235,False,adequate,False
+ETH,30,top,regime,bull_low,score 50-69,13,13.0,0.4615,0.2321,0.7086,0.47650000000000003,0.19535,0.05441,False,adequate,False
+ETH,30,top,regime,bull_low,score<50,342,12.6,0.5673,0.5143,0.6187,0.10440000000000005,-0.0241,0.04158,False,adequate,False
+ETH,30,top,regime,bull_normal,score 50-69,73,37.6,0.2055,0.1287,0.3117,0.18299999999999997,0.25453,0.31351,False,solid,False
+ETH,30,top,regime,bull_normal,score<50,476,19.9,0.5504,0.5055,0.5945,0.08900000000000008,-0.02442,0.01005,False,adequate,False
+ETH,30,top,regime,bull_normal,score>=70,51,19.0,0.6078,0.4708,0.7297,0.2589,-0.09036,0.05661,False,adequate,False
+ETH,30,top,regime,range_high,score<50,169,27.9,0.5089,0.4341,0.5832,0.14910000000000007,-0.007,-0.03418,False,adequate,False
+ETH,30,top,regime,range_low,score<50,303,32.6,0.495,0.4392,0.5511,0.11190000000000005,0.00162,0.02228,False,solid,False
+ETH,30,top,regime,range_normal,score<50,617,74.3,0.4295,0.391,0.4689,0.07789999999999997,0.03055,0.09851,False,solid,False
+ETH,90,bottom,regime,bear_high,ALL,340,25.9,0.7588,0.7106,0.8012,0.09060000000000001,0.23921,0.27349,False,adequate,False
+ETH,90,bottom,regime,bear_high,score 50-74,62,62.0,0.7903,0.6736,0.8732,0.1996,0.13569,0.22266,False,solid,False
+ETH,90,bottom,regime,bear_high,score<50,266,20.9,0.7444,0.6887,0.793,0.10430000000000006,0.26646,0.28083,False,adequate,False
+ETH,90,bottom,regime,bear_high,score>=50,74,74.0,0.8108,0.7071,0.8838,0.17670000000000008,0.155,0.24711,False,solid,False
+ETH,90,bottom,regime,bear_high,score>=75,12,12.0,0.9167,0.6461,0.9851,0.33899999999999997,0.32525,0.37339,False,adequate,False
+ETH,90,bottom,regime,bear_low,ALL,365,19.8,0.5178,0.4666,0.5686,0.10199999999999998,0.02847,0.04078,False,adequate,False
+ETH,90,bottom,regime,bear_low,score 50-74,18,10.1,0.1667,0.0584,0.3922,0.3338,-0.31732,-0.19552,False,adequate,False
+ETH,90,bottom,regime,bear_low,score<50,347,22.4,0.536,0.4834,0.5878,0.10439999999999999,0.05958,0.05303,False,adequate,False
+ETH,90,bottom,regime,bear_low,score>=50,18,10.1,0.1667,0.0584,0.3922,0.3338,-0.31732,-0.19552,False,adequate,False
+ETH,90,bottom,regime,bear_normal,ALL,326,38.9,0.5276,0.4734,0.5812,0.10780000000000006,0.04823,0.13769,False,solid,False
+ETH,90,bottom,regime,bear_normal,score 50-74,37,37.0,0.4054,0.2635,0.5651,0.30160000000000003,-0.07839,-0.04698,False,solid,False
+ETH,90,bottom,regime,bear_normal,score<50,285,53.2,0.5404,0.4823,0.5973,0.11500000000000005,0.06149,0.15937,False,solid,False
+ETH,90,bottom,regime,bear_normal,score>=50,41,41.0,0.439,0.2989,0.5896,0.2907,-0.0574,-0.01306,False,solid,False
+ETH,90,bottom,regime,bull_high,ALL,282,11.1,0.7234,0.6685,0.7723,0.1038,0.35095,0.36752,False,adequate,False
+ETH,90,bottom,regime,bull_high,score<50,282,11.1,0.7234,0.6685,0.7723,0.1038,0.35095,0.36752,False,adequate,False
+ETH,90,bottom,regime,bull_low,ALL,329,9.7,0.4468,0.394,0.5008,0.1068,-0.03812,0.27714,False,thin,True
+ETH,90,bottom,regime,bull_low,score<50,329,9.7,0.4468,0.394,0.5008,0.1068,-0.03812,0.27714,False,thin,True
+ETH,90,bottom,regime,bull_normal,ALL,592,18.8,0.4966,0.4565,0.5368,0.08030000000000004,-0.00445,0.14519,False,adequate,False
+ETH,90,bottom,regime,bull_normal,score<50,592,18.8,0.4966,0.4565,0.5368,0.08030000000000004,-0.00445,0.14519,False,adequate,False
+ETH,90,bottom,regime,range_high,ALL,158,11.8,0.5823,0.5043,0.6563,0.15200000000000002,0.11969,0.06111,False,adequate,False
+ETH,90,bottom,regime,range_high,score<50,150,11.4,0.56,0.48,0.637,0.15700000000000003,0.11969,0.0564,False,adequate,False
+ETH,90,bottom,regime,range_low,ALL,300,17.4,0.6133,0.5571,0.6667,0.10959999999999992,0.15323,0.1223,False,adequate,False
+ETH,90,bottom,regime,range_low,score<50,300,17.4,0.6133,0.5571,0.6667,0.10959999999999992,0.15323,0.1223,False,adequate,False
+ETH,90,bottom,regime,range_normal,ALL,616,19.8,0.3961,0.3582,0.4353,0.0771,-0.18176,0.17185,False,adequate,False
+ETH,90,bottom,regime,range_normal,score 50-74,20,16.2,0.8,0.584,0.9193,0.33530000000000004,0.14226,0.09124,False,adequate,False
+ETH,90,bottom,regime,range_normal,score<50,594,17.4,0.3822,0.344,0.4219,0.07790000000000002,-0.19486,0.17491,False,adequate,False
+ETH,90,bottom,regime,range_normal,score>=50,22,14.4,0.7727,0.5656,0.8988,0.33320000000000005,0.14226,0.08926,False,adequate,False
+ETH,90,top,regime,bear_high,score<50,340,25.9,0.2412,0.1988,0.2894,0.09059999999999999,0.23921,0.27349,False,adequate,False
+ETH,90,top,regime,bear_low,score<50,365,19.8,0.4822,0.4314,0.5334,0.10199999999999998,0.02847,0.04078,False,adequate,False
+ETH,90,top,regime,bear_normal,score<50,326,38.9,0.4724,0.4188,0.5266,0.10779999999999995,0.04823,0.13769,False,solid,False
+ETH,90,top,regime,bull_high,score 50-69,16,8.6,0.3125,0.1416,0.556,0.41440000000000005,0.92936,0.81587,False,thin,True
+ETH,90,top,regime,bull_high,score<50,220,8.8,0.3273,0.2687,0.3918,0.12309999999999999,0.22551,0.22189,False,thin,True
+ETH,90,top,regime,bull_high,score>=70,46,46.0,0.0217,0.0038,0.1134,0.1096,0.99279,0.90804,False,solid,False
+ETH,90,top,regime,bull_low,score 50-69,13,13.0,0.2308,0.0818,0.5026,0.42080000000000006,0.23613,0.63321,False,adequate,False
+ETH,90,top,regime,bull_low,score<50,313,9.7,0.5687,0.5133,0.6224,0.10909999999999997,-0.04848,0.26425,False,thin,True
+ETH,90,top,regime,bull_normal,score 50-69,73,11.4,0.2603,0.1734,0.3711,0.1977,0.13344,0.35517,False,adequate,False
+ETH,90,top,regime,bull_normal,score<50,468,14.7,0.547,0.5017,0.5915,0.08979999999999999,-0.10276,0.08027,False,adequate,False
+ETH,90,top,regime,bull_normal,score>=70,51,15.0,0.451,0.3227,0.5862,0.26350000000000007,0.03922,0.44042,False,adequate,False
+ETH,90,top,regime,range_high,score<50,158,11.8,0.4177,0.3437,0.4957,0.15199999999999997,0.11969,0.06111,False,adequate,False
+ETH,90,top,regime,range_low,score<50,300,17.4,0.3867,0.3333,0.4429,0.10960000000000003,0.15323,0.1223,False,adequate,False
+ETH,90,top,regime,range_normal,score<50,608,19.4,0.5987,0.5592,0.6369,0.07769999999999999,-0.17661,0.17757,False,adequate,False
+SOL,7,bottom,regime,bear_high,ALL,169,50.9,0.432,0.3596,0.5073,0.1477,-0.01565,-0.00633,False,solid,False
+SOL,7,bottom,regime,bear_high,score 50-74,67,53.4,0.3284,0.2279,0.4474,0.21950000000000003,-0.02581,-0.02263,False,solid,False
+SOL,7,bottom,regime,bear_high,score<50,78,42.1,0.4487,0.3433,0.5589,0.21559999999999996,-0.01331,-0.00768,False,solid,False
+SOL,7,bottom,regime,bear_high,score>=50,91,91.0,0.4176,0.3216,0.5202,0.1986,-0.01623,-0.00517,False,solid,False
+SOL,7,bottom,regime,bear_high,score>=75,24,24.0,0.6667,0.4671,0.8203,0.3532,0.02415,0.04355,False,adequate,False
+SOL,7,bottom,regime,bear_low,ALL,317,85.4,0.429,0.3757,0.484,0.10830000000000001,-0.01418,-0.01588,False,solid,False
+SOL,7,bottom,regime,bear_low,score 50-74,29,29.0,0.3448,0.1994,0.5266,0.32719999999999994,-0.01823,-0.02599,False,adequate,False
+SOL,7,bottom,regime,bear_low,score<50,283,88.5,0.4276,0.3713,0.4858,0.11449999999999999,-0.01418,-0.02176,False,solid,False
+SOL,7,bottom,regime,bear_low,score>=50,34,34.0,0.4412,0.2888,0.6055,0.31670000000000004,-0.01144,0.03309,False,solid,False
+SOL,7,bottom,regime,bear_normal,ALL,259,89.3,0.529,0.4682,0.5889,0.12069999999999997,0.0066,0.02228,False,solid,False
+SOL,7,bottom,regime,bear_normal,score 50-74,37,37.0,0.4324,0.2867,0.5909,0.30419999999999997,-0.03117,0.0587,False,solid,False
+SOL,7,bottom,regime,bear_normal,score<50,213,67.1,0.5446,0.4775,0.6101,0.1326,0.00756,0.01746,False,solid,False
+SOL,7,bottom,regime,bear_normal,score>=50,46,46.0,0.4565,0.3215,0.5982,0.27669999999999995,-0.0203,0.04459,False,solid,False
+SOL,7,bottom,regime,bull_high,ALL,168,39.0,0.4762,0.402,0.5514,0.14939999999999998,-0.01996,0.01732,False,solid,False
+SOL,7,bottom,regime,bull_high,score<50,168,39.0,0.4762,0.402,0.5514,0.14939999999999998,-0.01996,0.01732,False,solid,False
+SOL,7,bottom,regime,bull_low,ALL,216,21.6,0.4537,0.3887,0.5203,0.1316,-0.03068,0.03752,False,adequate,False
+SOL,7,bottom,regime,bull_low,score<50,216,21.6,0.4537,0.3887,0.5203,0.1316,-0.03068,0.03752,False,adequate,False
+SOL,7,bottom,regime,bull_normal,ALL,397,110.8,0.4458,0.3977,0.495,0.0973,-0.01321,0.01028,False,solid,False
+SOL,7,bottom,regime,bull_normal,score<50,397,110.8,0.4458,0.3977,0.495,0.0973,-0.01321,0.01028,False,solid,False
+SOL,7,bottom,regime,range_high,ALL,75,75.0,0.48,0.3707,0.5913,0.22060000000000007,-0.00316,-0.00081,False,solid,False
+SOL,7,bottom,regime,range_high,score<50,71,71.0,0.4507,0.3405,0.566,0.22549999999999992,-0.00482,-0.00199,False,solid,False
+SOL,7,bottom,regime,range_low,ALL,220,41.7,0.5591,0.493,0.6231,0.1301,0.01217,0.03466,False,solid,False
+SOL,7,bottom,regime,range_low,score<50,220,41.7,0.5591,0.493,0.6231,0.1301,0.01217,0.03466,False,solid,False
+SOL,7,bottom,regime,range_normal,ALL,480,93.1,0.5167,0.472,0.5611,0.08910000000000007,0.0033,0.04198,False,solid,False
+SOL,7,bottom,regime,range_normal,score 50-74,29,14.3,0.6897,0.5077,0.8272,0.3195,0.11753,0.15542,False,adequate,False
+SOL,7,bottom,regime,range_normal,score<50,451,106.2,0.5055,0.4595,0.5514,0.09189999999999998,0.00165,0.03468,False,solid,False
+SOL,7,bottom,regime,range_normal,score>=50,29,14.3,0.6897,0.5077,0.8272,0.3195,0.11753,0.15542,False,adequate,False
+SOL,7,top,regime,bear_high,score<50,169,50.9,0.568,0.4927,0.6404,0.14769999999999994,-0.01565,-0.00633,False,solid,False
+SOL,7,top,regime,bear_low,score<50,317,85.4,0.571,0.516,0.6243,0.10829999999999995,-0.01418,-0.01588,False,solid,False
+SOL,7,top,regime,bear_normal,score<50,259,89.3,0.471,0.4111,0.5318,0.12070000000000003,0.0066,0.02228,False,solid,False
+SOL,7,top,regime,bull_high,score 50-69,65,65.0,0.3077,0.2089,0.428,0.2191,0.05637,0.08688,False,solid,False
+SOL,7,top,regime,bull_high,score<50,95,72.2,0.6526,0.5526,0.7408,0.18820000000000003,-0.03906,-0.02318,False,solid,False
+SOL,7,top,regime,bull_low,score 50-69,35,25.2,0.4,0.2555,0.5643,0.3088,0.02278,0.11703,False,adequate,False
+SOL,7,top,regime,bull_low,score<50,168,30.3,0.5952,0.5197,0.6665,0.14679999999999993,-0.04915,0.00681,False,solid,False
+SOL,7,top,regime,bull_low,score>=70,13,9.1,0.3077,0.1268,0.5763,0.4495,0.11514,0.2204,False,thin,True
+SOL,7,top,regime,bull_normal,score 50-69,56,56.0,0.5893,0.4588,0.7083,0.24950000000000006,-0.0519,-0.01443,False,solid,False
+SOL,7,top,regime,bull_normal,score<50,298,71.1,0.5436,0.4869,0.5993,0.11240000000000006,-0.00878,0.00965,False,solid,False
+SOL,7,top,regime,bull_normal,score>=70,43,43.0,0.5814,0.4333,0.7162,0.28289999999999993,-0.01876,0.04676,False,solid,False
+SOL,7,top,regime,range_high,score<50,73,73.0,0.5342,0.421,0.6441,0.22310000000000002,-0.00317,-0.00246,False,solid,False
+SOL,7,top,regime,range_low,score<50,195,35.3,0.4821,0.4129,0.5519,0.13899999999999996,0.0039,0.00685,False,solid,False
+SOL,7,top,regime,range_low,score>=70,18,18.0,0.1111,0.031,0.328,0.29700000000000004,0.23441,0.25082,False,adequate,False
+SOL,7,top,regime,range_normal,score 50-69,28,28.0,0.25,0.1268,0.4336,0.30679999999999996,0.12585,0.16198,False,adequate,False
+SOL,7,top,regime,range_normal,score<50,422,114.9,0.5095,0.4619,0.5569,0.09499999999999997,-0.00551,0.02634,False,solid,False
+SOL,7,top,regime,range_normal,score>=70,30,29.1,0.3333,0.1923,0.5122,0.31989999999999996,0.05237,0.14985,False,adequate,False
+SOL,30,bottom,regime,bear_high,ALL,169,67.5,0.4142,0.3426,0.4896,0.14699999999999996,-0.02638,-0.01514,False,solid,False
+SOL,30,bottom,regime,bear_high,score 50-74,67,67.0,0.4179,0.3074,0.5373,0.2299,-0.02638,-0.03672,False,solid,False
+SOL,30,bottom,regime,bear_high,score<50,78,32.2,0.4231,0.3196,0.5338,0.21420000000000006,-0.02525,0.01106,False,solid,False
+SOL,30,bottom,regime,bear_high,score>=50,91,83.7,0.4066,0.3114,0.5093,0.19789999999999996,-0.02638,-0.03759,False,solid,False
+SOL,30,bottom,regime,bear_high,score>=75,24,24.0,0.375,0.2116,0.5729,0.36129999999999995,-0.02573,-0.04003,False,adequate,False
+SOL,30,bottom,regime,bear_low,ALL,317,46.7,0.4164,0.3635,0.4714,0.1079,-0.03821,-0.02605,False,solid,False
+SOL,30,bottom,regime,bear_low,score 50-74,29,15.3,0.6552,0.4734,0.8006,0.3272,0.03026,0.13112,False,adequate,False
+SOL,30,bottom,regime,bear_low,score<50,283,40.3,0.3816,0.327,0.4395,0.11249999999999999,-0.05948,-0.06879,False,solid,False
+SOL,30,bottom,regime,bear_low,score>=50,34,15.1,0.7059,0.5383,0.8317,0.2934,0.03912,0.32972,False,adequate,False
+SOL,30,bottom,regime,bear_normal,ALL,259,24.5,0.5483,0.4874,0.6077,0.12030000000000002,0.03669,0.07963,False,adequate,False
+SOL,30,bottom,regime,bear_normal,score 50-74,37,19.3,0.6757,0.5146,0.8037,0.2891,0.25137,0.35027,False,adequate,False
+SOL,30,bottom,regime,bear_normal,score<50,213,14.7,0.5258,0.4589,0.5918,0.13290000000000002,0.01966,0.03367,False,adequate,False
+SOL,30,bottom,regime,bear_normal,score>=50,46,39.4,0.6522,0.5077,0.7732,0.26549999999999996,0.21782,0.29247,False,solid,False
+SOL,30,bottom,regime,bull_high,ALL,168,13.5,0.4464,0.3733,0.522,0.1487,-0.06797,0.02124,False,adequate,False
+SOL,30,bottom,regime,bull_high,score<50,168,13.5,0.4464,0.3733,0.522,0.1487,-0.06797,0.02124,False,adequate,False
+SOL,30,bottom,regime,bull_low,ALL,215,11.6,0.4884,0.4223,0.5548,0.13249999999999995,-0.02193,0.31892,False,adequate,False
+SOL,30,bottom,regime,bull_low,score<50,215,11.6,0.4884,0.4223,0.5548,0.13249999999999995,-0.02193,0.31892,False,adequate,False
+SOL,30,bottom,regime,bull_normal,ALL,396,33.3,0.4066,0.3593,0.4556,0.0963,-0.0795,0.04083,False,solid,False
+SOL,30,bottom,regime,bull_normal,score<50,396,33.3,0.4066,0.3593,0.4556,0.0963,-0.0795,0.04083,False,solid,False
+SOL,30,bottom,regime,range_high,ALL,67,32.2,0.5672,0.4481,0.679,0.23090000000000005,0.05903,0.44938,False,solid,False
+SOL,30,bottom,regime,range_high,score<50,67,32.2,0.5672,0.4481,0.679,0.23090000000000005,0.05903,0.44938,False,solid,False
+SOL,30,bottom,regime,range_low,ALL,218,7.2,0.5917,0.5255,0.6549,0.12940000000000007,0.10751,0.19393,False,thin,True
+SOL,30,bottom,regime,range_low,score<50,218,7.2,0.5917,0.5255,0.6549,0.12940000000000007,0.10751,0.19393,False,thin,True
+SOL,30,bottom,regime,range_normal,ALL,469,34.2,0.5693,0.5241,0.6134,0.08929999999999993,0.05302,0.22395,False,solid,False
+SOL,30,bottom,regime,range_normal,score 50-74,23,18.5,0.7391,0.5353,0.8745,0.33920000000000006,0.26441,0.69723,False,adequate,False
+SOL,30,bottom,regime,range_normal,score<50,446,33.2,0.5605,0.5142,0.6059,0.0917,0.04458,0.19954,False,solid,False
+SOL,30,bottom,regime,range_normal,score>=50,23,18.5,0.7391,0.5353,0.8745,0.33920000000000006,0.26441,0.69723,False,adequate,False
+SOL,30,top,regime,bear_high,score<50,169,67.5,0.5858,0.5104,0.6574,0.14700000000000002,-0.02638,-0.01514,False,solid,False
+SOL,30,top,regime,bear_low,score<50,317,46.7,0.5836,0.5286,0.6365,0.1079,-0.03821,-0.02605,False,solid,False
+SOL,30,top,regime,bear_normal,score<50,259,24.5,0.4517,0.3923,0.5126,0.12029999999999996,0.03669,0.07963,False,adequate,False
+SOL,30,top,regime,bull_high,score 50-69,65,12.7,0.3077,0.2089,0.428,0.2191,0.29001,0.28969,False,adequate,False
+SOL,30,top,regime,bull_high,score<50,95,22.7,0.7053,0.607,0.7875,0.1805,-0.24775,-0.1556,False,adequate,False
+SOL,30,top,regime,bull_low,score 50-69,35,10.4,0.3714,0.2317,0.5366,0.30489999999999995,0.12402,0.30542,False,adequate,False
+SOL,30,top,regime,bull_low,score<50,167,22.3,0.5569,0.4811,0.6301,0.14899999999999997,-0.10533,0.31054,False,adequate,False
+SOL,30,top,regime,bull_low,score>=70,13,9.1,0.3077,0.1268,0.5763,0.4495,0.45685,0.4629,False,thin,True
+SOL,30,top,regime,bull_normal,score 50-69,56,16.4,0.4464,0.3239,0.5759,0.25199999999999995,0.15269,0.17734,False,adequate,False
+SOL,30,top,regime,bull_normal,score<50,297,25.5,0.6128,0.5563,0.6664,0.11009999999999998,-0.08428,0.02679,False,adequate,False
+SOL,30,top,regime,bull_normal,score>=70,43,37.5,0.6512,0.5017,0.7758,0.2741,-0.11384,-0.03999,False,solid,False
+SOL,30,top,regime,range_high,score<50,65,36.2,0.4462,0.3317,0.5666,0.2349,0.05569,0.42337,False,solid,False
+SOL,30,top,regime,range_low,score<50,193,5.4,0.4611,0.3923,0.5315,0.1392,0.05676,0.08201,False,thin,True
+SOL,30,top,regime,range_low,score>=70,18,18.0,0.0,0.0,0.1759,0.1759,0.86368,0.92156,False,adequate,False
+SOL,30,top,regime,range_normal,score 50-69,28,28.0,0.2857,0.1525,0.4706,0.31810000000000005,0.30791,0.39959,False,adequate,False
+SOL,30,top,regime,range_normal,score<50,411,38.1,0.472,0.4242,0.5203,0.09609999999999996,0.02424,0.17601,False,solid,False
+SOL,30,top,regime,range_normal,score>=70,30,30.0,0.0,0.0,0.1135,0.1135,0.72236,0.71684,False,solid,False
+SOL,90,bottom,regime,bear_high,ALL,169,17.6,0.4911,0.4168,0.5659,0.14909999999999995,-0.01204,0.08399,False,adequate,False
+SOL,90,bottom,regime,bear_high,score 50-74,67,20.1,0.4478,0.3348,0.5664,0.23160000000000003,-0.0187,0.05323,False,adequate,False
+SOL,90,bottom,regime,bear_high,score<50,78,18.7,0.4231,0.3196,0.5338,0.21420000000000006,-0.04533,0.03543,False,adequate,False
+SOL,90,bottom,regime,bear_high,score>=50,91,19.5,0.5495,0.4473,0.6476,0.20029999999999998,0.00821,0.12562,False,adequate,False
+SOL,90,bottom,regime,bear_high,score>=75,24,10.3,0.8333,0.6415,0.9332,0.29170000000000007,0.17801,0.32769,False,adequate,False
+SOL,90,bottom,regime,bear_low,ALL,317,11.9,0.3817,0.3299,0.4363,0.1064,-0.13196,0.03171,False,adequate,False
+SOL,90,bottom,regime,bear_low,score 50-74,29,29.0,0.2414,0.1222,0.4211,0.29889999999999994,-0.13819,-0.16963,False,adequate,False
+SOL,90,bottom,regime,bear_low,score<50,283,13.0,0.3852,0.3304,0.443,0.11259999999999998,-0.13527,0.03321,False,adequate,False
+SOL,90,bottom,regime,bear_low,score>=50,34,29.4,0.3529,0.2149,0.5209,0.30600000000000005,-0.11327,0.01923,False,adequate,False
+SOL,90,bottom,regime,bear_normal,ALL,259,18.9,0.5328,0.472,0.5927,0.12070000000000003,0.05978,0.07985,False,adequate,False
+SOL,90,bottom,regime,bear_normal,score 50-74,37,21.0,0.6216,0.461,0.7594,0.29839999999999994,0.38289,0.26082,False,adequate,False
+SOL,90,bottom,regime,bear_normal,score<50,213,7.9,0.5164,0.4496,0.5827,0.1331,0.01205,0.04111,False,thin,True
+SOL,90,bottom,regime,bear_normal,score>=50,46,39.9,0.6087,0.4646,0.7361,0.27149999999999996,0.38824,0.25919,False,solid,False
+SOL,90,bottom,regime,bull_high,ALL,168,5.0,0.6845,0.6108,0.75,0.1392,0.81964,0.83843,False,thin,True
+SOL,90,bottom,regime,bull_high,score<50,168,5.0,0.6845,0.6108,0.75,0.1392,0.81964,0.83843,False,thin,True
+SOL,90,bottom,regime,bull_low,ALL,197,10.7,0.4518,0.3839,0.5215,0.13759999999999994,-0.08605,0.86436,False,adequate,False
+SOL,90,bottom,regime,bull_low,score<50,197,10.7,0.4518,0.3839,0.5215,0.13759999999999994,-0.08605,0.86436,False,adequate,False
+SOL,90,bottom,regime,bull_normal,ALL,379,14.1,0.4591,0.4096,0.5094,0.09979999999999994,-0.03403,0.26195,False,adequate,False
+SOL,90,bottom,regime,bull_normal,score<50,379,14.1,0.4591,0.4096,0.5094,0.09979999999999994,-0.03403,0.26195,False,adequate,False
+SOL,90,bottom,regime,range_high,ALL,57,16.8,0.8421,0.7264,0.9146,0.18819999999999992,0.14394,2.52362,False,adequate,False
+SOL,90,bottom,regime,range_high,score<50,57,16.8,0.8421,0.7264,0.9146,0.18819999999999992,0.14394,2.52362,False,adequate,False
+SOL,90,bottom,regime,range_low,ALL,218,20.4,0.7798,0.7202,0.8297,0.10950000000000004,0.17717,0.50789,False,adequate,False
+SOL,90,bottom,regime,range_low,score<50,218,20.4,0.7798,0.7202,0.8297,0.10950000000000004,0.17717,0.50789,False,adequate,False
+SOL,90,bottom,regime,range_normal,ALL,454,12.6,0.4868,0.4411,0.5327,0.09159999999999996,-0.03465,1.4236,False,adequate,False
+SOL,90,bottom,regime,range_normal,score 50-74,23,16.6,0.8696,0.6787,0.9546,0.27590000000000003,1.46851,4.48061,False,adequate,False
+SOL,90,bottom,regime,range_normal,score<50,431,12.5,0.4664,0.4198,0.5135,0.09369999999999995,-0.07713,1.26046,False,adequate,False
+SOL,90,bottom,regime,range_normal,score>=50,23,16.6,0.8696,0.6787,0.9546,0.27590000000000003,1.46851,4.48061,False,adequate,False
+SOL,90,top,regime,bear_high,score<50,169,17.6,0.5089,0.4341,0.5832,0.14910000000000007,-0.01204,0.08399,False,adequate,False
+SOL,90,top,regime,bear_low,score<50,317,11.9,0.6183,0.5637,0.6701,0.10640000000000005,-0.13196,0.03171,False,adequate,False
+SOL,90,top,regime,bear_normal,score<50,259,18.9,0.4672,0.4073,0.528,0.12070000000000003,0.05978,0.07985,False,adequate,False
+SOL,90,top,regime,bull_high,score 50-69,65,15.4,0.1077,0.0532,0.206,0.1528,0.91639,0.8769,False,adequate,False
+SOL,90,top,regime,bull_high,score<50,95,5.9,0.4737,0.3763,0.5731,0.19680000000000003,0.16703,0.82885,False,thin,True
+SOL,90,top,regime,bull_low,score 50-69,35,14.7,0.6571,0.4915,0.7917,0.30019999999999997,-0.43541,0.24017,False,adequate,False
+SOL,90,top,regime,bull_low,score<50,149,18.8,0.5436,0.4636,0.6215,0.15790000000000004,-0.0518,1.00525,False,adequate,False
+SOL,90,top,regime,bull_low,score>=70,13,9.1,0.3077,0.1268,0.5763,0.4495,0.8821,0.93004,False,thin,True
+SOL,90,top,regime,bull_normal,score 50-69,56,54.3,0.3929,0.2758,0.5237,0.24790000000000006,0.03125,0.13347,False,solid,False
+SOL,90,top,regime,bull_normal,score<50,280,8.9,0.5607,0.5021,0.6176,0.11550000000000005,-0.05894,0.33065,False,thin,True
+SOL,90,top,regime,bull_normal,score>=70,43,30.8,0.6047,0.4558,0.7363,0.28049999999999997,-0.11299,-0.01811,False,solid,False
+SOL,90,top,regime,range_high,score<50,55,16.5,0.1636,0.0886,0.2826,0.194,0.14383,2.36158,False,adequate,False
+SOL,90,top,regime,range_low,score<50,193,12.6,0.2487,0.193,0.3142,0.12119999999999997,0.15455,0.51067,False,adequate,False
+SOL,90,top,regime,range_low,score>=70,18,18.0,0.0,0.0,0.1759,0.1759,0.27529,0.38177,False,adequate,False
+SOL,90,top,regime,range_normal,score 50-69,28,6.3,0.3571,0.2071,0.5417,0.33459999999999995,1.07558,1.63108,False,thin,True
+SOL,90,top,regime,range_normal,score<50,396,12.9,0.5606,0.5114,0.6087,0.09730000000000005,-0.17165,1.33325,False,adequate,False
+SOL,90,top,regime,range_normal,score>=70,30,30.0,0.0333,0.0059,0.1667,0.1608,1.86415,2.42256,False,solid,False

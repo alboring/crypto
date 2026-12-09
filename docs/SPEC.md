@@ -202,7 +202,7 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 
 - 入口：底部导航新增「研究快照」标签页（`RadarDestination.RESEARCH`）。
 - 数据源：内置资产 `app/src/main/assets/research_bundle.json`，由研究流水线
-  `SRC/pipeline/run_app_bundle.py` 生成（约 193 KB），只读、冻结、带版本哈希。
+  `SRC/pipeline/run_app_bundle.py` 生成（约 254 KB），只读、冻结、带版本哈希。
 - **严格 JSON 门禁**：研究数据包必须是严格 RFC 8259 JSON。Python 导出端在序列化前递归
   把所有非有限浮点（`NaN` / `Inf` / `-Inf`）归一为 `null`，并以 `allow_nan=False` 写出，
   写完立即以 `json.loads(..., parse_constant=...)` 复核；`SRC/tests/` 下的门禁单测与
@@ -238,6 +238,7 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 11. **赔率卡兜底链**：赔率卡按当前币种的底部分（实时分，缺失时用快照 `baseline_bottom_score`）匹配条件表 —— 精细分数段（≥75 → `score>=75`、50..74 → `score 50-74`、<50 → `score<50`）→ 分数 ≥50 且精细段无数据时回退 `score>=50` → **跨币池化**（`symbol=ALL` 的 BTC+ETH+SOL 同 `regime_v2` 池化格：先精细段、再 ≥50 合并段）→ 本币该状态 `ALL` 全样本桶 → 池化 `ALL` 桶；卡片同时标出命中口径（分数段与样本天数、是否跨币池化）。因此 SOL 在 `range_high` 下命中 `score<50`（67 天样本）正常显示 56.72%，高分稀疏格则由跨币池化格兜底。
 9. **漂移监控卡（只读）**：显示 `DriftMonitor` 四态评估、已回填样本数、实测漂移与条件格期望漂移，并提供 CSV/JSON 导出。
 10. **AI 复盘近期实盘漂移（只读）**：仅用户显式点击触发；要求 API Key 非空且存在已回填 7/30 日结果的 Room `drift` 快照；输出 `discipline_check` 与 `counter_evidence`，不自动执行、不后台轮询、不接受档位建议。
+11. **条件格质量证据（App 1.3）**：赔率卡与研究台账里的每个条件格都自带 `n` / `n_eff` 与 Wilson 95% 区间；研究侧新增 `SRC/audit/check_conditional_cell_quality.py`，对全部可执行条件格逐格给出证据等级（充足 / 可用 / 偏薄 / 过薄），`n_eff < 10` 的格标为偏薄且不得单独作为结论展示，跨币池化格必须标注为合并口径。App 1.3 只刷新内置研究数据包（数据快照哈希随早期历史补源与质量审计而更新），交互与 1.2 相同。
 
 ### 6.3 AI 权限（与 §2.5 一致）
 
