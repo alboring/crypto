@@ -89,6 +89,7 @@ DATA/quality_reports/cross_source_consistency.md。
 | ETH_USD_daily.csv | Gate.io | ETH | 0 | - | 该区间无可达公开源，保留 0 行采集证据，不填充 |
 | ETH_USD_daily_bitfinex.csv | Bitfinex | ETH | 520 | 2016-03-09 .. 2017-08-17 | 独立交易所源，用于早期段交叉校验 |
 | ETH_USD_daily_cmc.csv | CoinMarketCap | ETH | 732 | 2015-08-07 .. 2017-08-17 | 覆盖上线首日；成交量为 24h USD 计价（volume_unit=usd_24h） |
+| ETH_USD_daily_kraken.csv | Kraken | ETH | 633 | 2015-08-07 .. 2017-05-05 | 由逐笔成交聚合为 UTC 日线（volume_unit=base） |
 
 **早期段跨源一致性（容差 1.0%）**：BTC Gate.io vs Bitfinex 1318 天，平均 0.028%、最大 9.026%、超 1% 10 天；ETH CoinMarketCap vs Bitfinex 512 天，平均 1.277%、中位 0.524%、最大 13.554%、超 1% 153 天。早期 ETH 各交易所价差本身很大，该数字如实公布、不做静默剔除；源敏感性（换源后结论是否改变）见
 REPORTS/audit/early_cycle_trend_vol_check.md 第 6 节。

@@ -406,3 +406,102 @@
 [2026-12-09T04:54:25Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
 [2026-12-09T04:54:26Z] conditional cell quality written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\conditional_cell_quality.md
 [2026-12-09T04:54:30Z] conditional statistics rows=1179 actionable=524
+[2026-12-09T05:43:48Z] kraken pages=10 trades=10000 days=181 cursor=2016-02-08
+[2026-12-09T05:44:52Z] kraken pages=20 trades=20000 days=193 cursor=2016-02-20
+[2026-12-09T05:45:57Z] kraken pages=30 trades=30000 days=206 cursor=2016-03-04
+[2026-12-09T05:47:00Z] kraken pages=40 trades=40000 days=210 cursor=2016-03-08
+[2026-12-09T05:48:02Z] kraken pages=50 trades=50000 days=216 cursor=2016-03-14
+[2026-12-09T05:49:04Z] kraken pages=60 trades=60000 days=220 cursor=2016-03-18
+[2026-12-09T05:50:04Z] kraken pages=70 trades=70000 days=231 cursor=2016-03-29
+[2026-12-09T05:51:07Z] kraken pages=80 trades=80000 days=245 cursor=2016-04-12
+[2026-12-09T05:52:13Z] kraken pages=90 trades=90000 days=260 cursor=2016-04-27
+[2026-12-09T05:53:15Z] kraken pages=100 trades=100000 days=279 cursor=2016-05-16
+[2026-12-09T05:54:19Z] kraken pages=110 trades=110000 days=287 cursor=2016-05-24
+[2026-12-09T05:55:22Z] kraken pages=120 trades=120000 days=297 cursor=2016-06-03
+[2026-12-09T05:56:25Z] kraken pages=130 trades=130000 days=308 cursor=2016-06-14
+[2026-12-09T05:57:30Z] kraken pages=140 trades=140000 days=311 cursor=2016-06-17
+[2026-12-09T05:58:35Z] kraken pages=150 trades=150000 days=312 cursor=2016-06-18
+[2026-12-09T05:59:30Z] kraken pages=160 trades=160000 days=315 cursor=2016-06-21
+[2026-12-09T06:00:33Z] kraken pages=170 trades=170000 days=318 cursor=2016-06-24
+[2026-12-09T06:01:38Z] kraken pages=180 trades=180000 days=324 cursor=2016-06-30
+[2026-12-09T06:02:41Z] kraken pages=190 trades=190000 days=335 cursor=2016-07-11
+[2026-12-09T06:03:49Z] kraken pages=200 trades=200000 days=345 cursor=2016-07-21
+[2026-12-09T06:04:53Z] kraken pages=210 trades=210000 days=350 cursor=2016-07-26
+[2026-12-09T06:05:58Z] kraken pages=220 trades=220000 days=356 cursor=2016-08-01
+[2026-12-09T06:08:04Z] kraken pages=230 trades=1000 days=358 cursor=2016-08-03
+[2026-12-09T06:09:09Z] kraken pages=240 trades=11000 days=366 cursor=2016-08-11
+[2026-12-09T06:10:15Z] kraken pages=250 trades=21000 days=387 cursor=2016-09-01
+[2026-12-09T06:11:22Z] kraken pages=260 trades=31000 days=406 cursor=2016-09-20
+[2026-12-09T06:12:27Z] kraken pages=270 trades=41000 days=427 cursor=2016-10-11
+[2026-12-09T06:13:34Z] kraken pages=280 trades=51000 days=445 cursor=2016-10-29
+[2026-12-09T06:14:33Z] kraken pages=290 trades=61000 days=459 cursor=2016-11-12
+[2026-12-09T06:15:32Z] kraken pages=300 trades=71000 days=477 cursor=2016-11-30
+[2026-12-09T06:16:30Z] kraken pages=310 trades=81000 days=485 cursor=2016-12-08
+[2026-12-09T06:17:31Z] kraken pages=320 trades=91000 days=504 cursor=2016-12-27
+[2026-12-09T06:18:31Z] kraken pages=330 trades=101000 days=512 cursor=2017-01-04
+[2026-12-09T06:19:31Z] kraken pages=340 trades=111000 days=516 cursor=2017-01-08
+[2026-12-09T06:20:31Z] kraken pages=350 trades=121000 days=529 cursor=2017-01-21
+[2026-12-09T06:21:33Z] kraken pages=360 trades=131000 days=548 cursor=2017-02-09
+[2026-12-09T06:22:33Z] kraken pages=370 trades=141000 days=562 cursor=2017-02-23
+[2026-12-09T06:23:35Z] kraken pages=380 trades=151000 days=568 cursor=2017-03-01
+[2026-12-09T06:24:36Z] kraken pages=390 trades=161000 days=570 cursor=2017-03-03
+[2026-12-09T06:25:37Z] kraken pages=400 trades=171000 days=576 cursor=2017-03-09
+[2026-12-09T06:26:37Z] kraken pages=410 trades=181000 days=579 cursor=2017-03-12
+[2026-12-09T06:27:38Z] kraken pages=420 trades=191000 days=580 cursor=2017-03-13
+[2026-12-09T06:28:39Z] kraken pages=430 trades=201000 days=582 cursor=2017-03-15
+[2026-12-09T06:29:39Z] kraken pages=440 trades=211000 days=583 cursor=2017-03-16
+[2026-12-09T06:30:38Z] kraken pages=450 trades=221000 days=584 cursor=2017-03-17
+[2026-12-09T06:31:38Z] kraken pages=460 trades=231000 days=585 cursor=2017-03-18
+[2026-12-09T06:32:40Z] kraken pages=470 trades=241000 days=587 cursor=2017-03-20
+[2026-12-09T06:33:41Z] kraken pages=480 trades=251000 days=590 cursor=2017-03-23
+[2026-12-09T06:34:41Z] kraken pages=490 trades=261000 days=592 cursor=2017-03-25
+[2026-12-09T06:35:42Z] kraken pages=500 trades=271000 days=595 cursor=2017-03-28
+[2026-12-09T06:36:43Z] kraken pages=510 trades=281000 days=597 cursor=2017-03-30
+[2026-12-09T06:37:43Z] kraken pages=520 trades=291000 days=600 cursor=2017-04-02
+[2026-12-09T06:38:44Z] kraken pages=530 trades=301000 days=602 cursor=2017-04-04
+[2026-12-09T06:39:44Z] kraken pages=540 trades=311000 days=606 cursor=2017-04-08
+[2026-12-09T06:40:45Z] kraken pages=550 trades=321000 days=610 cursor=2017-04-12
+[2026-12-09T06:41:45Z] kraken pages=560 trades=331000 days=613 cursor=2017-04-15
+[2026-12-09T06:42:47Z] kraken pages=570 trades=341000 days=618 cursor=2017-04-20
+[2026-12-09T06:43:48Z] kraken pages=580 trades=351000 days=624 cursor=2017-04-26
+[2026-12-09T06:44:48Z] kraken pages=590 trades=361000 days=626 cursor=2017-04-28
+[2026-12-09T06:45:48Z] kraken pages=600 trades=371000 days=626 cursor=2017-04-28
+[2026-12-09T06:46:49Z] kraken pages=610 trades=381000 days=627 cursor=2017-04-29
+[2026-12-09T06:47:50Z] kraken pages=620 trades=391000 days=628 cursor=2017-04-30
+[2026-12-09T06:48:51Z] kraken pages=630 trades=401000 days=629 cursor=2017-05-01
+[2026-12-09T06:49:52Z] kraken pages=640 trades=411000 days=629 cursor=2017-05-01
+[2026-12-09T06:50:57Z] kraken pages=650 trades=421000 days=630 cursor=2017-05-02
+[2026-12-09T06:52:33Z] kraken pages=660 trades=8000 days=631 cursor=2017-05-03
+[2026-12-09T06:53:37Z] kraken pages=670 trades=18000 days=632 cursor=2017-05-04
+[2026-12-09T06:54:40Z] kraken pages=680 trades=28000 days=632 cursor=2017-05-04
+[2026-12-09T06:55:43Z] kraken pages=690 trades=38000 days=633 cursor=2017-05-05
+[2026-12-09T06:57:02Z] kraken ETH pages=696 trades=0 days=633 complete=False coverage=2015-08-07 .. 2017-05-05 -> ETH_USD_daily_kraken.csv
+[2026-12-09T06:57:02Z] kraken checkpoint cleared
+[2026-12-09T06:57:17Z] panel BTC: rows=3399 funding_missing=867 fng_missing=168 baseline=PASS
+[2026-12-09T06:57:17Z] panel ETH: rows=3399 funding_missing=867 fng_missing=168 baseline=PASS
+[2026-12-09T06:57:17Z] panel SOL: rows=2309 funding_missing=33 fng_missing=0 baseline=PASS
+[2026-12-09T06:57:18Z] stage1 audit written
+[2026-12-09T06:57:21Z] conditional statistics rows=1179 actionable=524
+[2026-12-09T06:57:32Z] BTC early source Gate.io is not continuous up to 2017-08-16 - agreement only
+[2026-12-09T06:57:32Z] BTC early source Bitfinex is not continuous up to 2017-08-16 - agreement only
+[2026-12-09T06:57:32Z] ETH early source CoinMarketCap is not continuous up to 2017-08-16 - agreement only
+[2026-12-09T06:57:32Z] ETH early source Kraken is not continuous up to 2017-08-16 - agreement only
+[2026-12-09T06:57:32Z] ETH early source Bitfinex is not continuous up to 2017-08-16 - agreement only
+[2026-12-09T06:57:32Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
+[2026-12-09T06:57:33Z] conditional cell quality written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\conditional_cell_quality.md
+[2026-12-09T06:57:36Z] conditional statistics rows=1179 actionable=524
+[2026-12-09T06:57:52Z] BTC early rows=1325 (Gate.io) | full series rows=4723 (2014-01-01 .. 2026-12-06)
+[2026-12-09T06:57:52Z] BTC early source Bitfinex is not continuous up to 2017-08-17 - agreement only
+[2026-12-09T06:57:52Z] ETH early source CoinMarketCap is not continuous up to 2017-08-17 - agreement only
+[2026-12-09T06:57:52Z] ETH early source Kraken is not continuous up to 2017-08-17 - agreement only
+[2026-12-09T06:57:52Z] ETH early source Bitfinex is not continuous up to 2017-08-17 - agreement only
+[2026-12-09T06:57:52Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
+[2026-12-09T06:58:28Z] BTC early rows=1325 (Gate.io) | full series rows=4723 (2014-01-01 .. 2026-12-06)
+[2026-12-09T06:58:28Z] BTC early source Bitfinex: filled 7 gap days (previous close)
+[2026-12-09T06:58:28Z] BTC early rows=1318 (Bitfinex) | full series rows=4723 (2014-01-01 .. 2026-12-06)
+[2026-12-09T06:58:28Z] ETH early source CoinMarketCap: filled 10 gap days (previous close)
+[2026-12-09T06:58:28Z] ETH early rows=732 (CoinMarketCap) | full series rows=4140 (2015-08-07 .. 2026-12-06)
+[2026-12-09T06:58:28Z] ETH early source Kraken does not reach 2017-08-17 - agreement only
+[2026-12-09T06:58:28Z] ETH early source Bitfinex: filled 7 gap days (previous close)
+[2026-12-09T06:58:28Z] ETH early rows=520 (Bitfinex) | full series rows=3925 (2016-03-09 .. 2026-12-06)
+[2026-12-09T06:58:28Z] early cycle trend vol check written: D:\crypto\CryptoRadar_2.0\REPORTS\audit\early_cycle_trend_vol_check.md
