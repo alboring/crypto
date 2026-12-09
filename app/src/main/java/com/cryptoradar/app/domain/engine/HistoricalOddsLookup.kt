@@ -77,6 +77,13 @@ object HistoricalOddsLookup {
     const val HORIZON_DAYS = DEFAULT_HORIZON_DAYS
 
     const val SIDE = "bottom"
+
+    /**
+     * The horizons the conditional table ships. A function rather than a
+     * property on purpose: a non-const val inside an object trips a Kotlin
+     * analysis crash in lint.
+     */
+    fun supportedHorizons(): List<Int> = listOf(7, 30, 90)
     const val BUCKET_ALL = "ALL"
     const val BUCKET_SCORE_50_PLUS = "score>=50"
 

@@ -234,13 +234,13 @@ fun CryptoRadarApp(
                     driftAssessments = driftAssessments,
                     onExportSnapshots = onExportSnapshots,
                     driftReviewText = driftReviewText,
-                    onDriftReview = viewModel::requestDriftReview,
+                    onDriftReview = { symbol -> viewModel.requestDriftReview(symbol) },
                     admissionFacts = admissionFacts,
                     isAuditing = uiState.isResearchAuditing,
                     auditText = uiState.researchAuditText,
                     auditIsError = uiState.researchAuditIsError,
-                    onResearchAudit = { snapshot, facts ->
-                        viewModel.requestResearchAudit(snapshot, facts)
+                    onResearchAudit = { snapshot, facts, target ->
+                        viewModel.requestResearchAudit(snapshot, facts, target)
                     },
                     modifier = Modifier.padding(innerPadding).statusBarsPadding(),
                 )

@@ -35,6 +35,20 @@ object TermLabels {
         else -> bucket
     }
 
+    /**
+     * Alternative.me ships its Fear & Greed classification in English
+     * ("Extreme Fear"); the app is Chinese, so it is translated here.
+     */
+    fun fearGreed(classification: String?): String = when (classification?.trim()?.lowercase()) {
+        "extreme fear" -> "极度恐慌"
+        "fear" -> "恐慌"
+        "neutral" -> "中性"
+        "greed" -> "贪婪"
+        "extreme greed" -> "极度贪婪"
+        null, "" -> "等待数据"
+        else -> classification
+    }
+
     /** Human readable caliber of the matched conditional cell. */
     fun caliber(caliber: String?): String = caliber?.takeIf { it.isNotBlank() } ?: "同状态历史样本"
 }

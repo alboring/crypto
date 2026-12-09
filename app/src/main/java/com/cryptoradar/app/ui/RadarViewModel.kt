@@ -256,7 +256,7 @@ class RadarViewModel(
      * the user taps the button and a DeepSeek key is configured; it never
      * executes anything and never polls in the background.
      */
-    fun requestDriftReview() {
+    fun requestDriftReview(symbol: String = "") {
         viewModelScope.launch {
             val settings = try {
                 settingsRepository.currentSettings()
@@ -271,6 +271,7 @@ class RadarViewModel(
                 return@launch
             }
             val rows = signalSnapshotRepository.recentResolvedDriftSnapshots(20)
+                .let { all -> if (symbol.isBlank()) all else all.filter { it.symbol == symbol } }
             if (rows.isEmpty()) {
                 driftReviewFlow.value = "尚无已结算的实盘漂移快照（需等待 7/30 日回填）"
                 return@launch
@@ -281,6 +282,7 @@ class RadarViewModel(
                 model = settings.deepseekModel,
                 discipline = settings.tradingDiscipline,
                 reviewJson = buildDriftReviewPayload(rows, driftAssessments.value),
+                reviewTarget = symbol,
             )
             driftReviewFlow.value = when (result) {
                 is DeepSeekCallResult.Success -> result.text
@@ -1048,6 +1050,7 @@ class RadarViewModel(
     suspend fun requestResearchAudit(
         snapshotJson: String,
         admissionFacts: String = "",
+        auditTarget: String = "",
     ): Pair<String, Boolean> {
         scanSnapshot.value = scanSnapshot.value.copy(
             isResearchAuditing = true,
@@ -1062,6 +1065,7 @@ class RadarViewModel(
             discipline = settings.tradingDiscipline,
             snapshotJson = snapshotJson,
             admissionFacts = admissionFacts,
+            auditTarget = auditTarget,
         )
         return when (result) {
             is DeepSeekCallResult.Success -> {

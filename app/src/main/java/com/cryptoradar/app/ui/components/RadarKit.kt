@@ -156,28 +156,25 @@ fun RadarIcon(
                     )
                 }
                 RadarIconKind.Advanced -> {
-                    drawCircle(
+                    // A tune/sliders glyph reads as "settings" far better than a
+                    // spoked circle, which looked like a broken X at small sizes.
+                    val lineWidth = stroke * 1.1f
+                    drawLine(
                         color = tint,
-                        radius = w * 0.22f,
-                        center = Offset(w * 0.5f, h * 0.5f),
-                        style = Stroke(width = stroke),
+                        start = Offset(w * 0.14f, h * 0.34f),
+                        end = Offset(w * 0.86f, h * 0.34f),
+                        strokeWidth = lineWidth,
+                        cap = StrokeCap.Round,
                     )
-                    repeat(4) { index ->
-                        val angle = Math.toRadians(index * 90.0 + 45.0)
-                        drawLine(
-                            color = tint,
-                            start = Offset(
-                                w * 0.5f + kotlin.math.cos(angle).toFloat() * w * 0.34f,
-                                h * 0.5f + kotlin.math.sin(angle).toFloat() * h * 0.34f,
-                            ),
-                            end = Offset(
-                                w * 0.5f + kotlin.math.cos(angle).toFloat() * w * 0.46f,
-                                h * 0.5f + kotlin.math.sin(angle).toFloat() * h * 0.46f,
-                            ),
-                            strokeWidth = stroke,
-                            cap = StrokeCap.Round,
-                        )
-                    }
+                    drawLine(
+                        color = tint,
+                        start = Offset(w * 0.14f, h * 0.68f),
+                        end = Offset(w * 0.86f, h * 0.68f),
+                        strokeWidth = lineWidth,
+                        cap = StrokeCap.Round,
+                    )
+                    drawCircle(color = tint, radius = w * 0.11f, center = Offset(w * 0.38f, h * 0.34f))
+                    drawCircle(color = tint, radius = w * 0.11f, center = Offset(w * 0.64f, h * 0.68f))
                 }
                 RadarIconKind.Shield -> {
                     val path = androidx.compose.ui.graphics.Path().apply {

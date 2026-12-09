@@ -48,6 +48,15 @@ class TermLabelsTest {
     }
 
     @Test
+    fun fearGreedClassificationIsTranslated() {
+        assertEquals("极度恐慌", TermLabels.fearGreed("Extreme Fear"))
+        assertEquals("极度恐慌", TermLabels.fearGreed("extreme fear"))
+        assertEquals("中性", TermLabels.fearGreed("Neutral"))
+        assertEquals("贪婪", TermLabels.fearGreed("Greed"))
+        assertEquals("等待数据", TermLabels.fearGreed(null))
+    }
+
+    @Test
     fun leftoverSnakeCaseTokensNeverReachTheUser() {
         val clean = AiTextSanitizer.sanitize("字段 market_regime_v2 不可用")
         assertFalse(clean.contains("market_regime_v2"))

@@ -74,11 +74,13 @@ class DeepSeekRepository(
         discipline: String,
         snapshotJson: String,
         admissionFacts: String = "",
+        /** App 1.8: the coin and the period this audit is about. */
+        auditTarget: String = "",
     ): DeepSeekCallResult = complete(
         baseUrl = baseUrl,
         apiKey = apiKey,
         model = model,
-        systemPrompt = buildResearchSystemPrompt(discipline, admissionFacts),
+        systemPrompt = buildResearchSystemPrompt(discipline, admissionFacts, auditTarget),
         userPrompt = snapshotJson,
         maxTokens = if (isReasonerModel(model)) REASONER_MAX_TOKENS else CHAT_MAX_TOKENS,
         requireContent = true,
@@ -96,11 +98,13 @@ class DeepSeekRepository(
         model: String,
         discipline: String,
         reviewJson: String,
+        /** App 1.8: the coin this review is about (empty = all coins). */
+        reviewTarget: String = "",
     ): DeepSeekCallResult = complete(
         baseUrl = baseUrl,
         apiKey = apiKey,
         model = model,
-        systemPrompt = buildDriftReviewSystemPrompt(discipline),
+        systemPrompt = buildDriftReviewSystemPrompt(discipline, reviewTarget),
         userPrompt = reviewJson,
         maxTokens = if (isReasonerModel(model)) REASONER_MAX_TOKENS else CHAT_MAX_TOKENS,
         requireContent = true,
@@ -321,7 +325,11 @@ class DeepSeekRepository(
      * state from the research bundle; the prompt never asserts that every model
      * is unadmitted.
      */
-    internal fun buildResearchSystemPrompt(discipline: String, admissionFacts: String): String = buildString {
+    internal fun buildResearchSystemPrompt(
+        discipline: String,
+        admissionFacts: String,
+        auditTarget: String = "",
+    ): String = buildString {
         appendLine("【最高优先级：用户个人交易纪律】")
         if (discipline.isNotBlank()) {
             appendLine(discipline.trim())
@@ -345,6 +353,13 @@ class DeepSeekRepository(
         }
         appendLine()
         appendVocabulary(this)
+        if (auditTarget.isNotBlank()) {
+            appendLine()
+            appendLine("【本次审计对象】")
+            appendLine(auditTarget.trim())
+            appendLine("只审计上面这个币种、这个周期下的状态：先给它的判断，再谈别的。")
+            appendLine("快照里的其他币种只能作为对照，不许作为主结论；不要平均化、不要轮流点评。")
+        }
         appendLine()
         appendLine("【写法：给结论，不要免责套话】")
         appendLine("1. 第一句就给可执行的结论，不要用免责说明开场。界面已常驻「研究观察状态」横幅，")
@@ -417,7 +432,10 @@ class DeepSeekRepository(
     }
 
     /** Read-only review of the app's own live drift snapshots (A-06.2). */
-    internal fun buildDriftReviewSystemPrompt(discipline: String): String = buildString {
+    internal fun buildDriftReviewSystemPrompt(
+        discipline: String,
+        reviewTarget: String = "",
+    ): String = buildString {
         appendLine("【最高优先级：用户个人交易纪律】")
         appendLine(discipline.trim().ifBlank { "用户未填写交易纪律，按保守原则解释。" })
         appendLine()
@@ -427,6 +445,11 @@ class DeepSeekRepository(
         appendLine("禁止：给出买入或卖出建议、修改预测、修改仓位与持仓成本、修改模型权重与阈值与策略配置。")
         appendLine("当样本不足（少于 8 个已结算样本）或处于上涨 regime 时，提一句四维分在该条件下的历史有效性较弱即可。")
         appendLine()
+        if (reviewTarget.isNotBlank()) {
+            appendLine()
+            appendLine("【本次复盘对象】")
+            appendLine(reviewTarget.trim() + "（只复盘这个币种的实盘漂移快照）")
+        }
         appendVocabulary(this)
         appendLine("【写法：先给结论，再给要盯的动作】")
         appendLine("1. 第一句给结论（不超过 25 字），例如「7 日实测低于期望，先别信 30 日漂移」。")

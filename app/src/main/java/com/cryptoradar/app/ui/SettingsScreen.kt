@@ -294,11 +294,6 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
-                    Text(
-                        stringResource(R.string.settings_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = RadarTextSecondary,
-                    )
                 }
             }
             item {

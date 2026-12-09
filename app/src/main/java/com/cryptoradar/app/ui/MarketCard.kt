@@ -72,6 +72,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.cryptoradar.app.R
 import com.cryptoradar.app.domain.model.BottomScoreResult
 import com.cryptoradar.app.domain.engine.AiTextSanitizer
+import com.cryptoradar.app.domain.engine.TermLabels
 import com.cryptoradar.app.ui.components.RadarIcon
 import com.cryptoradar.app.ui.components.RadarIconKind
 import com.cryptoradar.app.ui.theme.SpaceSm
@@ -855,7 +856,7 @@ private fun ScoreDimensions(result: BottomScoreResult) {
                 stringResource(
                     R.string.fng_value,
                     fearGreed.indexValue?.toString() ?: placeholder,
-                    fearGreed.classification ?: stringResource(R.string.fng_waiting_data),
+                    TermLabels.fearGreed(fearGreed.classification),
                 ),
                 fearGreed.score,
                 fearGreed.maxScore,
@@ -905,7 +906,7 @@ private fun TopScoreDimensions(result: TopScoreResult) {
             ),
             FactorPresentation(
                 stringResource(R.string.dim_fng_title),
-                stringResource(R.string.fng_value, fearGreed.indexValue?.toString() ?: placeholder, fearGreed.classification ?: stringResource(R.string.fng_waiting_data)),
+                stringResource(R.string.fng_value, fearGreed.indexValue?.toString() ?: placeholder, TermLabels.fearGreed(fearGreed.classification)),
                 fearGreed.score,
                 fearGreed.maxScore,
                 RadarCrash,

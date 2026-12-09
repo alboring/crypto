@@ -88,6 +88,26 @@ class DeepSeekAuditContextTest {
     }
 
     @Test
+    fun researchPromptCarriesTheAuditTarget() {
+        val target = "BTC · 熊市高波动 · 30 天 · 命中「底部评分 < 50 分」"
+        val prompt = repository.buildResearchSystemPrompt(
+            "纪律",
+            "研究状态：RESEARCH_OBSERVATION",
+            target,
+        )
+        assertTrue(prompt.contains("【本次审计对象】"))
+        assertTrue(prompt.contains(target))
+        assertTrue(prompt.contains("只审计上面这个币种"))
+    }
+
+    @Test
+    fun driftReviewPromptCarriesTheReviewTarget() {
+        val prompt = repository.buildDriftReviewSystemPrompt("纪律", "SOL")
+        assertTrue(prompt.contains("【本次复盘对象】"))
+        assertTrue(prompt.contains("SOL"))
+    }
+
+    @Test
     fun reasonerGetsALargerTokenBudget() {
         assertTrue(DeepSeekRepository.isReasonerModel("deepseek-reasoner"))
         assertFalse(DeepSeekRepository.isReasonerModel("deepseek-chat"))

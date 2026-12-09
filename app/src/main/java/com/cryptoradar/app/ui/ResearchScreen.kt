@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ import com.cryptoradar.app.ui.theme.RadarAmberDeep
 import com.cryptoradar.app.ui.theme.RadarClay
 import com.cryptoradar.app.ui.theme.RadarTextTertiary
 import com.cryptoradar.app.ui.theme.RadiusCard
+import com.cryptoradar.app.ui.theme.RadiusChip
 import com.cryptoradar.app.ui.theme.SpaceLg
 import com.cryptoradar.app.ui.theme.SpaceMd
 import com.cryptoradar.app.ui.theme.SpaceSm
@@ -120,12 +122,12 @@ fun ResearchScreen(
     driftAssessments: List<DriftAssessment> = emptyList(),
     onExportSnapshots: (() -> Unit)? = null,
     driftReviewText: String? = null,
-    onDriftReview: (() -> Unit)? = null,
+    onDriftReview: ((String) -> Unit)? = null,
     admissionFacts: String = "",
     isAuditing: Boolean,
     auditText: String?,
     auditIsError: Boolean,
-    onResearchAudit: suspend (String, String) -> Pair<String, Boolean>,
+    onResearchAudit: suspend (String, String, String) -> Pair<String, Boolean>,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -145,6 +147,14 @@ fun ResearchScreen(
         return
     }
 
+    // App 1.8: the coin and the horizon are a screen level choice. The odds
+    // card and the AI audit share it, so "生成只读审计" always audits the coin
+    // and the period the user is actually looking at.
+    var selectedSymbol by remember {
+        mutableStateOf(bundle.symbols.firstOrNull()?.symbol ?: "BTC")
+    }
+    var selectedHorizon by remember { mutableStateOf(HistoricalOddsLookup.DEFAULT_HORIZON_DAYS) }
+
     LazyColumn(
         modifier = modifier
             .fillMaxWidth()
@@ -160,11 +170,22 @@ fun ResearchScreen(
                 driftAssessments = driftAssessments,
             )
         }
-        item { HistoricalOddsCard(bundle = bundle, liveBottomScores = liveBottomScores) }
+        item {
+            HistoricalOddsCard(
+                bundle = bundle,
+                liveBottomScores = liveBottomScores,
+                selectedSymbol = selectedSymbol,
+                onSymbolChange = { selectedSymbol = it },
+                selectedHorizon = selectedHorizon,
+                onHorizonChange = { selectedHorizon = it },
+            )
+        }
         item {
             DriftTrafficLightCard(
                 assessments = driftAssessments,
                 onExportSnapshots = onExportSnapshots,
+                reviewSymbol = selectedSymbol,
+                onDriftReview = { symbol -> onDriftReview?.invoke(symbol) },
             )
         }
         item {
@@ -172,10 +193,29 @@ fun ResearchScreen(
                 isAuditing = isAuditing,
                 auditText = auditText,
                 auditIsError = auditIsError,
+                targetSymbol = selectedSymbol,
+                targetHorizonDays = selectedHorizon,
+                targetOptions = bundle.symbols.map { it.symbol },
+                onTargetSymbolChange = { selectedSymbol = it },
+                onTargetHorizonChange = { selectedHorizon = it },
                 onAudit = {
                     scope.launch {
                         // The audit outcome is surfaced through the view model state.
-                        onResearchAudit(buildAuditSnapshot(bundle), admissionFacts)
+                        onResearchAudit(
+                            buildAuditSnapshot(
+                                bundle,
+                                selectedSymbol,
+                                selectedHorizon,
+                                liveBottomScores[selectedSymbol],
+                            ),
+                            admissionFacts,
+                            describeAuditTarget(
+                                bundle,
+                                selectedSymbol,
+                                selectedHorizon,
+                                liveBottomScores[selectedSymbol],
+                            ),
+                        )
                     }
                 },
             )
@@ -199,6 +239,7 @@ fun ResearchScreen(
                         assessments = driftAssessments,
                         onExportSnapshots = onExportSnapshots,
                         driftReviewText = driftReviewText,
+                        reviewSymbol = selectedSymbol,
                         onDriftReview = onDriftReview,
                     )
                     VersionCard(bundle)
@@ -327,7 +368,8 @@ private fun DriftMonitorCard(
     assessments: List<DriftAssessment>,
     onExportSnapshots: (() -> Unit)?,
     driftReviewText: String?,
-    onDriftReview: (() -> Unit)?,
+    reviewSymbol: String,
+    onDriftReview: ((String) -> Unit)?,
 ) {
     ResearchCard(title = "实盘漂移监控（A-06.2 · 只读观察）") {
         Text(
@@ -361,8 +403,12 @@ private fun DriftMonitorCard(
             }
         }
         if (onDriftReview != null) {
-            TextButton(onClick = { onDriftReview() }) {
-                Text("AI 复盘近期实盘漂移（只读）", color = RadarAmber, fontSize = 12.sp)
+            TextButton(onClick = { onDriftReview(reviewSymbol) }) {
+                Text(
+                    stringResource(R.string.research_drift_review_target, reviewSymbol),
+                    color = RadarAmber,
+                    fontSize = 12.sp,
+                )
             }
         }
         if (!driftReviewText.isNullOrBlank()) {
@@ -708,9 +754,55 @@ private fun AiAuditCard(
     isAuditing: Boolean,
     auditText: String?,
     auditIsError: Boolean,
+    targetSymbol: String,
+    targetHorizonDays: Int,
+    targetOptions: List<String>,
+    onTargetSymbolChange: (String) -> Unit,
+    onTargetHorizonChange: (Int) -> Unit,
     onAudit: () -> Unit,
 ) {
     ResearchCard(title = "AI 只读审计（可选）", icon = RadarIconKind.Spark, iconTint = RadarClay) {
+        Text(
+            text = stringResource(R.string.research_audit_target, targetSymbol, targetHorizonDays),
+            style = MaterialTheme.typography.labelMedium,
+            color = RadarTextTertiary,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            targetOptions.forEach { symbol ->
+                val active = symbol == targetSymbol
+                Surface(
+                    color = if (active) RadarEmerald.copy(alpha = 0.18f) else RadarCardRaised,
+                    shape = RoundedCornerShape(RadiusChip),
+                    modifier = Modifier.clickable { onTargetSymbolChange(symbol) },
+                ) {
+                    Text(
+                        text = symbol,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (active) RadarEmerald else RadarTextSecondary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HistoricalOddsLookup.supportedHorizons().forEach { days ->
+                val active = days == targetHorizonDays
+                Surface(
+                    color = if (active) RadarEmerald.copy(alpha = 0.18f) else RadarCardRaised,
+                    shape = RoundedCornerShape(RadiusChip),
+                    modifier = Modifier.clickable { onTargetHorizonChange(days) },
+                ) {
+                    Text(
+                        text = days.toString() + " 天",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (active) RadarEmerald else RadarTextSecondary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
         Text(
             "AI 只能读取本快照、解释指标、检查数据异常与逻辑冲突，并提出待研究假设。" +
                 "它不能修改预测、不能修改用户仓位、不能修改模型权重与阈值，也不能下单。",
@@ -831,7 +923,47 @@ private fun shortSha(sha: String?): String {
     return sha.take(16) + "..."
 }
 
-private fun buildAuditSnapshot(bundle: ResearchBundle): String {
+/**
+ * App 1.8: the one line that tells the model what it is auditing.
+ *
+ * Without it the model picks whichever coin it likes from the snapshot, which
+ * is what made the audit feel like it was always talking about Bitcoin.
+ */
+private fun describeAuditTarget(
+    bundle: ResearchBundle,
+    symbol: String,
+    horizonDays: Int,
+    liveScore: Int?,
+): String {
+    val entry = bundle.symbols.firstOrNull { it.symbol == symbol }
+    val regime = entry?.marketRegimeV2?.takeIf { it.isNotBlank() } ?: entry?.marketRegime.orEmpty()
+    val odds = HistoricalOddsLookup.lookup(
+        bundle = bundle,
+        symbol = symbol,
+        regime = regime,
+        bottomScore = liveScore,
+        horizonDays = horizonDays,
+    )
+    val parts = mutableListOf<String>()
+    parts += symbol
+    if (regime.isNotBlank()) parts += TermLabels.regime(regime)
+    parts += "$horizonDays 天"
+    odds?.let {
+        parts += "命中「" + TermLabels.bucket(it.bucket) + "」"
+        it.rate?.let { rate ->
+            parts += String.format(java.util.Locale.US, "历史上涨概率 %.1f%%", rate * 100.0)
+        }
+        parts += it.cell.nEff.toInt().toString() + " 个独立事件"
+    }
+    return parts.joinToString(" · ")
+}
+
+private fun buildAuditSnapshot(
+    bundle: ResearchBundle,
+    symbol: String,
+    horizonDays: Int,
+    liveScore: Int?,
+): String {
     val symbols = JSONArray()
     bundle.symbols.forEach { entry ->
         val obj = JSONObject()
@@ -863,6 +995,30 @@ private fun buildAuditSnapshot(bundle: ResearchBundle): String {
     admission.put("insufficient_evidence", bundle.insufficientEvidence)
     admission.put("strategy_decision", bundle.strategyDecision)
     val root = JSONObject()
+    // App 1.8: the audit is about ONE coin and ONE period. The target block is
+    // the first thing the model reads, so it cannot wander off to another coin.
+    val target = JSONObject()
+    val entry = bundle.symbols.firstOrNull { it.symbol == symbol }
+    val regime = entry?.marketRegimeV2?.takeIf { it.isNotBlank() } ?: entry?.marketRegime.orEmpty()
+    val odds = HistoricalOddsLookup.lookup(
+        bundle = bundle,
+        symbol = symbol,
+        regime = regime,
+        bottomScore = liveScore,
+        horizonDays = horizonDays,
+    )
+    target.put("symbol", symbol)
+    target.put("horizon_days", horizonDays)
+    target.put("market_regime", regime)
+    target.put("market_regime_cn", TermLabels.regime(regime))
+    target.put("current_bottom_score", liveScore ?: JSONObject.NULL)
+    target.put("score_band_cn", odds?.let { TermLabels.bucket(it.bucket) } ?: JSONObject.NULL)
+    target.put("historical_up_probability", odds?.rate ?: JSONObject.NULL)
+    target.put("historical_up_probability_n_eff", odds?.cell?.nEff ?: JSONObject.NULL)
+    target.put("historical_up_probability_ci_low", odds?.cell?.ciLo ?: JSONObject.NULL)
+    target.put("historical_up_probability_ci_high", odds?.cell?.ciHi ?: JSONObject.NULL)
+    target.put("note", "只审计这个币种在这个周期下的状态；其他币种只能作为对照")
+    root.put("audit_target", target)
     root.put("research_status", bundle.researchStatus)
     root.put("rule_version", bundle.ruleVersion)
     root.put("data_snapshot_id", bundle.dataSnapshotId)
@@ -881,12 +1037,20 @@ private fun buildAuditSnapshot(bundle: ResearchBundle): String {
 
 /** Card 1: how often a similar state was followed by a 30 day gain. */
 @Composable
-private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<String, Int>) {
-    var selectedSymbol by remember { mutableStateOf(bundle.symbols.firstOrNull()?.symbol ?: "") }
+private fun HistoricalOddsCard(
+    bundle: ResearchBundle,
+    liveBottomScores: Map<String, Int>,
+    selectedSymbol: String,
+    onSymbolChange: (String) -> Unit,
+    selectedHorizon: Int,
+    onHorizonChange: (Int) -> Unit,
+) {
+    // App 1.8: the symbol and the horizon live on the screen, not in this
+    // card, so the AI audit below can audit exactly what the user is looking
+    // at instead of always talking about the first coin.
     // App 1.4: the card can show the 7 / 30 / 90 day odds of the same score
     // band. A horizon is only offered when the selected symbol and regime
     // actually have cells for it.
-    var selectedHorizon by remember { mutableStateOf(HistoricalOddsLookup.DEFAULT_HORIZON_DAYS) }
     val entry = bundle.symbols.firstOrNull { it.symbol == selectedSymbol }
     val regime = entry?.marketRegimeV2?.takeIf { it.isNotBlank() }
     // App 1.1: three level lookup (score band -> score>=50 -> regime ALL).
@@ -920,6 +1084,10 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
     }
     val cell = odds?.cell
     val rate = odds?.rate
+    // Keep the shared selection aligned with what this card can actually show.
+    LaunchedEffect(horizon, selectedHorizon) {
+        if (horizon != selectedHorizon) onHorizonChange(horizon)
+    }
     ResearchCard(
         title = stringResource(R.string.research_odds_title),
         icon = RadarIconKind.Chart,
@@ -931,7 +1099,7 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                     Surface(
                         color = if (active) RadarEmerald.copy(alpha = 0.18f) else RadarCardRaised,
                         shape = MaterialTheme.shapes.small,
-                        modifier = Modifier.clickable { selectedSymbol = symbolEntry.symbol },
+                        modifier = Modifier.clickable { onSymbolChange(symbolEntry.symbol) },
                     ) {
                         Text(
                             text = symbolEntry.symbol,
@@ -958,7 +1126,7 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
                         Surface(
                             color = if (active) RadarEmerald.copy(alpha = 0.18f) else RadarCardRaised,
                             shape = MaterialTheme.shapes.small,
-                            modifier = Modifier.clickable { selectedHorizon = days },
+                            modifier = Modifier.clickable { onHorizonChange(days) },
                         ) {
                             Text(
                                 text = days.toString() + " 天",
@@ -1065,6 +1233,8 @@ private fun HistoricalOddsCard(bundle: ResearchBundle, liveBottomScores: Map<Str
 private fun DriftTrafficLightCard(
     assessments: List<DriftAssessment>,
     onExportSnapshots: (() -> Unit)?,
+    reviewSymbol: String,
+    onDriftReview: (String) -> Unit,
 ) {
     ResearchCard(
         title = stringResource(R.string.research_drift_title),
@@ -1121,6 +1291,16 @@ private fun DriftTrafficLightCard(
                 OutlinedButton(onClick = onExportSnapshots, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.research_drift_export))
                 }
+            }
+            // App 1.8: the drift review is scoped to the coin the user picked.
+            OutlinedButton(
+                onClick = { onDriftReview(reviewSymbol) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(R.string.research_drift_review_target, reviewSymbol),
+                    color = RadarAmber,
+                )
             }
         }
     }

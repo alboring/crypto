@@ -28,6 +28,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -64,6 +65,7 @@ import com.cryptoradar.app.domain.model.BatchCalculatorMode
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.WebSocketConnectionState
 import com.cryptoradar.app.ui.theme.RadarAmber
+import com.cryptoradar.app.domain.engine.TermLabels
 import com.cryptoradar.app.ui.theme.RadarBackground
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarCardRaised
@@ -137,11 +139,6 @@ fun RadarHomeScreen(
                             text = stringResource(R.string.app_name),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = stringResource(R.string.app_subtitle),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = RadarTextSecondary,
                         )
                     }
                 },
@@ -398,8 +395,7 @@ private fun MarketOverviewCard(uiState: RadarUiState, onRefresh: () -> Unit) {
                 Spacer(modifier = Modifier.width(18.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = uiState.fearGreed?.classification
-                            ?: stringResource(R.string.fng_waiting),
+                        text = TermLabels.fearGreed(uiState.fearGreed?.classification),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -424,7 +420,7 @@ private fun MarketOverviewCard(uiState: RadarUiState, onRefresh: () -> Unit) {
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))
-            FilledTonalButton(
+            OutlinedButton(
                 onClick = onRefresh,
                 enabled = !uiState.isScanning,
                 modifier = Modifier.fillMaxWidth(),
