@@ -1,14 +1,12 @@
-# CryptoRadar 工作区（两个协同项目）
+# CryptoRadar 工作区
 
 | 项目 | 位置 | 入口 |
 |---|---|---|
-| CryptoRadar 2.0 研究系统 | CryptoRadar_2.0/ | CryptoRadar_2.0/AGENTS.md（交接指南）、STATUS.md（结论看板） |
-| CryptoRadar Android 应用 | app/ + docs/SPEC.md | AGENTS.md（本文件下方即应用侧约束）、docs/SPEC.md |
+| CryptoRadar Android 应用 | app/ + docs/SPEC.md | AGENTS.md（应用侧约束）、docs/SPEC.md（SSOT） |
+| 2.1 交付归档 | CryptoRadar_2.1/ | RELEASE/apk/app-release.apk、RELEASE/app_research_bundle.json、CHANGELOG.md |
 
-研究系统结论与状态：CryptoRadar_2.0/STATUS.md（含独立审计状态横幅）、CryptoRadar_2.0/REPORTS/audit/（6 份审计交付物）。
-
-两者关系：应用展示研究系统产出的**只读**研究快照
-(CryptoRadar_2.0/RELEASE/app_research_bundle.json -> app/src/main/assets/research_bundle.json)。
+应用内置的只读研究快照 `app/src/main/assets/research_bundle.json` 与
+`CryptoRadar_2.1/RELEASE/app_research_bundle.json` 保持字节一致。
 应用**不得反向修改研究参数**；研究结论未通过准入前，应用不得输出任何买入信号。
 
 构建工具链：工作区内 JDK 位于 .toolchain/jdk17/（未做系统级安装）。

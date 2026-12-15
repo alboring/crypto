@@ -51,7 +51,7 @@ gitlab.com 与 huggingface.co 在本网络超时，优先 GitHub 或 Gitee。
 | 手机（看 + 提建议） | 装 **GitHub App** 或用浏览器打开仓库 | 读全部报告、在文件上评论、提 Issue、对 PR 评审 |
 | 手机（真改代码） | **Termux** + `git` + `python` | 拉取、编辑、提交（适合改参数/文档，不适合跑流水线） |
 | 平板/另一台电脑 | `git clone` 或 **GitHub Codespaces** | 全功能开发 |
-| 离线查看 | 把 `CryptoRadar_2.0/REPORTS/` 与 `RELEASE/app_research_bundle.json` 同步到网盘 | 只读 |
+| 离线查看 | 把 `CryptoRadar_2.1/RELEASE/app_research_bundle.json` 与 `CHANGELOG.md` 同步到网盘 | 只读 |
 
 ## 4. 大文件与密钥的处理（已内置）
 
@@ -60,7 +60,7 @@ gitlab.com 与 huggingface.co 在本网络超时，优先 GitHub 或 Gitee。
 | `keystore.properties` / `*.jks` | **已在 .gitignore 排除** | 签名密钥，绝不能进仓库 |
 | `local.properties` | 已排除 | 本机 SDK 路径 |
 | `.toolchain/`（300MB JDK） | 已排除 | 构建工具链，不是项目内容 |
-| `app/build/`、`DATA/processed/` | 已排除 | 可再生 |
+| `app/build/` | 已排除 | 可再生 |
 | `app-debug.apk`（14MB） | 已排除 | 体积大；release 版保留在仓库 |
 | `RELEASE/apk/app-release.apk`（2.2MB） | **保留** | 交付物 |
 | `DATA/raw/*.csv` | **保留** | 原始证据，SHA-256 已登记 |

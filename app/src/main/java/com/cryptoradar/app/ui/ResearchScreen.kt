@@ -105,7 +105,7 @@ private val TnumStyle = TextStyle(fontFeatureSettings = "tnum")
 internal fun describeResearchLoadFailure(result: ResearchBundleLoadResult): String? = when (result) {
     is ResearchBundleLoadResult.Loaded -> null
     is ResearchBundleLoadResult.AssetMissing ->
-        "未找到资产 ${result.assetName}。请先运行 CryptoRadar_2.0 流水线生成研究快照。"
+        "未找到资产 ${result.assetName}。请先运行研究流水线生成并内置研究快照。"
     is ResearchBundleLoadResult.ParseFailed ->
         "JSON 解析失败（${result.assetName}）：${result.detail}\n" +
             "研究数据包必须是严格 RFC 8259 JSON，不得含 NaN / Infinity 等非标准字面量。"
@@ -141,7 +141,7 @@ fun ResearchScreen(
             RadarEmptyState(
                 title = "研究快照不可用",
                 description = loadError
-                    ?: "未找到 research_bundle.json 资产。请先运行 CryptoRadar_2.0 流水线生成研究快照。",
+                    ?: "未找到 research_bundle.json 资产。请先运行研究流水线生成并内置研究快照。",
             )
         }
         return

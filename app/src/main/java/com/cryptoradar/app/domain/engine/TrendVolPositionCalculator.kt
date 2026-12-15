@@ -8,7 +8,7 @@ import kotlin.math.sqrt
 /**
  * S1_EMA reference position cap (App 0.6) - pure, side-effect free.
  *
- * Formula (from `CryptoRadar_2.0/REPORTS/audit/simple_trend_vol_plateau.md`):
+ * Formula (from `CryptoRadar_2.1/RELEASE 归档的历史研究审计（simple_trend_vol_plateau）`):
  *   EMA20 <= EMA60 -> target weight 0 (trend weak)
  *   EMA20 >  EMA60 -> target weight = min(1.0, 0.40 / RV_30)
  *   RV_30 = std(last 30 closed daily log returns) * sqrt(365)

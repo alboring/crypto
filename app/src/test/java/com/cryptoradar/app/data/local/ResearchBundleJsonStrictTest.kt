@@ -78,7 +78,7 @@ class ResearchBundleJsonStrictTest {
     private fun releaseBundleFile(): File {
         var dir: File? = bundleFile().absoluteFile.parentFile
         while (dir != null) {
-            val candidate = File(dir, "CryptoRadar_2.0/RELEASE/app_research_bundle.json")
+            val candidate = File(dir, "CryptoRadar_2.1/RELEASE/app_research_bundle.json")
             if (candidate.isFile) return candidate
             dir = dir.parentFile
         }

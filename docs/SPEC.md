@@ -192,7 +192,7 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 3. **Math & Parsing Precision**: Verify OKX array ascending sort, Wilder RSI-14 formula accuracy, funding rate decimal scaling (`-0.0003` vs `-0.03`), and DCA calculator zero-input safety.
 4. **Android 13/14+ & Release Safety**: Verify `POST_NOTIFICATIONS` runtime permission flow, `FLAG_IMMUTABLE` on `PendingIntent`, `ON_STOP`/`ON_START` WebSocket lifecycle binding, `sample(250L)` UI throttling, `usesCleartextTraffic="false"`, and complete `proguard-rules.pro` (`-keep` on all DTOs/models/Retrofit interfaces).
 5. **Final Output**: Provide a concise audit table mapping each requirement to `[PASS]` or `[FIXED]` with exact file names.
-6. **Payload Integrity**: Verify `app/src/main/assets/research_bundle.json` and `CryptoRadar_2.0/RELEASE/app_research_bundle.json` are byte-identical strict RFC 8259 JSON (no `NaN` / `Infinity`), that `ResearchBundleLoader` reports asset-missing and parse-failure separately instead of collapsing both into `null`, and that every element of the adaptive launcher icon stays inside the 72 dp safe zone.
+6. **Payload Integrity**: Verify `app/src/main/assets/research_bundle.json` and `CryptoRadar_2.1/RELEASE/app_research_bundle.json` are byte-identical strict RFC 8259 JSON (no `NaN` / `Infinity`), that `ResearchBundleLoader` reports asset-missing and parse-failure separately instead of collapsing both into `null`, and that every element of the adaptive launcher icon stays inside the 72 dp safe zone.
 7. **Reference Cap Isolation**: Verify the S1_EMA reference cap is only rendered in the expanded coin card and the AI audit context, that it never enters `BottomScoreCalculator` / `TopScoreCalculator`, that it never changes an alert threshold or triggers a notification, and that the card always shows the 「仅作已持仓控仓参考，不构成买入信号」 note.
 8. **Cockpit Isolation**: Verify the one-line cockpit status and the position-vs-cap comparison are pure local derivations (no AI call, no score change, no alert), that the four dimension grid and the research ledger stay collapsed by default, that the AI block degrades to a single line without an API key, and that the research page keeps its 研究观察状态 banner visible.
 
@@ -200,7 +200,7 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 
 ## 6. CryptoRadar 2.0 研究快照页（只读 MVP）
 
-> 本节与 `D:\crypto\CryptoRadar_2.0\` 的研究产物对应。App 只**展示**研究结论，
+> 本节对应已归档的研究产物（研究数据包见 `CryptoRadar_2.1/RELEASE/app_research_bundle.json`）。App 只**展示**研究结论，
 > 不改变任何模型规则、不产生买入信号、不具备自动交易能力。
 
 ### 6.1 定位与边界
