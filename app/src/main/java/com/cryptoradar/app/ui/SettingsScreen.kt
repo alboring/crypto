@@ -1,5 +1,6 @@
 package com.cryptoradar.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -59,6 +60,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.R
+import com.cryptoradar.app.domain.model.ExecutionFillMode
+import com.cryptoradar.app.domain.model.OkxAccountRegion
 import com.cryptoradar.app.data.local.CryptoRadarSettings
 import com.cryptoradar.app.ui.components.RadarIcon
 import com.cryptoradar.app.ui.components.RadarIconKind
@@ -206,14 +209,12 @@ fun SettingsScreen(
     onHoldRiskChange: (Double?, Double?) -> Unit,
     /** App 1.4: the local budget / position amount moved here from the coin card. */
     onSavePositionBudget: (Double?, Double?) -> Unit = { _, _ -> },
+    /** App 2.1: S1+ volatility ceiling and local cost-estimate settings. */
+    onS1TargetVolChange: (Double) -> Unit = {},
+    onExecutionCostChange: (OkxAccountRegion, ExecutionFillMode) -> Unit = { _, _ -> },
     onSaveNetwork: (String, String) -> Unit,
     onResetNetwork: () -> Unit,
     onSaveDeepSeek: (String, String, String) -> Unit,
-    onTestDeepSeekConnection: (String, String, String) -> Unit,
-    deepSeekTestMessage: String?,
-    deepSeekTestIsError: Boolean,
-    isDeepSeekTesting: Boolean,
-    onDeepSeekTestStatusShown: () -> Unit,
     onRunTestAlert: () -> Unit,
     testStatusMessage: String?,
     testStatusIsError: Boolean,
@@ -271,14 +272,10 @@ fun SettingsScreen(
             onTestStatusShown()
         }
     }
-    LaunchedEffect(deepSeekTestMessage) {
-        if (deepSeekTestMessage != null) {
-            delay(STATUS_MESSAGE_AUTO_CLEAR_MILLIS)
-            onDeepSeekTestStatusShown()
-        }
-    }
-
     val section = SettingsSection.entries.firstOrNull { it.key == sectionKey }
+    // System back on a settings sub-screen returns to the entry list instead of
+    // finishing the activity; the on-screen header back already does the same.
+    BackHandler(enabled = section != null) { sectionKey = "" }
 
     if (section == null) {
         // ---- level 1: a map of the app, every row opens a secondary screen ----
@@ -561,6 +558,70 @@ fun SettingsScreen(
                     val holdRiskMessage = holdRiskStatus
                     if (holdRiskMessage != null) StatusText(holdRiskMessage, false)
                 }
+                val s1CostSaved = stringResource(R.string.settings_s1_cost_saved)
+                SettingsCard(title = stringResource(R.string.settings_s1_cost_title)) {
+                    Text(
+                        stringResource(R.string.settings_s1_cost_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RadarTextSecondary,
+                    )
+                    Text(
+                        stringResource(
+                            R.string.settings_s1_target_vol_label,
+                        ) + "：" + "${(uiState.settings.s1TargetVolCeiling * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RadarTextSecondary,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        CryptoRadarSettings.S1_TARGET_VOL_OPTIONS.forEach { option ->
+                            FilterChip(
+                                selected = kotlin.math.abs(uiState.settings.s1TargetVolCeiling - option) < 1e-6,
+                                onClick = { onS1TargetVolChange(option) },
+                                label = { Text("${(option * 100).roundToInt()}%") },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.settings_exec_fill_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RadarTextSecondary,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ExecutionFillMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = uiState.settings.executionFillMode == mode,
+                                onClick = {
+                                    onExecutionCostChange(uiState.settings.okxAccountRegion, mode)
+                                },
+                                label = { Text(mode.label) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.settings_exec_region_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RadarTextSecondary,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        OkxAccountRegion.entries.forEach { region ->
+                            FilterChip(
+                                selected = uiState.settings.okxAccountRegion == region,
+                                onClick = {
+                                    onExecutionCostChange(region, uiState.settings.executionFillMode)
+                                },
+                                label = { Text(region.label, style = MaterialTheme.typography.labelSmall) },
+                            )
+                        }
+                    }
+                }
                 val disciplineSaved = stringResource(R.string.discipline_saved)
                 SettingsCard(title = stringResource(R.string.card_trading_discipline)) {
                     Text(
@@ -627,10 +688,6 @@ fun SettingsScreen(
                 DeepSeekSettingsCard(
                     settings = uiState.settings,
                     onSave = onSaveDeepSeek,
-                    onTest = onTestDeepSeekConnection,
-                    testMessage = deepSeekTestMessage,
-                    testIsError = deepSeekTestIsError,
-                    isTesting = isDeepSeekTesting,
                 )
             }
         }
@@ -709,10 +766,6 @@ private fun NetworkSettingsCard(
 private fun DeepSeekSettingsCard(
     settings: CryptoRadarSettings,
     onSave: (String, String, String) -> Unit,
-    onTest: (String, String, String) -> Unit,
-    testMessage: String?,
-    testIsError: Boolean,
-    isTesting: Boolean,
 ) {
     var baseUrl by rememberSaveable(settings.deepseekBaseUrl) { mutableStateOf(settings.deepseekBaseUrl) }
     // API credentials stay in memory and are not copied into the Activity saved-state Bundle.
@@ -755,38 +808,20 @@ private fun DeepSeekSettingsCard(
                 label = { Text(stringResource(R.string.deepseek_model_reasoner)) },
             )
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
-                onClick = {
-                    if (!SettingsSanitizer.isValidDeepSeekBaseUrl(baseUrl)) {
-                        settingsIsError = true
-                        settingsMessage = urlInvalid
-                    } else {
-                        onSave(baseUrl.trim(), apiKey.trim(), model)
-                        settingsIsError = false
-                        settingsMessage = saved
-                    }
-                },
-                modifier = Modifier.weight(1f),
-            ) { Text(stringResource(R.string.btn_save_deepseek)) }
-            Button(
-                onClick = {
-                    if (!SettingsSanitizer.isValidDeepSeekBaseUrl(baseUrl)) {
-                        settingsIsError = true
-                        settingsMessage = urlInvalid
-                    } else {
-                        settingsMessage = null
-                        onTest(baseUrl.trim(), apiKey.trim(), model)
-                    }
-                },
-                enabled = !isTesting,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(stringResource(if (isTesting) R.string.deepseek_testing else R.string.btn_test_deepseek))
-            }
-        }
+        OutlinedButton(
+            onClick = {
+                if (!SettingsSanitizer.isValidDeepSeekBaseUrl(baseUrl)) {
+                    settingsIsError = true
+                    settingsMessage = urlInvalid
+                } else {
+                    onSave(baseUrl.trim(), apiKey.trim(), model)
+                    settingsIsError = false
+                    settingsMessage = saved
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.btn_save_deepseek)) }
         settingsMessage?.let { StatusText(it, settingsIsError) }
-        testMessage?.let { StatusText(it, testIsError) }
     }
 }
 

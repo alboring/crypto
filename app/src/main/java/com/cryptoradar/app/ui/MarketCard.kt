@@ -89,6 +89,8 @@ import com.cryptoradar.app.domain.model.StructuredRiskAudit
 import com.cryptoradar.app.domain.model.SymbolMarketState
 import com.cryptoradar.app.domain.model.TopScoreResult
 import com.cryptoradar.app.domain.model.TrendVolPositionCap
+import com.cryptoradar.app.domain.model.ExecutionFillMode
+import com.cryptoradar.app.domain.model.OkxAccountRegion
 import com.cryptoradar.app.ui.theme.RadarAmber
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarCardRaised
@@ -139,6 +141,9 @@ fun MarketCard(
     onUpdateBatchStrategy: (Int, Int, Int) -> Unit,
     /** False collapses the AI block into a single hint line. */
     hasDeepSeekKey: Boolean = false,
+    /** App 2.1: local-only cost-estimate settings; never places orders. */
+    costRegion: OkxAccountRegion = OkxAccountRegion.GLOBAL_REGULAR,
+    costFillMode: ExecutionFillMode = ExecutionFillMode.MAKER_LIMIT,
 ) {
     val flashAlpha = remember(market.symbol) { Animatable(0f) }
     var flashColor by remember(market.symbol) { mutableStateOf(RadarUp) }
@@ -282,6 +287,12 @@ fun MarketCard(
                             }
                             zoneLabel?.let { ScoreBadge(text = it, color = RadarTextSecondary) }
                         }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.score_telemetry_disclosure),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RadarTextSecondary,
+                        )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         ScoreRing(
@@ -395,7 +406,13 @@ fun MarketCard(
                                 market.symbol,
                                 AiAuditRequestContext(
                                     scoreMode = if (selectedScoreTab == 0) AiScoreMode.BOTTOM else AiScoreMode.TOP,
-                                    batchPlan = calculatorPlan,
+                                    batchPlan = calculatorPlan?.takeIf {
+                                        it.mode == if (selectedScoreTab == 0) {
+                                            BatchCalculatorMode.ENTRY
+                                        } else {
+                                            BatchCalculatorMode.DISTRIBUTION
+                                        }
+                                    },
                                 ),
                             )
                         },
@@ -404,7 +421,11 @@ fun MarketCard(
                         onApplyAiSuggestedTiers = { tiers ->
                             onApplyAiSuggestedTiers(
                                 market.symbol,
-                                market.aiAuditCalculatorMode ?: BatchCalculatorMode.ENTRY,
+                                market.aiAuditCalculatorMode ?: if (selectedScoreTab == 0) {
+                                    BatchCalculatorMode.ENTRY
+                                } else {
+                                    BatchCalculatorMode.DISTRIBUTION
+                                },
                                 tiers,
                             )
                         },
@@ -418,6 +439,8 @@ fun MarketCard(
                             onApplyAiSuggestedTiers(market.symbol, null, null)
                         },
                         hasDeepSeekKey = hasDeepSeekKey,
+                        costRegion = costRegion,
+                        costFillMode = costFillMode,
                     )
                 }
             }
@@ -527,6 +550,8 @@ private fun ExpandedMarketDetails(
     onClearAiTiers: () -> Unit,
     /** False collapses the AI block into a single hint line. */
     hasDeepSeekKey: Boolean = false,
+    costRegion: OkxAccountRegion = OkxAccountRegion.GLOBAL_REGULAR,
+    costFillMode: ExecutionFillMode = ExecutionFillMode.MAKER_LIMIT,
 ) {
     val clipboardManager = LocalContext.current.getSystemService(ClipboardManager::class.java)
     val haptics = LocalHapticFeedback.current
@@ -649,6 +674,8 @@ private fun ExpandedMarketDetails(
                 market.aiAuditResult?.let { auditResult ->
                     // App 1.5: internal identifiers never reach the screen.
                     val auditText = AiTextSanitizer.sanitize(auditResult.toDisplayText())
+                    val disciplineText = AiTextSanitizer.sanitize(auditResult.disciplineCheck)
+                    val counterEvidenceText = AiTextSanitizer.sanitize(auditResult.counterEvidence)
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = RadarCardRaised,
@@ -659,11 +686,11 @@ private fun ExpandedMarketDetails(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             // App 1.0: verdict + blind spot + (collapsed) reasoning.
-                            val verdict = AiVerdictParser.parse(auditResult.disciplineCheck)
+                            val verdict = AiVerdictParser.parse(disciplineText)
                             AiVerdictBlock(verdict = verdict)
                             AiAuditSection(
                                 title = stringResource(R.string.ai_risk_blind_spot),
-                                body = auditResult.counterEvidence,
+                                body = counterEvidenceText,
                                 accent = RadarCrash,
                             )
                             market.aiAuditReasoning?.let { reasoning ->
@@ -678,7 +705,7 @@ private fun ExpandedMarketDetails(
                                 }
                                 AnimatedVisibility(visible = reasoningExpanded) {
                                     Text(
-                                        text = reasoning,
+                                        text = AiTextSanitizer.sanitize(reasoning),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = RadarTextSecondary,
                                     )
@@ -738,6 +765,9 @@ private fun ExpandedMarketDetails(
             onPlanSnapshotChanged = onCalculatorPlanChanged,
             onStrategyChange = onUpdateBatchStrategy,
             onClearAiTiers = onClearAiTiers,
+            costRegion = costRegion,
+            costFillMode = costFillMode,
+            tailBrakeActive = market.trendVolPositionCap?.tailBrakeActive == true,
         )
         Spacer(modifier = Modifier.height(10.dp))
         Text(
@@ -1063,27 +1093,54 @@ internal fun formatDecimal(value: Double, decimals: Int): String =
  */
 @Composable
 private fun TrendVolPositionRow(cap: TrendVolPositionCap) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
             text = stringResource(R.string.trend_vol_cap_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
         )
-        Spacer(Modifier.height(4.dp))
         Text(
             text = if (cap.trendUp) {
                 stringResource(
                     R.string.trend_vol_cap_up,
-                    formatDecimal(cap.rv30 * 100.0, 0) + "%",
-                    formatDecimal(cap.targetWeight * 100.0, 0) + "%",
+                    formatDecimal(cap.targetVolUsed * 100.0, 0),
+                    formatDecimal(cap.sigmaEff * 100.0, 1),
+                    formatDecimal(cap.targetWeight * 100.0, 1),
                 )
             } else {
-                stringResource(R.string.trend_vol_cap_down, "0%")
+                stringResource(R.string.trend_vol_cap_down)
             },
             style = MaterialTheme.typography.bodySmall,
             color = RadarTextSecondary,
         )
-        Spacer(Modifier.height(2.dp))
+        val macroText = if (cap.macroFactor >= 1.0 && cap.macroSma200 != null) {
+            stringResource(R.string.trend_vol_cap_macro_ok)
+        } else {
+            stringResource(R.string.trend_vol_cap_macro_half)
+        }
+        Text(
+            text = buildString {
+                append(macroText)
+                if (cap.inHysteresisBand) {
+                    append(" · ")
+                    append(stringResource(R.string.trend_vol_cap_hysteresis))
+                }
+                append(" · 风险预算 ")
+                append(formatDecimal(cap.riskBudgetApplied * 100.0, 0))
+                append("% · ")
+                append(cap.capBindReason.label)
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarTextSecondary,
+        )
+        if (cap.tailBrakeActive) {
+            Text(
+                text = stringResource(R.string.trend_vol_cap_tail_brake),
+                style = MaterialTheme.typography.labelSmall,
+                color = RadarAmber,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
         Text(
             text = stringResource(R.string.trend_vol_cap_disclaimer),
             style = MaterialTheme.typography.labelSmall,
@@ -1091,6 +1148,7 @@ private fun TrendVolPositionRow(cap: TrendVolPositionCap) {
         )
     }
 }
+
 /** Verdict block of the AI audit card (App 1.0): a badge plus the reason. */
 @Composable
 private fun AiVerdictBlock(verdict: AiVerdict) {

@@ -60,7 +60,7 @@
 
 - **Mode-Aware Audit Prompts**: The audit system prompt is chosen by the snapshot mode. In `BOTTOM` mode the prompt states that **0 models currently pass research admission on the bottom side** (the only admitted task is the top-risk task `ETH_7_top_risk`), so the AI may only assess the discipline compliance and risk blind spots of the user own staged plan, must not emit any proactive buy recommendation, and must leave `suggested_tiers` as an empty array - any tier array returned in BOTTOM mode is discarded by the parser. In `TOP` mode the prompt asks the AI to assess the right-side staged take-profit / risk-reduction plan and holding risk, and may return conservative reduction tier references in `suggested_tiers`.
 - **Research Admission Facts**: The research audit prompt injects the actual admission state parsed from `research_bundle` (research status, admitted task list, bottom-side admission count) instead of the stale statement that all models in the snapshot failed admission.
-- **R1 (`deepseek-reasoner`) Compatibility**: Reasoner requests use `max_tokens = 4096` (the chat model uses 900; the audit floor is 3072 and 4096 keeps extra headroom for the reasoning chain) so a long reasoning chain cannot exhaust the budget and leave `content` empty; `response_format = json_object` is attached only to non-reasoner models, and the reply is still parsed with the brace-extraction logic in `parseStructuredAudit`. `message.reasoning_content` is read optionally, truncated to 600 characters, flattened, and scrubbed of the API key before being shown as a collapsible reasoning summary next to the R1 badge. A reply with empty `content` but non-empty reasoning shows a visible retryable error.
+- **R1 (`deepseek-reasoner`) Compatibility**: Reasoner requests use `max_tokens = 4096` (the chat model uses 900; the audit floor is 3072 and 4096 keeps extra headroom for the reasoning chain) so a long reasoning chain cannot exhaust the budget and leave `content` empty; `response_format = json_object` is attached only to non-reasoner models, and the reply is still parsed with the brace-extraction logic in `parseStructuredAudit`. `message.reasoning_content` is read optionally, normalized (paragraph breaks kept, redundant blank runs collapsed), truncated to 600 characters on a line boundary, and scrubbed of the API key before being shown as a collapsible reasoning summary next to the R1 badge. A reply with empty `content` but non-empty reasoning shows a visible retryable error.
 - **Plain Language Audit Output**: The audit prompt forbids reciting the numbers that are already on screen (price, RSI, Mayer, score) and asks for spoken-style short lines: `discipline_check` starts with a one line verdict (「通过：」/「谨慎：」/「否决：」 plus a reason of at most 25 characters) followed by at most two `- ` bullet lines (at most 35 characters each); `counter_evidence` is exactly 2–3 `- ` bullet lines (at most 40 characters each) that only name the most fatal counter evidence. The research drift review uses the same "one sentence + 2~3 bullets" style. The UI renders every line as a spaced bullet list; the field cap is 2000 characters, and the R1 reasoning summary keeps its paragraph breaks (only runs of blank lines are collapsed and the API key is scrubbed) and is truncated on a line boundary so no sentence is cut in half.
 - **Actionable Audit Output (App 1.4)**: The three prompts (wind-control, research audit, drift review) now ask for a **concrete, usable conclusion instead of defensive hedging**: the first line must be the actionable verdict, the numbers that let the user check the claim (S1_EMA reference cap, current position, conditional probability, `n_eff`) should be quoted directly, limitations may appear at most once and only when they genuinely limit the conclusion, and the standing disclaimer (「本系统未准入 / 不能作为投资依据」) must **not** be repeated inside the answer - the research banner already states it. `counter_evidence` must name only counter evidence that really exists; when there is none it says so in one line instead of inventing a risk. 「谨慎」 is no longer the default verdict: a plan and a dataset that are both clean get 「通过」. The hard boundaries are unchanged: bottom side still has 0 admitted models, so no proactive buy advice, no order placement, no leverage / contract / borrow, no changes to scores, thresholds, weights or user positions; in BOTTOM mode `suggested_tiers` stays empty.
 - **Plain Language Terms (App 1.5)**: No research identifier may reach the screen. The prompts ship a Chinese vocabulary table (`bear_high`=熊市高波动, `score<50`=底部评分低于 50 分, `n_eff`=独立事件数, `hold_risk_context`=持仓上下文, `EMA20/EMA60`=20/60 日均线, `P0`=首档价格, `Room`=本机记录) and forbid underscores, JSON field names, English codes and raw decimal probabilities (0.629 must be written 62.9%). As a safety net `domain/engine/TermLabels.kt` maps the same vocabulary for the UI (`TermLabels.regime` / `TermLabels.bucket`) and `AiTextSanitizer` rewrites any leftover identifier in every AI answer before it is rendered (research audit card, per-coin audit card, drift review).
@@ -289,3 +289,123 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 | `ui/MarketCard.kt` | 新增「趋势控波参考仓位上限」只读展示行 |
 | `data/repository/AiContextBuilder.kt` | 审计上下文新增 `trend_vol_position_cap` |
 | `src/test/.../TrendVolPositionCalculatorTest.kt` | 新增：趋势开关 / 波动率缩放 / 不足 60 根降级 / 未收盘K线剔除 |
+
+### 6.5 App 1.9 边界与可靠性规则
+
+- 条件概率只有 `rate` 为 0–1 的有限值、`n > 0` 且 `n_eff >= 10` 时，才能进入赔率卡、漂移基准或 AI 的研究上下文。较薄格仍可在完整台账中审阅，但必须标注「偏薄，不单独作结论」。本币格不可用时继续走跨币池化兜底；所有回退都保持相同 regime、方向与统计周期。
+- 无研究数据包时，研究页仍显示「研究观察状态：未准入 - 不产生买入信号」横幅。
+- Worker 先投递通过独立阈值与 12 小时冷却的本地评分通知，再运行可选 AI 和历史收盘价回填。通知后回填失败仍返回 `Result.retry()`；AI 超时、错误或格式异常不撤回、不延迟本地通知。AI 只审计实际投递的符号与方向，R1 路由只看该告警方向的分数是否达到 80，或该币种最近一小时是否有本地急跌事件。
+- DeepSeek 请求继续复用共享 OkHttp 连接池和 45 秒读取超时，但移除调试 BODY 日志拦截器，保护纪律文本、行情快照和 Authorization 头。设置页只保存端点和配置，不提供连通性请求；AI 请求仅由显式审计和满足阈值/冷却的真实后台告警触发。
+- AI 建议档位按计算器方向校验：顶部建议只能使用不低于 P0 的有序卖出目标（折扣从 0 到更负）；底部计算器只接受不低于 P0 逻辑下的递增买入折扣。顶部审计结果应用到分批止盈计算器，不覆盖买入挂单计划。
+- OKX REST / WebSocket candle 时间戳必须为有限、正数、整数且可装入 `Long`；OHLC 必须有限为正且满足 `low <= open/close <= high`。无效行被跳过。用户端点拒绝 user-info、query、fragment 和非法端口；持久化端点只接受 `https` / `wss`，仅回环地址（`localhost`、`127.0.0.0/8`、`::1`）为 JVM MockWebServer 测试保留明文例外。
+- 告警冷却与 Room 快照冷却遇到未来时间戳（系统时钟回拨）时一律视为已到期，且新写入的告警时间戳会钳制到当前时间；未来时间戳不得让某个币种长期静音。
+- 通知 ID 分区：底部评分使用 `0x00000000..0x3FFFFFFF`，测试摘要/前台服务使用 `0x40000000` / `0x40000001`，顶部评分使用最高位为 1 的负整数区间，确保三类通知互不覆盖。
+- 历史收盘价回填使用 OKX `history-candles` 的游标语义：`after` 是上界（返回更早的 K 线），`before` 是下界（返回更新的 K 线），查询窗口为目标时点前后各 36 小时。`backtestStatus` 只有 7 日与 30 日收盘价都存在时才标记为 `complete`。单条快照查询失败不得阻塞同批其他快照，但整批处理结束后仍返回 `Result.retry()`。
+- Room 快照 JSON 用 `org.json` 编码；CSV 正确处理逗号、引号与换行。导出优先使用 app-specific external files，目录不可用时回退到 internal files，通过 FileProvider 只共享 `exports/`，并使用临时文件完成成对写入。启动时旧告警导入失败不能阻断 WorkManager 排程。
+- 发版版本为 `1.9`（`versionCode 16`）；不改变底部/顶部计分权重、阈值默认值或独立告警策略。
+
+### 6.6 App 2.0 可靠性与边界加固（versionCode 17）
+
+本节只记录 App 2.0 相对 1.9 的变更。所有计分权重、阈值默认值、告警冷却与
+「无买入信号 / 不下单」硬边界保持不变。
+
+**已修复的逻辑缺陷**
+
+| 缺陷 | 修复 |
+|---|---|
+| REST 复扫会静默清空 R1 思考摘要 | `RadarViewModel.applyOutcomesLocked` 保留 `aiAuditReasoning` |
+| 通知深链永远打不开对应币种卡片 | `RadarHomeScreen` 的 `snapshotFlow` 读取的是普通值参数，不注册快照读，条件永不重算；改为按派生布尔值 key 的 `LaunchedEffect` |
+| AI 审计上下文丢失漂移状态 | `driftAssessments` 由 `WhileSubscribed` 改为 `Eagerly`，否则研究页不可见时 `.value` 恒为空 |
+| 一条永久查不到历史收盘价的快照会把周期任务钉死在 `Result.retry()` 退避螺旋里，并饿死后面所有快照 | 新增 `backfillAttempts` 计数与 `abandoned` 状态，预算 `MAX_BACKFILL_ATTEMPTS = 6`，耗尽后不再被 `dueForBacktest` 选中 |
+| 急跌记录使用交易所 K 线时间戳，若交易所时钟快于本机则被 `recentAlertHistory` 的 `..now` 窗口丢弃，R1 路由永不触发 | `recordAlertHistory` 把时间戳钳制到当前时间 |
+| 研究快照在主线程解析 ~260 KB JSON，且每次 Worker 运行重复解析 | `ResearchBundleLoader` 进程级缓存 + `produceState` 走 `Dispatchers.IO` |
+| AI 审计取消后付费请求仍会跑满 45 秒读超时 | OkHttp 改为 `enqueue` + `suspendCancellableCoroutine`，取消即 `call.cancel()` |
+| DeepSeek Key 中的换行可造成请求头注入 | `normalizeDeepSeekApiKey` 剔除全部空白与控制字符 |
+| 输入 `BTCUSDT` 会被当成不透明代码，后续请求全部打向不存在的 `BTCUSDT-USDT` | 新增 `normalizeUserSymbolInput`（仅作用于用户输入边界，不改写交易所报文） |
+| 无日线时传入实时价会合成单样本序列，报出无意义的 Mayer = 1.0 | `TopScoreCalculator` 仅在存在日线时替换最后一根 |
+| 监控列表无上限，可轻易打爆公共限频与电量 | `MAX_MONITORED_SYMBOLS = 20`，新增与读取两侧同时强制 |
+| `recordQualifiedSignals` 的 Room 失败会把成功扫描变成可见错误 | 逐条隔离，Room 历史失败不影响行情与告警 |
+| 注册默认网络回调抛异常会直接杀死 Application 启动 | `start()` 中 `runCatching` 兜底 |
+| 无日线历史时看板可长时间用陈旧 K 线打分 | 前台恢复期间每 5 分钟触发一次 REST 复扫 |
+
+**数据结构变更（Room 版本 3 → 4，`MIGRATION_3_4`）**
+
+- `signal_snapshots` 新增 `backfillAttempts INTEGER NOT NULL DEFAULT 0`。
+- 新增索引 `index_signal_snapshots_snapshotType_score_createdAt`，支撑两条热查询。
+- 两条 `Flow` 观察查询（高分信号、漂移总体）加 `LIMIT 2000`；高分信号总数改由
+  独立 `COUNT(*)` 提供，保证统计口径精确且聚合开销为 O(1)。
+- 导出 CSV / JSON 增加 `backfillAttempts` 列。
+
+**发版**：`versionName = 2.0`，`versionCode = 17`；签名沿用 `cryptoradar-release.jks`
+（证书 SHA-256 `902dc47d…eaebc4dd`），可直接覆盖安装 1.9。
+
+### 6.7 App 2.1 S1+ 统一参考内核 · 成本感知 · Fail-Hold 边界（versionCode 18）
+
+本节记录 App 2.1 相对 2.0 的增量。底部/顶部四维评分权重、阈值默认值、独立 12 小时告警冷却、
+通知与 AI 只读路径全部保持不变；无后端/无私钥/无钱包/无下单/无账户持仓 API 的红线不变。
+完整设计与两份参考文档（3.0 重构方案 + 深度评估）的映射见 `docs/2.1-设计方案.md`。
+
+**三个关键取舍**
+
+1. **2.0 统计倾斜层删除（深度评估 P0-1 方案 A）**：`AdmissionGateEngine` 不再存在
+   `ADMITTED_FULL` / `ADMITTED_CALIBRATED_WARNING` / `canUseStatisticalTilt` / `bhAdjustedQValue`
+   等恒 false 字段；研究快照只作观察展示。`AdmissionGateEngine.evaluateSafety` 仅产出
+   `NORMAL_LOCAL_ADVISORY` / `FAIL_HOLD_RESEARCH_DISABLED` / `FAIL_HOLD_MARKET_GAP`：
+   行情缺口 = 停止交易、保持先验状态、**不自动清仓**；研究失效只停用研究参考，本地 S1+ 继续。
+2. **`σ_target` 语义统一为波动率上限（ceiling，只压不扩）**：`UnifiedTrendVolEngine` 使用
+   `σ_eff = max(RV30, 0.5*EWMA14 + 0.5*RS20)`（RS20 逐日不截断负项；删除被 `min(1,·)` 吸收的
+   `σ_floor`），`volRatio = min(1, ceiling/σ_eff)`，`ceiling ∈ {10%,30%,40%(默认),60%}`。
+   删除恒不生效的 `singleAssetMaxCaps`；单币唯一显式上限为风险预算 `b_i`（BTC 45% / ETH 35% /
+   SOL 20% / 自定义 10% ），`targetWeight = min(b_i, T*volRatio)`。
+   `T=1.0`（多头且收盘>SMA200 或足 200 根且在上方）/`0.5`（多头但 200D 下方或 60–199 根）/`0`（空头）。
+3. **尾部刹车只禁加仓、不清仓**：仅当最近 2 个已收盘交易日某日 `r_t <= -3*σ_lag`（滞后 30 日、
+   不含当日收益）触发；冷却窗口 `[shockBarClose, shockBarClose + 48h]` 恰好 2 个闭合交易日；
+   刹车期保留 `targetWeight`，置 `noAddAllowed = true`，可维持或减仓。
+
+**S1+ 状态持久化（DataStore Preferences，无 Room 迁移）**
+
+- `s1_states_json`：`{SYMBOL:{trend:Bool?, until:Long?}}`；`UnifiedTrendVolEngine.calculate` 读取
+  `+/-0.5%` 迟滞带所需的上一状态与刹车到期时间，扫描后合并写回。
+- `s1_target_vol_ceiling`（默认 0.40，归一化到 0.10/0.30/0.40/0.60）、`okx_account_region`
+  （默认 `global_regular`）、`execution_fill_mode`（默认 `maker`）。
+- 后台 Worker 的扫描经由同一 `CryptoRadarRepository`（1Dutc/1Wutc + funding 周期年化）取数，
+  不新增 AI 请求、不改告警逻辑。
+
+**组合级参考 `PortfolioRiskPlanner`**
+
+- `summarize(caps, totalBudgetUsdt, ceiling)`：总暴露封顶 100%；保守 `ρ=1` 波动率上界
+  `Σ w_i σ_eff,i` 超过 ceiling 时整体缩放；输出参考总投入/现金储备（含本地预算金额）。
+- `assessRebalance(summary, currentPositionUsdt, roundTripFrictionBps)`：摩擦感知死区
+  `max(5%, roundTripFrictionRate * 5)`；差小于死区建议持有不动；刹车禁加仓；无本地持仓输入
+  时只展示比例不判断调仓。持仓真值仅来自用户本地录入（`totalBudgetUsdt`/`positionUsdt`），
+  不查询任何交易所账户。
+
+**成本感知只读叠加 `CostAwareExecutionOverlay`**
+
+- 作为 `BottomBatchCalculator` / `TopBatchCalculator` 输出的只读叠加，不改基础档位/权重。
+- `BigDecimal` 整数刻度对齐：买价/数量 `FLOOR`、卖价 `CEILING`；低于 `minSz` 的远端档位
+  预算/数量向近端档位滚存；向上暴露 `executionRatio`、`residualUsdt`/`residualQuantity`、
+  `skippedCount` 与逐档 `skipReason`（修复静默少执行）。
+- 买入手续费从所得基础币扣、卖出手续费从 USDT 所得扣；Maker 滑点 0，Taker 用流动性档默认
+  滑点；单边摩擦 > 35 bps 或刹车期标记 `recommendTwap`。
+- 区域费率档：GLOBAL_REGULAR / GLOBAL_VIP1 / EEA_SPOT_ONLY / SINGAPORE_REGULAR /
+  US_REGULAR / AUSTRALIA_REGULAR。
+
+**UI 与 AI 边界**
+
+- 币卡常驻「四维分为观察遥测，非交易许可信号 · F&G 仅跟踪 BTC 情绪」；展开区 S1+ 行展示
+  EMA/波动率上限/σ_eff/风险预算/绑定原因/200D 滤网/迟滞/刹车提示，并保留
+  「仅作已持仓控仓参考，不构成买入信号」。
+- 看板新增只读 `PortfolioRiskCard`；分批计算器卡片追加成本估算摘要（净均价/净卖均价、
+  执行比例与残余、费用/滑点/摩擦 bps、跳过原因、TWAP）。
+- 设置 → 持仓与纪律新增 S1+ 波动率上限、Maker/Taker 与区域费率选择（仅本地）。
+- 研究页新增快照健康行（>30 天过期提示）与「统计倾斜层保持关闭」声明。
+- AI 审计上下文 `trend_vol_position_cap` 升级为 `formula=S1_PLUS_V2_1` 并附带 σ_eff 分量、
+  宏观因子、刹车、禁加仓、风险预算与绑定原因；AI 仍只读、不得修改权重/档位/仓位。
+
+**验收**
+
+- 新增 `UnifiedTrendVolEngineTest`、`PortfolioRiskPlannerTest`、`CostAwareExecutionOverlayTest`、
+  `AdmissionGateEngineTest`、`PitMarketNormalizerTest` 及设置归一化用例；既有单测全部回归通过。
+- `proguard-rules.pro` 保留新引擎/模型边界；R8 + 资源压缩保持开启。
+- 发版：`versionName = 2.1`，`versionCode = 18`；签名沿用 `cryptoradar-release.jks`。

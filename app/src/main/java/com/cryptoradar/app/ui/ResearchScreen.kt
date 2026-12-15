@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.data.local.ResearchBundleLoadResult
+import com.cryptoradar.app.domain.engine.AdmissionGateEngine
 import com.cryptoradar.app.domain.engine.AiTextSanitizer
 import com.cryptoradar.app.domain.engine.AiVerdictParser
 import com.cryptoradar.app.domain.engine.AiVerdictTone
@@ -54,6 +54,7 @@ import com.cryptoradar.app.domain.engine.OddsBucketMatch
 import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.domain.model.DriftStatus
 import com.cryptoradar.app.data.local.ResearchHorizon
+import com.cryptoradar.app.data.local.ResearchConditionalCell
 import com.cryptoradar.app.data.local.ResearchSymbolEntry
 import com.cryptoradar.app.ui.components.RadarCardTitle
 import com.cryptoradar.app.ui.components.RadarEmptyState
@@ -81,7 +82,6 @@ import com.cryptoradar.app.ui.theme.RadarTextPrimary
 import com.cryptoradar.app.ui.theme.RadarTextSecondary
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlinx.coroutines.launch
 
 /** Tabular numerals for the research console; the app theme already uses tnum. */
 private val TnumStyle = TextStyle(fontFeatureSettings = "tnum")
@@ -127,10 +127,9 @@ fun ResearchScreen(
     isAuditing: Boolean,
     auditText: String?,
     auditIsError: Boolean,
-    onResearchAudit: suspend (String, String, String) -> Pair<String, Boolean>,
+    onResearchAudit: (String, String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scope = rememberCoroutineScope()
     if (bundle == null) {
         Column(
             modifier = modifier
@@ -138,6 +137,7 @@ fun ResearchScreen(
                 .background(RadarBackground)
                 .padding(16.dp),
         ) {
+            UnavailableAdmissionBanner()
             RadarEmptyState(
                 title = "研究快照不可用",
                 description = loadError
@@ -163,6 +163,26 @@ fun ResearchScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { AdmissionBanner(bundle) }
+        item {
+            val health = remember(bundle) { AdmissionGateEngine.assessBundleHealth(bundle) }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = if (health.isStale) {
+                        stringResource(R.string.research_health_stale)
+                    } else {
+                        stringResource(R.string.research_health_ok)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (health.isStale) RadarAmber else RadarTextSecondary,
+                    fontWeight = if (health.isStale) FontWeight.SemiBold else FontWeight.Normal,
+                )
+                Text(
+                    text = stringResource(R.string.research_tilt_closed),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarTextSecondary,
+                )
+            }
+        }
         item {
             ResearchSummaryCard(
                 bundle = bundle,
@@ -199,24 +219,22 @@ fun ResearchScreen(
                 onTargetSymbolChange = { selectedSymbol = it },
                 onTargetHorizonChange = { selectedHorizon = it },
                 onAudit = {
-                    scope.launch {
-                        // The audit outcome is surfaced through the view model state.
-                        onResearchAudit(
-                            buildAuditSnapshot(
-                                bundle,
-                                selectedSymbol,
-                                selectedHorizon,
-                                liveBottomScores[selectedSymbol],
-                            ),
-                            admissionFacts,
-                            describeAuditTarget(
-                                bundle,
-                                selectedSymbol,
-                                selectedHorizon,
-                                liveBottomScores[selectedSymbol],
-                            ),
-                        )
-                    }
+                    // The ViewModel owns the coroutine; navigation cannot cancel it.
+                    onResearchAudit(
+                        buildAuditSnapshot(
+                            bundle,
+                            selectedSymbol,
+                            selectedHorizon,
+                            liveBottomScores[selectedSymbol],
+                        ),
+                        admissionFacts,
+                        describeAuditTarget(
+                            bundle,
+                            selectedSymbol,
+                            selectedHorizon,
+                            liveBottomScores[selectedSymbol],
+                        ),
+                    )
                 },
             )
         }
@@ -253,6 +271,28 @@ fun ResearchScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun UnavailableAdmissionBanner() {
+    RadarSurface(borderColor = RadarCrash.copy(alpha = 0.38f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RadarIcon(kind = RadarIconKind.Shield, tint = RadarCrash, plate = true)
+            Spacer(Modifier.width(SpaceSm))
+            Text(
+                "研究观察状态：未准入 - 不产生买入信号",
+                color = RadarCrash,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "研究快照不可用；当前页面不提供准入或买入信号。",
+            color = RadarTextSecondary,
+            fontSize = 11.sp,
+        )
     }
 }
 
@@ -570,6 +610,7 @@ private fun ConditionalBlock(bundle: ResearchBundle, entry: ResearchSymbolEntry)
             Text(
                 "  " + TermLabels.bucket(cell.bucket) + "：" + percentText(cell.rate) +
                     "  n_eff " + cell.nEff.toInt() +
+                    cell.qualityLabel() +
                     "  95%CI " + ciText(cell),
                 color = RadarTextPrimary,
                 fontSize = 10.sp,
@@ -589,6 +630,7 @@ private fun ConditionalBlock(bundle: ResearchBundle, entry: ResearchSymbolEntry)
             Text(
                 "  " + TermLabels.bucket(cell.bucket) + "：" + percentText(cell.rate) +
                     "  n_eff " + cell.nEff.toInt() +
+                    cell.qualityLabel() +
                     "  95%CI " + ciText(cell),
                 color = RadarTextPrimary,
                 fontSize = 10.sp,
@@ -603,6 +645,9 @@ private fun ConditionalBlock(bundle: ResearchBundle, entry: ResearchSymbolEntry)
         fontSize = 10.sp,
     )
 }
+
+private fun ResearchConditionalCell.qualityLabel(): String =
+    if (!nEff.isFinite() || nEff < ResearchConditionalCell.MIN_CONCLUSION_N_EFF) "（偏薄，不单独作结论）" else ""
 
 private fun percentText(value: Double?): String {
     if (value == null || !value.isFinite()) return "-"

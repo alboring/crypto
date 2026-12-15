@@ -13,7 +13,7 @@ interface OkxApiService {
 
     /**
      * Fetches historical candlesticks in reverse chronological order.
-     * Example: `/api/v5/market/candles?instId=BTC-USDT&bar=1D&limit=250`
+     * Example: `/api/v5/market/candles?instId=BTC-USDT&bar=1Dutc&limit=250`
      */
     @GET("api/v5/market/candles")
     suspend fun getCandles(

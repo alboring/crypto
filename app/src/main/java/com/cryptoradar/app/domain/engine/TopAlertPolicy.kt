@@ -14,7 +14,9 @@ object TopAlertPolicy {
             .filter { (_, score) -> score >= threshold }
             .filter { (symbol, _) ->
                 val lastAlert = lastAlertTimestamps[symbol] ?: return@filter true
-                nowMillis - lastAlert >= COOLDOWN_MILLIS
+                // Same clock-rollback guard as the bottom policy: a future timestamp
+                // must not mute the top alert until the wall clock catches up.
+                lastAlert > nowMillis || nowMillis - lastAlert >= COOLDOWN_MILLIS
             }
             .map { it.key }
             .toList()

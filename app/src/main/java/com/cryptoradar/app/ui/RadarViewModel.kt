@@ -29,11 +29,15 @@ import com.cryptoradar.app.data.repository.SymbolScanOutcome
 import com.cryptoradar.app.domain.engine.BottomScoreCalculator
 import com.cryptoradar.app.domain.engine.FlashCrashDetector
 import com.cryptoradar.app.domain.engine.TopScoreCalculator
-import com.cryptoradar.app.domain.engine.TrendVolPositionCalculator
+import com.cryptoradar.app.domain.engine.UnifiedTrendVolEngine
+import com.cryptoradar.app.domain.model.ExecutionFillMode
+import com.cryptoradar.app.domain.model.OkxAccountRegion
+import com.cryptoradar.app.domain.model.S1PlusPersistedState
 import com.cryptoradar.app.domain.model.CandlePoint
 import com.cryptoradar.app.domain.model.AiAuditRequestContext
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.AiSuggestedTier
+import com.cryptoradar.app.domain.engine.AiTierSetValidator
 import com.cryptoradar.app.domain.model.BatchCalculatorMode
 import com.cryptoradar.app.domain.model.FlashCrashAlert
 import com.cryptoradar.app.domain.model.SymbolMarketState
@@ -85,9 +89,6 @@ data class RadarUiState(
     val lastScannedAtMillis: Long? = null,
     val isAddingSymbol: Boolean = false,
     val addSymbolError: String? = null,
-    val isDeepSeekTesting: Boolean = false,
-    val deepSeekTestMessage: String? = null,
-    val deepSeekTestIsError: Boolean = false,
     /** Read-only research audit state (CryptoRadar 2.0 MVP). */
     val isResearchAuditing: Boolean = false,
     val researchAuditText: String? = null,
@@ -125,9 +126,6 @@ class RadarViewModel(
         val lastScannedAtMillis: Long? = null,
         val isAddingSymbol: Boolean = false,
         val addSymbolError: String? = null,
-        val isDeepSeekTesting: Boolean = false,
-        val deepSeekTestMessage: String? = null,
-        val deepSeekTestIsError: Boolean = false,
         val isResearchAuditing: Boolean = false,
         val researchAuditText: String? = null,
         val researchAuditIsError: Boolean = false,
@@ -182,9 +180,6 @@ class RadarViewModel(
             lastScannedAtMillis = snapshot.lastScannedAtMillis,
             isAddingSymbol = snapshot.isAddingSymbol,
             addSymbolError = snapshot.addSymbolError,
-            isDeepSeekTesting = snapshot.isDeepSeekTesting,
-            deepSeekTestMessage = snapshot.deepSeekTestMessage,
-            deepSeekTestIsError = snapshot.deepSeekTestIsError,
             isResearchAuditing = snapshot.isResearchAuditing,
             researchAuditText = snapshot.researchAuditText,
             researchAuditIsError = snapshot.researchAuditIsError,
@@ -226,7 +221,10 @@ class RadarViewModel(
         }
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        // Eagerly on purpose: the per-coin AI audit reads `driftAssessments.value` to build its
+        // read-only research context. With WhileSubscribed the value would be empty whenever the
+        // research tab is not on screen, silently dropping the drift state from the audit.
+        started = SharingStarted.Eagerly,
         initialValue = emptyList(),
     )
 
@@ -248,6 +246,20 @@ class RadarViewModel(
     fun updatePositionBudget(totalBudgetUsdt: Double?, positionUsdt: Double?) {
         viewModelScope.launch {
             settingsRepository.updatePositionBudget(totalBudgetUsdt, positionUsdt)
+        }
+    }
+
+    /** S1+ volatility ceiling (a ceiling, never a leverage target). */
+    fun updateS1TargetVolCeiling(ceiling: Double) {
+        viewModelScope.launch {
+            settingsRepository.updateS1TargetVolCeiling(ceiling)
+        }
+    }
+
+    /** Local-only cost estimate settings for the read-only execution overlay. */
+    fun updateExecutionCostSettings(region: OkxAccountRegion, fillMode: ExecutionFillMode) {
+        viewModelScope.launch {
+            settingsRepository.updateExecutionCostSettings(region, fillMode)
         }
     }
 
@@ -389,12 +401,18 @@ class RadarViewModel(
             )
             try {
                 val batch = repository.scanAllMonitored()
+                val s1Updates = mutableMapOf<String, S1PlusPersistedState>()
                 runtimeLock.withLock {
                     applyOutcomesLocked(
                         outcomes = batch.outcomes,
                         fearGreed = batch.fearGreed,
                         preferFreshRest = forceRestart,
+                        settings = batch.settings,
+                        stateUpdates = s1Updates,
                     )
+                }
+                if (s1Updates.isNotEmpty()) {
+                    viewModelScope.launch { settingsRepository.updateS1States(s1Updates) }
                 }
                 recordQualifiedSignals(
                     outcomes = batch.outcomes,
@@ -419,7 +437,7 @@ class RadarViewModel(
 
     fun addSymbol(rawSymbol: String, onAdded: () -> Unit) {
         if (scanSnapshot.value.isAddingSymbol) return
-        val normalized = SettingsSanitizer.normalizeSymbol(rawSymbol)
+        val normalized = SettingsSanitizer.normalizeUserSymbolInput(rawSymbol)
         if (normalized.isEmpty()) {
             scanSnapshot.value = scanSnapshot.value.copy(
                 addSymbolError = messages.get(R.string.error_symbol_format),
@@ -429,6 +447,15 @@ class RadarViewModel(
         if (normalized in monitoredSymbols) {
             scanSnapshot.value = scanSnapshot.value.copy(
                 addSymbolError = messages.get(R.string.error_symbol_already_monitored, normalized),
+            )
+            return
+        }
+        if (monitoredSymbols.size >= CryptoRadarSettings.MAX_MONITORED_SYMBOLS) {
+            scanSnapshot.value = scanSnapshot.value.copy(
+                addSymbolError = messages.get(
+                    R.string.error_symbol_limit,
+                    CryptoRadarSettings.MAX_MONITORED_SYMBOLS,
+                ),
             )
             return
         }
@@ -512,11 +539,8 @@ class RadarViewModel(
         mode: BatchCalculatorMode?,
         tiers: List<AiSuggestedTier>?,
     ) {
-        val normalized = tiers?.takeIf { suggestions ->
-            suggestions.size in 2..6 && suggestions.all {
-                it.discount.isFinite() && it.discount in -80.0..95.0 &&
-                    it.weight.isFinite() && it.weight > 0.0
-            } && suggestions.sumOf { it.weight }.isFinite() && suggestions.sumOf { it.weight } > 0.0
+        val normalized = tiers?.takeIf {
+            mode == BatchCalculatorMode.DISTRIBUTION && AiTierSetValidator.isValidDistribution(it)
         }
         viewModelScope.launch {
             runtimeLock.withLock {
@@ -545,37 +569,12 @@ class RadarViewModel(
         }
     }
 
-    fun testDeepSeekConnection(baseUrl: String, apiKey: String, model: String) {
-        if (scanSnapshot.value.isDeepSeekTesting) return
-        scanSnapshot.value = scanSnapshot.value.copy(
-            isDeepSeekTesting = true,
-            deepSeekTestMessage = null,
-            deepSeekTestIsError = false,
-        )
-        viewModelScope.launch {
-            val result = deepSeekRepository.testConnection(baseUrl, apiKey, model)
-            scanSnapshot.value = when (result) {
-                is DeepSeekCallResult.Success -> scanSnapshot.value.copy(
-                    isDeepSeekTesting = false,
-                    deepSeekTestMessage = messages.get(R.string.msg_deepseek_test_success),
-                    deepSeekTestIsError = false,
-                )
-                is DeepSeekCallResult.Failure -> scanSnapshot.value.copy(
-                    isDeepSeekTesting = false,
-                    deepSeekTestMessage = messages.get(R.string.msg_deepseek_test_failed, result.message),
-                    deepSeekTestIsError = true,
-                )
-            }
-        }
-    }
-
-    fun clearDeepSeekTestStatus() {
-        if (scanSnapshot.value.deepSeekTestMessage != null) {
-            scanSnapshot.value = scanSnapshot.value.copy(deepSeekTestMessage = null)
-        }
-    }
-
     fun requestDeepSeekAudit(symbol: String, requestContext: AiAuditRequestContext) {
+        val auditCalculatorMode = if (requestContext.scoreMode == AiScoreMode.TOP) {
+            BatchCalculatorMode.DISTRIBUTION
+        } else {
+            BatchCalculatorMode.ENTRY
+        }
         viewModelScope.launch {
             val settings = try {
                 settingsRepository.currentSettings()
@@ -609,7 +608,7 @@ class RadarViewModel(
                         isAiAuditing = true,
                         aiAuditResult = null,
                         aiAuditError = null,
-                        aiAuditCalculatorMode = requestContext.batchPlan?.mode ?: BatchCalculatorMode.ENTRY,
+                        aiAuditCalculatorMode = auditCalculatorMode,
                     ),
                 )
                 publishRuntimeLocked()
@@ -686,13 +685,13 @@ class RadarViewModel(
                             aiAuditError = null,
                             aiAuditUsesReasoner = useReasoner,
                             aiAuditReasoning = result.reasoningSummary,
-                            aiAuditCalculatorMode = requestContext.batchPlan?.mode ?: BatchCalculatorMode.ENTRY,
+                            aiAuditCalculatorMode = auditCalculatorMode,
                         )
                         is DeepSeekCallResult.Failure -> current.market.copy(
                             isAiAuditing = false,
                             aiAuditError = result.message,
                             aiAuditUsesReasoner = useReasoner,
-                            aiAuditCalculatorMode = requestContext.batchPlan?.mode ?: BatchCalculatorMode.ENTRY,
+                            aiAuditCalculatorMode = auditCalculatorMode,
                         )
                     }
                     runtimeBySymbol[symbol] = current.copy(market = updatedMarket)
@@ -726,13 +725,19 @@ class RadarViewModel(
     private suspend fun refreshSingleSymbol(symbol: String) {
         try {
             val outcome = repository.scanSymbol(symbol)
+            val settings = settingsRepository.currentSettings()
+            val s1Updates = mutableMapOf<String, S1PlusPersistedState>()
             runtimeLock.withLock {
                 applyOutcomesLocked(
                     outcomes = listOf(outcome),
                     fearGreed = scanSnapshot.value.fearGreed,
+                    settings = settings,
+                    stateUpdates = s1Updates,
                 )
             }
-            val settings = settingsRepository.currentSettings()
+            if (s1Updates.isNotEmpty()) {
+                viewModelScope.launch { settingsRepository.updateS1States(s1Updates) }
+            }
             recordQualifiedSignals(
                 outcomes = listOf(outcome),
                 bottomThreshold = settings.alertScoreThreshold,
@@ -760,38 +765,46 @@ class RadarViewModel(
         bottomThreshold: Int,
         topThreshold: Int,
     ) {
+        // Room history is an optional side channel: a local database failure must never turn a
+        // successful market scan into a visible scan error, and one bad row must not stop the rest.
         outcomes.filterIsInstance<SymbolScanOutcome.Success>().forEach { outcome ->
-            val bottom = outcome.result
-            if (bottom.totalScore >= bottomThreshold) {
-                signalSnapshotRepository.recordIfDue(
-                    symbol = outcome.symbol,
-                    mode = SignalSnapshotEntity.MODE_BOTTOM,
-                    score = bottom.totalScore,
-                    triggerPrice = bottom.mayerDimension.latestPrice,
-                    indicatorsJson = JSONObject()
-                        .put("mayer_multiple", bottom.mayerDimension.mayerMultiple)
-                        .put("daily_rsi14", bottom.rsiDimension.dailyRsi14)
-                        .put("weekly_rsi14", bottom.rsiDimension.weeklyRsi14)
-                        .put("funding_rate", bottom.fundingDimension.fundingRate)
-                        .put("fear_greed", bottom.fearGreedDimension.indexValue ?: JSONObject.NULL)
-                        .toString(),
-                )
-            }
-            val top = outcome.topScoreResult
-            if (top.totalScore >= topThreshold) {
-                signalSnapshotRepository.recordIfDue(
-                    symbol = outcome.symbol,
-                    mode = SignalSnapshotEntity.MODE_TOP,
-                    score = top.totalScore,
-                    triggerPrice = top.mayerDimension.latestPrice,
-                    indicatorsJson = JSONObject()
-                        .put("mayer_multiple", top.mayerDimension.mayerMultiple)
-                        .put("daily_rsi14", top.rsiDimension.dailyRsi14)
-                        .put("weekly_rsi14", top.rsiDimension.weeklyRsi14)
-                        .put("funding_rate", top.fundingDimension.fundingRate)
-                        .put("fear_greed", top.fearGreedDimension.indexValue ?: JSONObject.NULL)
-                        .toString(),
-                )
+            try {
+                val bottom = outcome.result
+                if (bottom.totalScore >= bottomThreshold) {
+                    signalSnapshotRepository.recordIfDue(
+                        symbol = outcome.symbol,
+                        mode = SignalSnapshotEntity.MODE_BOTTOM,
+                        score = bottom.totalScore,
+                        triggerPrice = bottom.mayerDimension.latestPrice,
+                        indicatorsJson = JSONObject()
+                            .put("mayer_multiple", bottom.mayerDimension.mayerMultiple)
+                            .put("daily_rsi14", bottom.rsiDimension.dailyRsi14)
+                            .put("weekly_rsi14", bottom.rsiDimension.weeklyRsi14)
+                            .put("funding_rate", bottom.fundingDimension.fundingRate)
+                            .put("fear_greed", bottom.fearGreedDimension.indexValue ?: JSONObject.NULL)
+                            .toString(),
+                    )
+                }
+                val top = outcome.topScoreResult
+                if (top.totalScore >= topThreshold) {
+                    signalSnapshotRepository.recordIfDue(
+                        symbol = outcome.symbol,
+                        mode = SignalSnapshotEntity.MODE_TOP,
+                        score = top.totalScore,
+                        triggerPrice = top.mayerDimension.latestPrice,
+                        indicatorsJson = JSONObject()
+                            .put("mayer_multiple", top.mayerDimension.mayerMultiple)
+                            .put("daily_rsi14", top.rsiDimension.dailyRsi14)
+                            .put("weekly_rsi14", top.rsiDimension.weeklyRsi14)
+                            .put("funding_rate", top.fundingDimension.fundingRate)
+                            .put("fear_greed", top.fearGreedDimension.indexValue ?: JSONObject.NULL)
+                            .toString(),
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Optional local history only.
             }
         }
     }
@@ -800,6 +813,8 @@ class RadarViewModel(
         outcomes: List<SymbolScanOutcome>,
         fearGreed: FearGreedReading?,
         preferFreshRest: Boolean = false,
+        settings: CryptoRadarSettings? = null,
+        stateUpdates: MutableMap<String, S1PlusPersistedState>? = null,
     ) {
         val wsConnected = webSocketClient.state.value == WebSocketConnectionState.CONNECTED
         outcomes.forEach { outcome ->
@@ -837,9 +852,29 @@ class RadarViewModel(
                             score = outcome.result,
                             topScore = outcome.topScoreResult,
                             dailyCandles = outcome.dailyCandles,
-                            // Read-only S1_EMA position cap, computed once from the closed
-                            // daily bars of this scan (never from live ticks, never alerted).
-                            trendVolPositionCap = TrendVolPositionCalculator.calculate(outcome.dailyCandles),
+                            // Read-only S1+ reference cap, computed once from closed UTC daily
+                            // bars of this scan with persisted hysteresis/tail-brake memory.
+                            // Never derived from live ticks and never part of alert scoring.
+                            trendVolPositionCap = run {
+                                val s1 = UnifiedTrendVolEngine.calculate(
+                                    symbol = outcome.symbol,
+                                    candles = outcome.dailyCandles,
+                                    persistedState = settings?.s1States?.get(outcome.symbol)
+                                        ?: S1PlusPersistedState(),
+                                    targetVol = settings?.s1TargetVolCeiling
+                                        ?: CryptoRadarSettings.DEFAULT_S1_TARGET_VOL_CEILING,
+                                    nowMillis = System.currentTimeMillis(),
+                                )
+                                if (s1 != null) {
+                                    stateUpdates?.put(outcome.symbol, s1.updatedState)
+                                    s1.cap
+                                } else {
+                                    null
+                                }
+                            },
+                            instrumentMeta = outcome.instrumentMeta ?: previousMarket?.instrumentMeta,
+                            fundingIntervalHours = outcome.fundingIntervalHours,
+                            annualizedFundingRate = outcome.annualizedFundingRate,
                             flashCrash = previousMarket?.flashCrash,
                             lastTickerAtMillis = if (useLiveWsMarket) previousMarket.lastTickerAtMillis else null,
                             lastTickReceivedAtMillis = if (useLiveWsMarket) {
@@ -850,6 +885,9 @@ class RadarViewModel(
                             isAiAuditing = previousMarket?.isAiAuditing ?: false,
                             aiAuditResult = previousMarket?.aiAuditResult,
                             aiAuditUsesReasoner = previousMarket?.aiAuditUsesReasoner ?: false,
+                            // The R1 reasoning summary is part of the audit the user is reading;
+                            // a REST rescan must never silently wipe it.
+                            aiAuditReasoning = previousMarket?.aiAuditReasoning,
                             aiAuditCalculatorMode = previousMarket?.aiAuditCalculatorMode,
                             aiAuditError = previousMarket?.aiAuditError,
                             appliedAiSuggestedTiers = previousMarket?.appliedAiSuggestedTiers,
@@ -1047,46 +1085,60 @@ class RadarViewModel(
      * never change predictions, user positions, model weights, thresholds or
      * strategy configuration, and it can never place an order.
      */
-    suspend fun requestResearchAudit(
+    fun requestResearchAudit(
         snapshotJson: String,
         admissionFacts: String = "",
         auditTarget: String = "",
-    ): Pair<String, Boolean> {
+    ) {
+        // The request runs in the ViewModel scope so leaving the research tab can
+        // never cancel it halfway and leave the audit button stuck on "审计中".
+        if (scanSnapshot.value.isResearchAuditing) return
         scanSnapshot.value = scanSnapshot.value.copy(
             isResearchAuditing = true,
             researchAuditText = null,
             researchAuditIsError = false,
         )
-        val settings = settingsRepository.settingsFlow.first()
-        val result = deepSeekRepository.researchAudit(
-            baseUrl = settings.deepseekBaseUrl,
-            apiKey = settings.deepseekApiKey,
-            model = CHAT_MODEL,
-            discipline = settings.tradingDiscipline,
-            snapshotJson = snapshotJson,
-            admissionFacts = admissionFacts,
-            auditTarget = auditTarget,
-        )
-        return when (result) {
-            is DeepSeekCallResult.Success -> {
-                val text = result.audit?.let { audit ->
-                    audit.disciplineCheck + "\n\n" + audit.counterEvidence
-                } ?: result.text
-                scanSnapshot.value = scanSnapshot.value.copy(
-                    isResearchAuditing = false,
-                    researchAuditText = text,
-                    researchAuditIsError = false,
-                )
-                text to false
-            }
+        viewModelScope.launch {
+            try {
+                val settings = settingsRepository.settingsFlow.first()
+                when (
+                    val result = deepSeekRepository.researchAudit(
+                        baseUrl = settings.deepseekBaseUrl,
+                        apiKey = settings.deepseekApiKey,
+                        model = CHAT_MODEL,
+                        discipline = settings.tradingDiscipline,
+                        snapshotJson = snapshotJson,
+                        admissionFacts = admissionFacts,
+                        auditTarget = auditTarget,
+                    )
+                ) {
+                    is DeepSeekCallResult.Success -> {
+                        val text = result.audit?.let { audit ->
+                            audit.disciplineCheck + "\n\n" + audit.counterEvidence
+                        } ?: result.text
+                        scanSnapshot.value = scanSnapshot.value.copy(
+                            isResearchAuditing = false,
+                            researchAuditText = text,
+                            researchAuditIsError = false,
+                        )
+                    }
 
-            is DeepSeekCallResult.Failure -> {
+                    is DeepSeekCallResult.Failure -> {
+                        scanSnapshot.value = scanSnapshot.value.copy(
+                            isResearchAuditing = false,
+                            researchAuditText = result.message,
+                            researchAuditIsError = true,
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 scanSnapshot.value = scanSnapshot.value.copy(
                     isResearchAuditing = false,
-                    researchAuditText = result.message,
+                    researchAuditText = "本地状态读取失败，请重试",
                     researchAuditIsError = true,
                 )
-                result.message to true
             }
         }
     }

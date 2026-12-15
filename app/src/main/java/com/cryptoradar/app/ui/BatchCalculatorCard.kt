@@ -59,14 +59,20 @@ import com.cryptoradar.app.ui.theme.SpaceMd
 import com.cryptoradar.app.ui.theme.SpaceSm
 import com.cryptoradar.app.data.local.CryptoRadarSettings
 import com.cryptoradar.app.domain.engine.BottomBatchCalculator
+import com.cryptoradar.app.domain.engine.CostAwareExecutionOverlay
 import com.cryptoradar.app.domain.engine.TopBatchCalculator
 import com.cryptoradar.app.domain.model.BottomBatchPlan
+import com.cryptoradar.app.domain.model.CostAwareDistributionOverlay
+import com.cryptoradar.app.domain.model.CostAwareEntryOverlay
+import com.cryptoradar.app.domain.model.ExecutionFillMode
+import com.cryptoradar.app.domain.model.OkxAccountRegion
 import com.cryptoradar.app.domain.model.AiSuggestedTier
 import com.cryptoradar.app.domain.model.BatchCalculatorMode
 import com.cryptoradar.app.domain.model.BatchPlanAuditSnapshot
 import com.cryptoradar.app.domain.model.BatchPlanAuditTier
 import com.cryptoradar.app.domain.model.SymbolMarketState
 import com.cryptoradar.app.domain.model.TopBatchPlan
+import com.cryptoradar.app.ui.theme.RadarAmber
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarCardRaised
 import com.cryptoradar.app.ui.theme.RadarCrash
@@ -77,6 +83,9 @@ import com.cryptoradar.app.ui.theme.RadarTextSecondary
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.log10
 import kotlin.math.roundToInt
 
 private enum class BatchMode { ENTRY, DISTRIBUTION }
@@ -101,6 +110,10 @@ fun BatchCalculatorCard(
     prefillEntryBudgetUsdt: Double? = null,
     /** Changes on every request so the same amount can be applied twice. */
     prefillRequestId: Long = 0L,
+    /** App 2.1: local-only cost-estimate settings. The overlay never places orders. */
+    costRegion: OkxAccountRegion = OkxAccountRegion.GLOBAL_REGULAR,
+    costFillMode: ExecutionFillMode = ExecutionFillMode.MAKER_LIMIT,
+    tailBrakeActive: Boolean = false,
 ) {
     val price = market.latestPrice?.takeIf { it.isFinite() && it > 0.0 }
     val haptics = LocalHapticFeedback.current
@@ -156,6 +169,24 @@ fun BatchCalculatorCard(
                 tierOverrides = appliedAiTiers,
             )
         }
+    }
+    val entryOverlay = entryPlan?.let {
+        CostAwareExecutionOverlay.evaluateEntry(
+            plan = it,
+            meta = market.instrumentMeta,
+            region = costRegion,
+            fillMode = costFillMode,
+            tailBrakeActive = tailBrakeActive,
+        )
+    }
+    val distributionOverlay = distributionPlan?.let {
+        CostAwareExecutionOverlay.evaluateDistribution(
+            plan = it,
+            meta = market.instrumentMeta,
+            region = costRegion,
+            fillMode = costFillMode,
+            tailBrakeActive = tailBrakeActive,
+        )
     }
     val auditPlan = when (mode) {
         BatchMode.ENTRY -> BatchPlanAuditSnapshot(
@@ -262,6 +293,7 @@ fun BatchCalculatorCard(
                     Text(stringResource(R.string.batch_invalid_funds), color = RadarCrash)
                 } else {
                     EntryPlanTable(entryPlan)
+                    entryOverlay?.let { CostOverlayEntrySummary(it) }
                     val copyText = entryPlanCopyText(entryPlan)
                     Button(
                         onClick = {
@@ -312,6 +344,7 @@ fun BatchCalculatorCard(
                     Text(stringResource(R.string.batch_top_invalid_position), color = RadarCrash)
                 } else {
                     DistributionPlanTable(distributionPlan)
+                    distributionOverlay?.let { CostOverlayDistributionSummary(it) }
                     val copyText = distributionPlanCopyText(distributionPlan)
                     Button(
                         onClick = {
@@ -587,7 +620,155 @@ private fun distributionPlanCopyText(plan: TopBatchPlan): String = buildString {
     appendLine("综合卖出均价 ${formatPrice(plan.averageSellPrice)} · 预计落袋 ${formatUsdt(plan.totalProceedsUsdt)} USDT")
 }
 
-private fun formatPrice(value: Double): String = String.format(Locale.US, "%.6f", value)
+@Composable
+private fun CostOverlayEntrySummary(overlay: CostAwareEntryOverlay) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            text = stringResource(R.string.cost_overlay_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = RadarTextSecondary,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = stringResource(
+                R.string.cost_overlay_region,
+                overlay.region.label,
+                overlay.fillMode.label,
+                overlay.liquidityTier.label,
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarTextSecondary,
+        )
+        Text(
+            text = stringResource(R.string.cost_overlay_entry_net_avg, overlay.netEffectiveAvgPrice?.let(::formatPrice) ?: "—"),
+            style = MaterialTheme.typography.bodySmall,
+            color = RadarEmerald,
+        )
+        Text(
+            text = stringResource(
+                R.string.cost_overlay_amounts,
+                formatPercent(overlay.executionRatio * 100.0),
+                formatUsdt(overlay.executedNotionalUsdt),
+                formatUsdt(overlay.plannedNotionalUsdt),
+                formatUsdt(overlay.residualUsdt),
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarTextSecondary,
+        )
+        Text(
+            text = stringResource(
+                R.string.cost_overlay_fees,
+                formatUsdt(overlay.totalFeeUsdt),
+                formatUsdt(overlay.totalSlippageUsdt),
+                formatPercent(overlay.totalFrictionBps),
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarTextSecondary,
+        )
+        val skipped = overlay.tiers.filterNot { it.executable }
+        if (skipped.isNotEmpty()) {
+            Text(
+                text = stringResource(
+                    R.string.cost_overlay_skipped,
+                    skipped.joinToString("；") { "L${it.level} ${it.skipReason.orEmpty()}" },
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = RadarAmber,
+            )
+        }
+        overlay.twapReason?.let { reason ->
+            Text(
+                text = reason,
+                style = MaterialTheme.typography.labelSmall,
+                color = RadarAmber,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CostOverlayDistributionSummary(overlay: CostAwareDistributionOverlay) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(
+            text = stringResource(R.string.cost_overlay_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = RadarTextSecondary,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = stringResource(
+                R.string.cost_overlay_region,
+                overlay.region.label,
+                overlay.fillMode.label,
+                overlay.liquidityTier.label,
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarTextSecondary,
+        )
+        Text(
+            text = stringResource(R.string.cost_overlay_dist_net_avg, overlay.netAvgSellPrice?.let(::formatPrice) ?: "—"),
+            style = MaterialTheme.typography.bodySmall,
+            color = RadarCrash,
+        )
+        Text(
+            text = stringResource(
+                R.string.cost_overlay_sell_amounts,
+                formatPercent(overlay.executionRatio * 100.0),
+                formatQuantity(overlay.residualQuantity),
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarTextSecondary,
+        )
+        Text(
+            text = stringResource(
+                R.string.cost_overlay_fees,
+                formatUsdt(overlay.totalFeeUsdt),
+                formatUsdt(overlay.totalSlippageUsdt),
+                formatPercent(overlay.totalFrictionBps),
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarTextSecondary,
+        )
+        val skipped = overlay.tiers.filterNot { it.executable }
+        if (skipped.isNotEmpty()) {
+            Text(
+                text = stringResource(
+                    R.string.cost_overlay_skipped,
+                    skipped.joinToString("；") { "L${it.level} ${it.skipReason.orEmpty()}" },
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = RadarAmber,
+            )
+        }
+        overlay.twapReason?.let { reason ->
+            Text(
+                text = reason,
+                style = MaterialTheme.typography.labelSmall,
+                color = RadarAmber,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+}
+
+private fun formatPrice(value: Double): String {
+    if (!value.isFinite()) return "—"
+    val absolute = abs(value)
+    if (absolute >= 1.0e12 || (absolute > 0.0 && absolute < 1.0e-12)) {
+        return String.format(Locale.US, "%.3e", value)
+    }
+    val fractionDigits = when {
+        absolute >= 1_000.0 -> 2
+        absolute >= 1.0 -> 4
+        absolute >= 0.01 -> 6
+        absolute == 0.0 -> 8
+        else -> (-floor(log10(absolute)).toInt() + 3).coerceIn(8, 18)
+    }
+    return String.format(Locale.US, "%,.${fractionDigits}f", value)
+        .trimEnd('0')
+        .trimEnd('.')
+}
 private fun formatUsdt(value: Double): String = String.format(Locale.US, "%.2f", value)
 private fun formatPercent(value: Double): String = String.format(Locale.US, "%.1f", value)
 private fun formatQuantity(value: Double): String = batchQuantityFormat.format(value)

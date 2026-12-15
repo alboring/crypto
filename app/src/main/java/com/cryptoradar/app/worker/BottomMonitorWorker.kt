@@ -39,6 +39,7 @@ import com.cryptoradar.app.data.repository.DeepSeekCallResult
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.engine.BottomAlertPolicy
 import com.cryptoradar.app.domain.engine.TopAlertPolicy
+import com.cryptoradar.app.domain.engine.AiTextSanitizer
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -51,6 +52,14 @@ class BottomMonitorWorker(
     appContext: Context,
     workerParams: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParams) {
+
+    private data class PostedAlert(
+        val symbol: String,
+        val mode: AiScoreMode,
+        val score: Int,
+        val threshold: Int,
+        val outcome: SymbolScanOutcome.Success,
+    )
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
         createNotificationChannel()
@@ -95,29 +104,19 @@ class BottomMonitorWorker(
                 .associate { it.symbol to it.topScoreResult.totalScore }
             val nowMillis = System.currentTimeMillis()
 
-            recordQualifiedSnapshots(app, successes, threshold, topThreshold, nowMillis)
-            recordDriftSnapshots(app, successes, nowMillis)
             try {
-                app.container.signalSnapshotRepository.backfillDuePrices(nowMillis) { symbol, target ->
-                    app.container.repository.fetchHistoricalCloseAt(symbol, target)
-                }
+                recordQualifiedSnapshots(app, successes, threshold, topThreshold, nowMillis)
+                recordDriftSnapshots(app, successes, nowMillis)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Throwable) {
-                // Historical lookups are retried even for forced test runs; a temporary network
-                // failure must never mark a due snapshot as reviewed or finish this worker.
-                return Result.retry()
-            }
-
-            if (!canNotify()) {
-                return if (forceTest) {
-                    Result.failure(workDataOf(KEY_ERROR to applicationContext.getString(R.string.msg_test_blocked)))
-                } else {
-                    Result.success()
-                }
+            } catch (_: Exception) {
+                // Local notifications remain available even if optional Room snapshots fail.
             }
 
             if (forceTest) {
+                if (!canNotify()) {
+                    return Result.failure(workDataOf(KEY_ERROR to applicationContext.getString(R.string.msg_test_blocked)))
+                }
                 qualifiedBottom.forEach { (symbol, score) ->
                     postScoreNotification(symbol, score, threshold, isTest = true)
                 }
@@ -143,8 +142,7 @@ class BottomMonitorWorker(
                 return Result.success()
             }
 
-            if (batch.outcomes.isNotEmpty() && successes.isEmpty()) return Result.retry()
-            if (qualifiedBottom.isEmpty() && qualifiedTop.isEmpty()) return Result.success()
+            val scanFailed = batch.outcomes.isNotEmpty() && successes.isEmpty()
 
             val lastAlertTimestamps = buildMap {
                 qualifiedBottom.keys.forEach { symbol ->
@@ -169,34 +167,78 @@ class BottomMonitorWorker(
                 nowMillis = nowMillis,
             )
 
-            // DeepSeek is touched only after both threshold and independent cooldown checks have
-            // passed. Forced test notifications deliberately skip this paid-network path above.
-            val dueSymbols = (dueBottomSymbols + dueTopSymbols).distinct()
-            val riskHints = if (batch.settings.deepseekApiKey.isNotBlank() && dueSymbols.isNotEmpty()) {
-                val outcomesBySymbol = successes.associateBy { it.symbol }
-                buildMap {
-                    dueSymbols.forEach { symbol ->
-                        val outcome = outcomesBySymbol[symbol] ?: return@forEach
-                        val alerts = settingsRepository.recentAlertHistory(
+            val postedAlerts = mutableListOf<PostedAlert>()
+            var alertHistoryWriteFailed = false
+            dueBottomSymbols.forEach { symbol ->
+                val score = qualifiedBottom.getValue(symbol)
+                if (postScoreNotification(
+                        symbol,
+                        score,
+                        threshold,
+                        isTest = false,
+                    )
+                ) {
+                    if (!recordAlertSafely(
+                        settingsRepository,
+                        AlertHistoryRecord(
                             symbol = symbol,
+                            type = AlertHistoryType.BOTTOM_SCORE,
+                            timestampMillis = nowMillis,
+                            score = score,
+                            detail = "达到阈值 $threshold 分",
+                        ),
+                        nowMillis,
+                    )) alertHistoryWriteFailed = true
+                    successes.firstOrNull { it.symbol == symbol }?.let {
+                        postedAlerts += PostedAlert(symbol, AiScoreMode.BOTTOM, score, threshold, it)
+                    }
+                }
+            }
+
+            dueTopSymbols.forEach { symbol ->
+                val score = qualifiedTop.getValue(symbol)
+                if (postTopScoreNotification(
+                        symbol,
+                        score,
+                        topThreshold,
+                        isTest = false,
+                    )
+                ) {
+                    if (!recordAlertSafely(
+                        settingsRepository,
+                        AlertHistoryRecord(
+                            symbol = symbol,
+                            type = AlertHistoryType.TOP_SCORE,
+                            timestampMillis = nowMillis,
+                            score = score,
+                            detail = "达到阈值 $topThreshold 分",
+                        ),
+                        nowMillis,
+                    )) alertHistoryWriteFailed = true
+                    successes.firstOrNull { it.symbol == symbol }?.let {
+                        postedAlerts += PostedAlert(symbol, AiScoreMode.TOP, score, topThreshold, it)
+                    }
+                }
+            }
+
+            // Base score notifications are already visible before any optional provider call.
+            // Each audit uses the mode and score of the notification that actually fired.
+            if (batch.settings.deepseekApiKey.isNotBlank()) {
+                postedAlerts.forEach { alert ->
+                    try {
+                        val alerts = settingsRepository.recentAlertHistory(
+                            symbol = alert.symbol,
                             sinceTimestampMillis = nowMillis - ALERT_HISTORY_WINDOW_MILLIS,
                         )
-                        val mode = if (outcome.topScoreResult.totalScore > outcome.result.totalScore) {
-                            AiScoreMode.TOP
-                        } else {
-                            AiScoreMode.BOTTOM
-                        }
                         val recentFlashCrash = alerts.any {
                             it.type == AlertHistoryType.FLASH_CRASH &&
                                 nowMillis - it.timestampMillis in 0..FLASH_CRASH_REASONER_WINDOW_MILLIS
                         }
-                        val useReasoner = maxOf(
-                            outcome.result.totalScore,
-                            outcome.topScoreResult.totalScore,
-                        ) >= REASONER_SCORE_THRESHOLD || recentFlashCrash
+                        val useReasoner = alert.score >= REASONER_SCORE_THRESHOLD || recentFlashCrash
+                        val outcome = alert.outcome
                         val snapshot = AiContextBuilder.fromScores(
-                            symbol = symbol,
-                            mode = mode,
+                            symbol = alert.symbol,
+                            mode = alert.mode,
                             bottom = outcome.result,
                             top = outcome.topScoreResult,
                             latestPrice = outcome.result.mayerDimension.latestPrice,
@@ -218,68 +260,48 @@ class BottomMonitorWorker(
                                 snapshot = snapshot,
                             )
                         ) {
-                            is DeepSeekCallResult.Success -> put(
-                                symbol,
-                                (audit.audit?.disciplineCheck ?: audit.text).firstSentence(),
-                            )
+                            is DeepSeekCallResult.Success -> {
+                                val hint = AiTextSanitizer
+                                    .sanitize(audit.audit?.disciplineCheck ?: audit.text)
+                                    .firstSentence()
+                                // Re-posting an unchanged notification would only re-trigger the
+                                // shade update; skip it when the model gave nothing usable.
+                                if (hint.isNotBlank()) {
+                                    if (alert.mode == AiScoreMode.BOTTOM) {
+                                        postScoreNotification(
+                                            alert.symbol, alert.score, alert.threshold,
+                                            isTest = false, riskHint = hint, onlyAlertOnce = true,
+                                        )
+                                    } else {
+                                        postTopScoreNotification(
+                                            alert.symbol, alert.score, alert.threshold,
+                                            isTest = false, riskHint = hint, onlyAlertOnce = true,
+                                        )
+                                    }
+                                }
+                            }
                             is DeepSeekCallResult.Failure -> Unit
                         }
-                    }
-                }
-            } else {
-                emptyMap()
-            }
-
-            dueBottomSymbols.forEach { symbol ->
-                val score = qualifiedBottom.getValue(symbol)
-                if (postScoreNotification(
-                        symbol,
-                        score,
-                        threshold,
-                        isTest = false,
-                        riskHint = riskHints[symbol],
-                    )
-                ) {
-                    settingsRepository.recordBottomAlertTimestamp(symbol, nowMillis)
-                    runCatching {
-                        settingsRepository.recordAlertHistory(
-                            AlertHistoryRecord(
-                                symbol = symbol,
-                                type = AlertHistoryType.BOTTOM_SCORE,
-                                timestampMillis = nowMillis,
-                                score = score,
-                                detail = "达到阈值 $threshold 分",
-                            ),
-                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Optional AI failures must not change local alert delivery or scoring.
                     }
                 }
             }
 
-            dueTopSymbols.forEach { symbol ->
-                val score = qualifiedTop.getValue(symbol)
-                if (postTopScoreNotification(
-                        symbol,
-                        score,
-                        topThreshold,
-                        isTest = false,
-                        riskHint = riskHints[symbol],
-                    )
-                ) {
-                    settingsRepository.recordTopAlertTimestamp(symbol, nowMillis)
-                    runCatching {
-                        settingsRepository.recordAlertHistory(
-                            AlertHistoryRecord(
-                                symbol = symbol,
-                                type = AlertHistoryType.TOP_SCORE,
-                                timestampMillis = nowMillis,
-                                score = score,
-                                detail = "达到阈值 $topThreshold 分",
-                            ),
-                        )
-                    }
+            var backfillFailed = false
+            try {
+                app.container.signalSnapshotRepository.backfillDuePrices(nowMillis) { symbol, target ->
+                    app.container.repository.fetchHistoricalCloseAt(symbol, target)
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Return retry after posting alerts so public-history failures cannot block them.
+                backfillFailed = true
             }
-            Result.success()
+            if (scanFailed || backfillFailed || alertHistoryWriteFailed) Result.retry() else Result.success()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Throwable) {
@@ -388,6 +410,7 @@ class BottomMonitorWorker(
         threshold: Int,
         isTest: Boolean,
         riskHint: String? = null,
+        onlyAlertOnce: Boolean = false,
     ): Boolean {
         if (!canNotify()) return false
         val suffix = if (isTest) applicationContext.getString(R.string.notification_test_suffix) else ""
@@ -399,6 +422,7 @@ class BottomMonitorWorker(
             text = text,
             expandedText = text.withRiskHint(riskHint),
             symbol = symbol,
+            onlyAlertOnce = onlyAlertOnce,
         )
     }
 
@@ -408,6 +432,7 @@ class BottomMonitorWorker(
         threshold: Int,
         isTest: Boolean,
         riskHint: String? = null,
+        onlyAlertOnce: Boolean = false,
     ): Boolean {
         if (!canNotify()) return false
         val suffix = if (isTest) applicationContext.getString(R.string.notification_test_suffix) else ""
@@ -420,6 +445,7 @@ class BottomMonitorWorker(
             expandedText = text.withRiskHint(riskHint),
             symbol = symbol,
             isTopAlert = true,
+            onlyAlertOnce = onlyAlertOnce,
         )
     }
 
@@ -440,6 +466,7 @@ class BottomMonitorWorker(
         expandedText: String = text,
         symbol: String?,
         isTopAlert: Boolean = false,
+        onlyAlertOnce: Boolean = false,
     ): Boolean {
         if (!canNotify()) return false
         createNotificationChannel()
@@ -454,6 +481,7 @@ class BottomMonitorWorker(
             .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_VIBRATE)
             .setVibrate(NOTIFICATION_VIBRATION_PATTERN)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(onlyAlertOnce)
             .setContentIntent(createContentIntent(symbol))
             .build()
         return try {
@@ -482,6 +510,24 @@ class BottomMonitorWorker(
         ?.takeIf { it.isNotBlank() }
         ?.let { "$this\n\nAI 风险提示：$it" }
         ?: this
+
+    private suspend fun recordAlertSafely(
+        settingsRepository: com.cryptoradar.app.data.local.SettingsRepository,
+        record: AlertHistoryRecord,
+        timestampMillis: Long,
+    ): Boolean = try {
+        when (record.type) {
+            AlertHistoryType.BOTTOM_SCORE -> settingsRepository.recordBottomAlertTimestamp(record.symbol, timestampMillis)
+            AlertHistoryType.TOP_SCORE -> settingsRepository.recordTopAlertTimestamp(record.symbol, timestampMillis)
+            else -> Unit
+        }
+        settingsRepository.recordAlertHistory(record)
+        true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
 
     private fun String.firstSentence(): String {
         val trimmed = trim()
@@ -519,8 +565,12 @@ class BottomMonitorWorker(
         private const val CHANNEL_ID = "bottom_resonance_alerts"
         private const val ACTION_OPEN_SYMBOL = "com.cryptoradar.app.action.OPEN_SYMBOL"
         private const val ACTION_OPEN_RADAR = "com.cryptoradar.app.action.OPEN_RADAR"
-        private const val TEST_NOTIFICATION_ID = 30_000
-        private const val FOREGROUND_NOTIFICATION_ID = 30_001
+        // The positive per-symbol namespace is capped at 0x3FFFFFFF so the two
+        // bookkeeping notifications can live in the next two slots without ever
+        // colliding with a real alert (a symbol hash can be any positive Int).
+        internal const val TEST_NOTIFICATION_ID = 0x40000000
+        internal const val FOREGROUND_NOTIFICATION_ID = 0x40000001
+        private const val SYMBOL_NOTIFICATION_MASK = 0x3FFFFFFF
         private const val ALERT_HISTORY_WINDOW_MILLIS = 7L * 24L * 60L * 60L * 1_000L
         private const val FLASH_CRASH_REASONER_WINDOW_MILLIS = 60L * 60L * 1_000L
         private const val REASONER_SCORE_THRESHOLD = 80
@@ -529,16 +579,13 @@ class BottomMonitorWorker(
         private const val TOP_ALERT_COLOR = 0xFFFF647C.toInt()
         private val NOTIFICATION_VIBRATION_PATTERN = longArrayOf(0L, 220L, 120L, 280L)
 
-        /**
-         * Stable per-symbol notification id. The previous `% 100_000` modulo could collide between
-         * symbols and let one alert overwrite another; the full positive Int range makes that
-         * negligible for any realistic watchlist size.
-         */
-        fun notificationIdFor(symbol: String): Int = symbol.hashCode() and Int.MAX_VALUE
+        /** Stable non-negative per-symbol ID; top alerts use the negative ID namespace. */
+        fun notificationIdFor(symbol: String): Int =
+            symbol.hashCode() and SYMBOL_NOTIFICATION_MASK
 
         /** Uses a separate id namespace so a top alert cannot replace the same symbol's bottom alert. */
         fun topNotificationIdFor(symbol: String): Int =
-            notificationIdFor(symbol) xor (1 shl 30)
+            notificationIdFor(symbol) or Int.MIN_VALUE
     }
 }
 

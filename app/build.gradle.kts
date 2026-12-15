@@ -44,8 +44,8 @@ android {
         applicationId = "com.cryptoradar.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.8"
+        versionCode = 18
+        versionName = "2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -124,6 +124,8 @@ object AiTextSanitizer {
         "EMA20" to "20 日均线",
         "EMA60" to "60 日均线",
         "S1_EMA" to "趋势控波参考",
+        "S1+" to "趋势控波参考",
+        "S1_PLUS_V2_1" to "S1+ 趋势控波参考",
         "RV_30" to "30 日波动率",
         "Brier" to "概率评分",
         "ECE" to "校准误差",

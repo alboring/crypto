@@ -13,7 +13,10 @@ object BottomAlertPolicy {
             .filter { (_, score) -> score >= threshold }
             .filter { (symbol, _) ->
                 val lastAlert = lastAlertTimestamps[symbol] ?: return@filter true
-                nowMillis - lastAlert >= COOLDOWN_MILLIS
+                // A timestamp in the future can only come from a clock rollback or a
+                // corrupted preference. Treating it as "still cooling down" would mute
+                // the symbol until the wall clock caught up, so fail open instead.
+                lastAlert > nowMillis || nowMillis - lastAlert >= COOLDOWN_MILLIS
             }
             .map { it.key }
             .toList()

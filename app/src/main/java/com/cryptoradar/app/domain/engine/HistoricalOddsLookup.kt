@@ -55,11 +55,12 @@ data class HistoricalOdds(
 /**
  * Pure lookup for the "historical odds" card.
  *
- * Three level fallback:
+ * Fallback order:
  *  1. the fine bucket that matches the current bottom score
  *     (>=75 -> "score>=75", 50..74 -> "score 50-74", <50 -> "score<50");
  *  2. when the score is >= 50 and the fine bucket has no data -> "score>=50";
- *  3. still nothing -> the "ALL" bucket of the same regime.
+ *  3. cross-coin pooled score bucket;
+ *  4. the local or pooled "ALL" bucket.
  *
  * App 1.4: the horizon is a parameter, so the card can show the 7 / 30 / 90
  * day odds of the same score band. The fallback chain is unchanged.
@@ -120,15 +121,14 @@ object HistoricalOddsLookup {
                 it.regime == regime &&
                 it.horizonDays == horizonDays &&
                 it.side == SIDE &&
-                it.rate != null
+                it.isConclusionQuality()
         }
-        if (cells.isEmpty()) return null
         val pooled = bundle.conditional.filter {
             it.symbol == POOLED_SYMBOL &&
                 it.regime == regime &&
                 it.horizonDays == horizonDays &&
                 it.side == SIDE &&
-                it.rate != null
+                it.isConclusionQuality()
         }
         fun find(bucket: String): ResearchConditionalCell? = cells.firstOrNull { it.bucket == bucket }
         fun findPooled(bucket: String): ResearchConditionalCell? = pooled.firstOrNull { it.bucket == bucket }
@@ -167,4 +167,8 @@ object HistoricalOddsLookup {
         }
         return null
     }
+
+    private fun ResearchConditionalCell.isConclusionQuality(): Boolean =
+        rate != null && rate.isFinite() && rate in 0.0..1.0 &&
+            n > 0 && nEff.isFinite() && nEff >= ResearchConditionalCell.MIN_CONCLUSION_N_EFF
 }

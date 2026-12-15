@@ -87,6 +87,21 @@ class OkxParsingAndFaultToleranceTest {
     }
 
     @Test
+    fun `OkxCandleParser rejects zero fractional and nonfinite timestamps`() {
+        val parsed = OkxCandleParser.parseAscending(
+            listOf(
+                listOf("0", "1", "1", "1", "1"),
+                listOf("-1", "1", "1", "1", "1"),
+                listOf("1700000000000.5", "1", "1", "1", "1"),
+                listOf("NaN", "1", "1", "1", "1"),
+                listOf("Infinity", "1", "1", "1", "1"),
+            ),
+        )
+
+        assertTrue(parsed.isEmpty())
+    }
+
+    @Test
     fun `repository handles missing swap funding-rate 400 error, partial SMA under 200 days, and dynamic DataStore baseUrl`() = runTest {
         val dataStore = InMemoryPreferencesDataStore()
         val json = NetworkModule.createJson()
@@ -167,6 +182,48 @@ class OkxParsingAndFaultToleranceTest {
         assertEquals(-0.0004, mirrorResult.fundingDimension.fundingRate, 1e-9)
         assertEquals(25, mirrorResult.fundingDimension.score)
         assertTrue(okxMirrorServer.requestCount >= 3)
+    }
+
+    @Test
+    fun `fetchHistoricalCloseAt brackets the target with OKX cursor semantics`() = runTest {
+        val dataStore = InMemoryPreferencesDataStore()
+        val json = NetworkModule.createJson()
+        val settingsRepo = DataStoreSettingsRepository(dataStore = dataStore, json = json)
+        settingsRepo.updateRestBaseUrl(okxServer.url("/").toString())
+
+        val target = 1_700_000_000_000L
+        val window = 36L * 60L * 60L * 1_000L
+        okxServer.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """{"code":"0","msg":"","data":[["$target","1","2","0.5","123.45","10","0","0"]]}""",
+            ),
+        )
+
+        val okHttpClient = NetworkModule.createOkHttpClient(isDebug = false)
+        val provider = OkxApiProvider(
+            okHttpClient = okHttpClient,
+            json = json,
+            settingsRepository = settingsRepo,
+        )
+        val repo = CryptoRadarRepository(
+            settingsRepository = settingsRepo,
+            okxApiProvider = provider,
+            fearGreedApiService = NetworkModule.createFearGreedApiService(
+                okHttpClient = okHttpClient,
+                json = json,
+                baseUrl = okxServer.url("/").toString(),
+            ),
+            messages = testMessages,
+        )
+
+        assertEquals(123.45, repo.fetchHistoricalCloseAt("BTC", target), 1e-9)
+
+        val request = okxServer.takeRequest()
+        val url = request.requestUrl!!
+        assertTrue(url.encodedPath.startsWith("/api/v5/market/history-candles"))
+        assertEquals("BTC-USDT", url.queryParameter("instId"))
+        assertEquals((target + window).toString(), url.queryParameter("after"))
+        assertEquals((target - window).toString(), url.queryParameter("before"))
     }
 
     @Test
@@ -264,6 +321,49 @@ class OkxParsingAndFaultToleranceTest {
         assertFalse(SettingsSanitizer.isValidRestBaseUrl("http://www.okx.com"))
         assertTrue(SettingsSanitizer.isValidWssBaseUrl("wss://ws.okx.com:8443/ws/v5/public"))
         assertFalse(SettingsSanitizer.isValidWssBaseUrl("ws://ws.okx.com:8443/ws/v5/public"))
+        assertFalse(SettingsSanitizer.isValidRestBaseUrl("https://user:pass@okx.example"))
+        assertFalse(SettingsSanitizer.isValidRestBaseUrl("https://okx.example/path?token=secret"))
+        assertFalse(SettingsSanitizer.isValidRestBaseUrl("https://okx.example:65536"))
+        assertFalse(SettingsSanitizer.isValidWssBaseUrl("wss://okx.example/#fragment"))
+        assertFalse(SettingsSanitizer.isValidDeepSeekBaseUrl("https://user@api.example"))
+        assertFalse(SettingsSanitizer.isValidDeepSeekBaseUrl("https://api.example:70000"))
+
+        // Persisted endpoints are secure-only; only loopback cleartext is tolerated
+        // so JVM MockWebServer tests can exercise the real Retrofit/OkHttp path.
+        assertEquals(
+            "https://www.okx.com",
+            SettingsSanitizer.normalizeRestBaseUrl("http://www.okx.com"),
+        )
+        assertEquals(
+            "http://127.0.0.1:8080",
+            SettingsSanitizer.normalizeRestBaseUrl("http://127.0.0.1:8080/"),
+        )
+        assertEquals(
+            "wss://ws.okx.com:8443/ws/v5/public",
+            SettingsSanitizer.normalizeWssBaseUrl("ws://ws.okx.com:8443/ws/v5/public"),
+        )
+        assertEquals(
+            "ws://127.0.0.1:8080/ws",
+            SettingsSanitizer.normalizeWssBaseUrl("ws://127.0.0.1:8080/ws"),
+        )
+        // 127.0.0.0/8 must be parsed as four numeric octets; hostnames that merely
+        // start with "127." are not loopback and must fall back to the secure default.
+        assertEquals(
+            "https://www.okx.com",
+            SettingsSanitizer.normalizeRestBaseUrl("http://127.evil.com"),
+        )
+        assertEquals(
+            "https://www.okx.com",
+            SettingsSanitizer.normalizeRestBaseUrl("http://127.0.0.1.evil.com"),
+        )
+        assertEquals(
+            "https://www.okx.com",
+            SettingsSanitizer.normalizeRestBaseUrl("http://127.0.0.300"),
+        )
+        assertEquals(
+            "http://127.1.2.3:9000",
+            SettingsSanitizer.normalizeRestBaseUrl("http://127.1.2.3:9000/"),
+        )
     }
 
     private fun createOkxTestDispatcher(

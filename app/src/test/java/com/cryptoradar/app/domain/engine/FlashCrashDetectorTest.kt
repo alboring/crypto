@@ -61,6 +61,19 @@ class FlashCrashDetectorTest {
                 thresholdFraction = 0.0,
             ),
         )
+        assertNull(
+            FlashCrashDetector.detect(
+                symbol = "BTC",
+                candle = candle(open = 100.0, low = 90.0),
+                thresholdFraction = Double.NaN,
+            ),
+        )
+        assertNull(
+            FlashCrashDetector.detect(
+                symbol = "BTC",
+                candle = candle(open = 100.0, low = 90.0).copy(high = 95.0),
+            ),
+        )
     }
 
     private fun candle(

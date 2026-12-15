@@ -92,6 +92,22 @@ class OkxStreamParserTest {
     }
 
     @Test
+    fun `invalid candle timestamps and inconsistent OHLC rows are dropped`() {
+        val rows = listOf(
+            "[\"NaN\",\"100\",\"101\",\"97\",\"99\"]",
+            "[\"1700000002000.5\",\"100\",\"101\",\"97\",\"99\"]",
+            "[\"-1\",\"100\",\"101\",\"97\",\"99\"]",
+            "[\"1700000002000\",\"100\",\"99\",\"97\",\"98\"]",
+            "[\"1700000002000\",\"100\",\"101\",\"102\",\"99\"]",
+        )
+
+        rows.forEach { row ->
+            val payload = """{"arg":{"channel":"candle1m","instId":"BTC-USDT"},"data":[$row]}"""
+            assertTrue("should reject $row", parser.parse(payload).isEmpty())
+        }
+    }
+
+    @Test
     fun `heartbeat acknowledgements and malformed payloads are ignored`() {
         val inputs = listOf(
             "",

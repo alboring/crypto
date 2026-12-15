@@ -119,7 +119,12 @@ data class ResearchConditionalCell(
     val ciHi: Double?,
     val medianReturn: Double?,
     val event: String,
-)
+) {
+    companion object {
+        /** Thin cells are useful in the audit ledger but cannot stand alone as a conclusion. */
+        const val MIN_CONCLUSION_N_EFF = 10.0
+    }
+}
 
 data class ResearchBundle(
     val generatedAtUtc: String,
@@ -165,12 +170,14 @@ data class ResearchBundle(
         if (regime.isBlank()) return null
         val cell = conditional.firstOrNull {
             it.symbol == symbol && it.regime == regime && it.bucket == DRIFT_BUCKET &&
-                it.horizonDays == horizonDays && it.side == "bottom" && it.rate != null
+                it.horizonDays == horizonDays && it.side == "bottom" && it.rate.isUsableProbability() &&
+                it.n > 0 && it.nEff.isFinite() && it.nEff >= ResearchConditionalCell.MIN_CONCLUSION_N_EFF
         }
         if (cell != null) {
             val base = conditional.firstOrNull {
                 it.symbol == symbol && it.regime == regime && it.bucket == "ALL" &&
-                    it.horizonDays == horizonDays && it.side == "bottom"
+                    it.horizonDays == horizonDays && it.side == "bottom" && it.rate.isUsableProbability() &&
+                    it.n > 0 && it.nEff.isFinite() && it.nEff >= ResearchConditionalCell.MIN_CONCLUSION_N_EFF
             }
             return DriftExpectation(
                 symbol = symbol,
@@ -186,7 +193,10 @@ data class ResearchBundle(
             )
         }
         return driftExpectations.firstOrNull {
-            it.regime == regime && it.horizonDays == horizonDays && it.rate != null
+            it.regime == regime && it.horizonDays == horizonDays && it.rate.isUsableProbability() &&
+                it.sampleSize > 0 && it.nEff?.let { nEff ->
+                    nEff.isFinite() && nEff >= ResearchConditionalCell.MIN_CONCLUSION_N_EFF
+                } == true
         }
     }
 
@@ -195,6 +205,9 @@ data class ResearchBundle(
         const val DRIFT_BUCKET = "score>=50"
     }
 }
+
+private fun Double?.isUsableProbability(): Boolean =
+    this?.let { it.isFinite() && it in 0.0..1.0 } == true
 
 /**
  * Outcome of loading the read-only research bundle.
@@ -224,8 +237,30 @@ object ResearchBundleLoader {
 
     const val ASSET_NAME = "research_bundle.json"
 
+    /**
+     * Process-wide memo of the frozen asset.
+     *
+     * The bundle is a ~260 KB immutable artifact that used to be re-read and re-parsed on
+     * every worker invocation and again on every recomposition of the research tab. Parsing
+     * it on the main thread during composition is a measurable jank source, so callers now
+     * share one cached result and load it off the main thread.
+     */
+    @Volatile
+    private var cached: ResearchBundleLoadResult? = null
+
     /** Loads and parses the bundle while keeping the failure reason visible. */
-    fun load(context: Context): ResearchBundleLoadResult = try {
+    fun load(context: Context): ResearchBundleLoadResult {
+        cached?.let { return it }
+        val result = readAndParse(context)
+        cached = result
+        return result
+    }
+
+    /** Convenience accessor for callers that only need the bundle itself. */
+    fun loadBundle(context: Context): ResearchBundle? =
+        (load(context) as? ResearchBundleLoadResult.Loaded)?.bundle
+
+    private fun readAndParse(context: Context): ResearchBundleLoadResult = try {
         val raw = context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() }
         ResearchBundleLoadResult.Loaded(parse(JSONObject(raw)))
     } catch (e: FileNotFoundException) {
@@ -237,10 +272,6 @@ object ResearchBundleLoader {
     } catch (e: RuntimeException) {
         ResearchBundleLoadResult.ParseFailed(ASSET_NAME, e.describeForUser())
     }
-
-    /** Convenience accessor for callers that only need the bundle itself. */
-    fun loadBundle(context: Context): ResearchBundle? =
-        (load(context) as? ResearchBundleLoadResult.Loaded)?.bundle
 
     private fun parse(root: JSONObject): ResearchBundle {
         val meta = root.optJSONObject("meta") ?: JSONObject()

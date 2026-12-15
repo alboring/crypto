@@ -1,5 +1,6 @@
 package com.cryptoradar.app.domain.engine
 
+import com.cryptoradar.app.domain.model.AiSuggestedTier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -63,5 +64,16 @@ class BottomBatchCalculatorTest {
         assertNull(BottomBatchCalculator.parseTotalFundsInput("-50"))
         assertNull(BottomBatchCalculator.parseTotalFundsInput("NaN"))
         assertEquals(1250.5, requireNotNull(BottomBatchCalculator.parseTotalFundsInput(" 1,250.5 ")), 1e-9)
+    }
+
+    @Test
+    fun `AI entry overrides must be ordered at or below P0`() {
+        val valid = listOf(AiSuggestedTier(0.0, 50.0), AiSuggestedTier(5.0, 50.0))
+        val aboveBase = listOf(AiSuggestedTier(-1.0, 50.0), AiSuggestedTier(5.0, 50.0))
+        val reversed = listOf(AiSuggestedTier(5.0, 50.0), AiSuggestedTier(0.0, 50.0))
+
+        assertTrue(BottomBatchCalculator.calculate("BTC", 100.0, 1000.0, tierOverrides = valid) != null)
+        assertNull(BottomBatchCalculator.calculate("BTC", 100.0, 1000.0, tierOverrides = aboveBase))
+        assertNull(BottomBatchCalculator.calculate("BTC", 100.0, 1000.0, tierOverrides = reversed))
     }
 }

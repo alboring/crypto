@@ -9,9 +9,11 @@ import com.cryptoradar.app.data.remote.api.FearGreedApiService
 import com.cryptoradar.app.data.remote.api.OkxApiService
 import com.cryptoradar.app.data.remote.dto.OkxCandleParser
 import com.cryptoradar.app.domain.engine.BottomScoreCalculator
+import com.cryptoradar.app.domain.engine.PitMarketNormalizer
 import com.cryptoradar.app.domain.engine.TopScoreCalculator
 import com.cryptoradar.app.domain.model.BottomScoreResult
 import com.cryptoradar.app.domain.model.CandlePoint
+import com.cryptoradar.app.domain.model.InstrumentMeta
 import com.cryptoradar.app.domain.model.TopScoreResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -20,6 +22,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 data class FearGreedReading(
@@ -30,6 +33,8 @@ data class FearGreedReading(
 data class FundingRateReading(
     val rate: Double,
     val isFallbackZero: Boolean,
+    val settlementIntervalHours: Int = PitMarketNormalizer.DEFAULT_FUNDING_INTERVAL_HOURS,
+    val annualizedRate: Double = 0.0,
 )
 
 sealed interface SpotPairValidation {
@@ -45,6 +50,9 @@ sealed interface SymbolScanOutcome {
         val topScoreResult: TopScoreResult,
         val dailyCandles: List<CandlePoint> = emptyList(),
         val weeklyCandles: List<CandlePoint> = emptyList(),
+        val fundingIntervalHours: Int = PitMarketNormalizer.DEFAULT_FUNDING_INTERVAL_HOURS,
+        val annualizedFundingRate: Double = 0.0,
+        val instrumentMeta: InstrumentMeta? = null,
     ) : SymbolScanOutcome {
         override val symbol: String
             get() = result.symbol
@@ -77,6 +85,7 @@ class CryptoRadarRepository(
      * watchlist fires 60 concurrent calls and reliably trips the 40 req / 2s rate limit.
      */
     private val symbolScanGate = Semaphore(MAX_CONCURRENT_SYMBOL_SCANS)
+    private val instrumentMetaCache = ConcurrentHashMap<String, InstrumentMeta>()
 
     suspend fun scanAllMonitored(): RadarScanBatch = coroutineScope {
         val settings = settingsRepository.currentSettings()
@@ -89,6 +98,7 @@ class CryptoRadarRepository(
                     scanSymbolWithDependencies(
                         rawSymbol = symbol,
                         okxApi = okxApi,
+                        baseUrl = settings.restBaseUrl,
                         fearGreed = fearGreed,
                     )
                 }
@@ -110,6 +120,7 @@ class CryptoRadarRepository(
         return scanSymbolWithDependencies(
             rawSymbol = rawSymbol,
             okxApi = okxApi,
+            baseUrl = settings.restBaseUrl,
             fearGreed = fearGreed,
         )
     }
@@ -118,11 +129,14 @@ class CryptoRadarRepository(
         val symbol = SettingsSanitizer.normalizeSymbol(rawSymbol)
         require(symbol.isNotBlank()) { "无效交易对" }
         val settings = settingsRepository.currentSettings()
+        // OKX cursor semantics: `after` returns candles *earlier* than the given
+        // timestamp and `before` returns candles *newer* than it. To bracket the
+        // target we need after = upper bound and before = lower bound.
         val response = okxApiProvider.getService(settings.restBaseUrl).getHistoryCandles(
             instId = "$symbol-USDT",
             bar = BAR_DAILY,
-            after = targetTimestampMillis - HISTORY_LOOKUP_WINDOW_MILLIS,
-            before = targetTimestampMillis + HISTORY_LOOKUP_WINDOW_MILLIS,
+            after = targetTimestampMillis + HISTORY_LOOKUP_WINDOW_MILLIS,
+            before = targetTimestampMillis - HISTORY_LOOKUP_WINDOW_MILLIS,
             limit = 20,
         )
         if (response.code != OKX_SUCCESS_CODE) {
@@ -156,7 +170,18 @@ class CryptoRadarRepository(
                     SpotPairValidation.Invalid(messages.get(R.string.error_pair_not_found, instId))
                 instrument.state != "live" ->
                     SpotPairValidation.Invalid(messages.get(R.string.error_pair_not_tradable, instId))
-                else -> SpotPairValidation.Valid(symbol)
+                else -> {
+                    instrumentMetaCache[instrumentCacheKey(settings.restBaseUrl, symbol)] =
+                        PitMarketNormalizer.buildInstrumentMeta(
+                            instId = instId,
+                            symbol = symbol,
+                            tickSz = instrument.tickSz,
+                            lotSz = instrument.lotSz,
+                            minSz = instrument.minSz,
+                            listTime = instrument.listTime,
+                        )
+                    SpotPairValidation.Valid(symbol)
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -173,6 +198,7 @@ class CryptoRadarRepository(
     private suspend fun scanSymbolWithDependencies(
         rawSymbol: String,
         okxApi: OkxApiService,
+        baseUrl: String,
         fearGreed: FearGreedReading?,
     ): SymbolScanOutcome {
         val symbol = SettingsSanitizer.normalizeSymbol(rawSymbol)
@@ -210,6 +236,14 @@ class CryptoRadarRepository(
                         swapInstId = swapInstId,
                     )
                 }
+                val metaDeferred = async {
+                    fetchInstrumentMetaSafely(
+                        okxApi = okxApi,
+                        baseUrl = baseUrl,
+                        symbol = symbol,
+                        instId = spotInstId,
+                    )
+                }
 
                 val dailyCandles = dailyDeferred.await()
                 if (dailyCandles.isEmpty()) {
@@ -221,6 +255,7 @@ class CryptoRadarRepository(
 
                 val weeklyCandles = weeklyDeferred.await()
                 val funding = fundingDeferred.await()
+                val instrumentMeta = metaDeferred.await()
 
                 val scoreCalculatedAt = clockMillis()
                 val scoreResult = BottomScoreCalculator.calculate(
@@ -248,6 +283,9 @@ class CryptoRadarRepository(
                     topScoreResult = topScoreResult,
                     dailyCandles = dailyCandles,
                     weeklyCandles = weeklyCandles,
+                    fundingIntervalHours = funding.settlementIntervalHours,
+                    annualizedFundingRate = funding.annualizedRate,
+                    instrumentMeta = instrumentMeta,
                 )
             }
         } catch (e: CancellationException) {
@@ -259,6 +297,38 @@ class CryptoRadarRepository(
             )
         }
     }
+
+    internal suspend fun fetchInstrumentMetaSafely(
+        okxApi: OkxApiService,
+        baseUrl: String,
+        symbol: String,
+        instId: String,
+    ): InstrumentMeta? {
+        val key = instrumentCacheKey(baseUrl, symbol)
+        instrumentMetaCache[key]?.let { return it }
+        return try {
+            val response = okxApi.getInstruments(instType = "SPOT", instId = instId)
+            if (response.code != OKX_SUCCESS_CODE) return null
+            val item = response.data.firstOrNull { it.instId == instId } ?: return null
+            val meta = PitMarketNormalizer.buildInstrumentMeta(
+                instId = instId,
+                symbol = symbol,
+                tickSz = item.tickSz,
+                lotSz = item.lotSz,
+                minSz = item.minSz,
+                listTime = item.listTime,
+            )
+            instrumentMetaCache[key] = meta
+            meta
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun instrumentCacheKey(baseUrl: String, symbol: String): String =
+        "${baseUrl.trimEnd('/')}|$symbol"
 
     private suspend fun fetchCandlesAscending(
         okxApi: OkxApiService,
@@ -297,11 +367,23 @@ class CryptoRadarRepository(
             if (response.code != OKX_SUCCESS_CODE || response.data.isEmpty()) {
                 FundingRateReading(rate = 0.0, isFallbackZero = true)
             } else {
-                val parsed = response.data.first().fundingRate?.trim()?.toDoubleOrNull()
+                val item = response.data.first()
+                val parsed = item.fundingRate?.trim()?.toDoubleOrNull()
                 if (parsed == null || !parsed.isFinite()) {
                     FundingRateReading(rate = 0.0, isFallbackZero = true)
                 } else {
-                    FundingRateReading(rate = parsed, isFallbackZero = false)
+                    val normalized = PitMarketNormalizer.normalizeFunding(
+                        periodRate = parsed,
+                        fundingTimeMillis = item.fundingTime?.trim()?.toLongOrNull(),
+                        nextFundingTimeMillis = item.nextFundingTime?.trim()?.toLongOrNull(),
+                        isFallbackZero = false,
+                    )
+                    FundingRateReading(
+                        rate = normalized.periodRate,
+                        isFallbackZero = false,
+                        settlementIntervalHours = normalized.intervalHours,
+                        annualizedRate = normalized.annualizedRate,
+                    )
                 }
             }
         } catch (e: CancellationException) {
@@ -317,6 +399,9 @@ class CryptoRadarRepository(
             val response = fearGreedApiService.getLatestFearGreed(limit = 1)
             val first = response.data.firstOrNull() ?: return null
             val parsedValue = first.value?.trim()?.toIntOrNull() ?: return null
+            // A malformed upstream reading must not leak into the score ring or the
+            // AI snapshot; only the documented 0..100 range is meaningful.
+            if (parsedValue !in 0..100) return null
             FearGreedReading(
                 value = parsedValue,
                 classification = first.valueClassification,
@@ -330,8 +415,8 @@ class CryptoRadarRepository(
 
     companion object {
         private const val OKX_SUCCESS_CODE = "0"
-        private const val BAR_DAILY = "1D"
-        private const val BAR_WEEKLY = "1W"
+        private const val BAR_DAILY = "1Dutc"
+        private const val BAR_WEEKLY = "1Wutc"
         private const val DAILY_CANDLE_LIMIT = 250
         private const val WEEKLY_CANDLE_LIMIT = 50
         private const val HISTORY_LOOKUP_WINDOW_MILLIS = 36L * 60L * 60L * 1_000L

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.IOException
+import java.util.UUID
 
 /**
  * Offline export of the local signal snapshots (read-only maintenance).
@@ -17,14 +19,24 @@ object SnapshotExporter {
     const val EXPORT_DIR = "exports"
 
     data class ExportResult(val csvPath: String, val jsonPath: String, val chooser: Intent)
+    private data class ExportFiles(val csvFile: File, val jsonFile: File)
 
     fun writeAndShare(context: Context, csv: String, json: String): ExportResult {
-        val dir = File(context.getExternalFilesDir(null), EXPORT_DIR).apply { mkdirs() }
-        val stamp = System.currentTimeMillis()
-        val csvFile = File(dir, "crypto_radar_snapshots_" + stamp + ".csv")
-        csvFile.writeText(csv)
-        val jsonFile = File(dir, "crypto_radar_snapshots_" + stamp + ".json")
-        jsonFile.writeText(json)
+        val internalDir = File(context.filesDir, EXPORT_DIR)
+        val externalDir = context.getExternalFilesDir(null)?.let { File(it, EXPORT_DIR) }
+            ?.takeIf { directory -> try { ensureDirectory(directory) } catch (_: Exception) { false } }
+        val suffix = "${System.currentTimeMillis()}_${UUID.randomUUID()}"
+        val files = if (externalDir == null) {
+            writeFiles(internalDir, suffix, csv, json)
+        } else {
+            try {
+                writeFiles(externalDir, suffix, csv, json)
+            } catch (_: Exception) {
+                writeFiles(internalDir, suffix, csv, json)
+            }
+        }
+        val csvFile = files.csvFile
+        val jsonFile = files.jsonFile
         val authority = context.packageName + ".fileprovider"
         val uris = arrayListOf(
             FileProvider.getUriForFile(context, authority, csvFile),
@@ -39,5 +51,39 @@ object SnapshotExporter {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return ExportResult(csvFile.absolutePath, jsonFile.absolutePath, chooser)
+    }
+
+    private fun ensureDirectory(directory: File): Boolean =
+        (directory.isDirectory || directory.mkdirs()) && directory.canWrite()
+
+    private fun writeFiles(directory: File, suffix: String, csv: String, json: String): ExportFiles {
+        if (!ensureDirectory(directory)) throw IOException("无法创建快照导出目录")
+        val csvFile = File(directory, "crypto_radar_snapshots_$suffix.csv")
+        val jsonFile = File(directory, "crypto_radar_snapshots_$suffix.json")
+        writePairAtomically(directory, csvFile, csv, jsonFile, json)
+        return ExportFiles(csvFile, jsonFile)
+    }
+
+    private fun writePairAtomically(
+        directory: File,
+        csvFile: File,
+        csv: String,
+        jsonFile: File,
+        json: String,
+    ) {
+        val csvTemp = File.createTempFile("crypto_radar_csv_", ".tmp", directory)
+        val jsonTemp = File.createTempFile("crypto_radar_json_", ".tmp", directory)
+        try {
+            csvTemp.writeText(csv)
+            jsonTemp.writeText(json)
+            if (!csvTemp.renameTo(csvFile)) throw IOException("无法完成 CSV 导出")
+            if (!jsonTemp.renameTo(jsonFile)) throw IOException("无法完成 JSON 导出")
+        } catch (e: Exception) {
+            csvTemp.delete()
+            jsonTemp.delete()
+            csvFile.delete()
+            jsonFile.delete()
+            throw e
+        }
     }
 }

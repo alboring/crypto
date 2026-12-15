@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [AlertHistoryEntity::class, SignalSnapshotEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class CryptoRadarDatabase : RoomDatabase() {
@@ -46,5 +46,22 @@ val MIGRATION_2_3: Migration = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE signal_snapshots ADD COLUMN marketRegime TEXT")
         db.execSQL("ALTER TABLE signal_snapshots ADD COLUMN snapshotType TEXT NOT NULL DEFAULT 'alert'")
+    }
+}
+
+/**
+ * Adds the bounded backfill attempt counter and an index for the two hot
+ * observation queries (`snapshotType` + `score` + `createdAt`).
+ *
+ * Existing rows keep their resolved prices and start at 0 attempts, so nothing
+ * that is still due stops being backfilled after the upgrade.
+ */
+val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE signal_snapshots ADD COLUMN backfillAttempts INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS index_signal_snapshots_snapshotType_score_createdAt " +
+                "ON signal_snapshots(snapshotType, score, createdAt)",
+        )
     }
 }

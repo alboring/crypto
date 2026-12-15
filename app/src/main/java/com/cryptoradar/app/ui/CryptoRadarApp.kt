@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,9 +50,16 @@ import com.cryptoradar.app.ui.theme.RadarOutline
 import com.cryptoradar.app.ui.theme.RadarTextSecondary
 import com.cryptoradar.app.worker.BottomMonitorWorker
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
 
 private enum class RadarDestination { DASHBOARD, SETTINGS, RESEARCH }
+
+/** Foreground REST refresh cadence while the dashboard is resumed. */
+private const val FOREGROUND_REFRESH_INTERVAL_MILLIS = 5L * 60L * 1_000L
 
 @Composable
 fun CryptoRadarApp(
@@ -69,14 +78,13 @@ fun CryptoRadarApp(
     )
     val testBlockedMessage = stringResource(R.string.msg_test_blocked)
     // The loader keeps the failure reason (missing asset vs. malformed JSON) so
-    // the research page can tell the user what is actually broken.
-    val researchLoadResult = remember { ResearchBundleLoader.load(context) }
-    val researchBundle = remember(researchLoadResult) {
-        (researchLoadResult as? ResearchBundleLoadResult.Loaded)?.bundle
+    // the research page can tell the user what is actually broken. Parsing the
+    // ~260 KB frozen asset happens off the main thread and is memoized process-wide.
+    val researchLoadResult by produceState<ResearchBundleLoadResult?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) { ResearchBundleLoader.load(context) }
     }
-    val researchLoadError = remember(researchLoadResult) {
-        describeResearchLoadFailure(researchLoadResult)
-    }
+    val researchBundle = (researchLoadResult as? ResearchBundleLoadResult.Loaded)?.bundle
+    val researchLoadError = researchLoadResult?.let(::describeResearchLoadFailure)
     // The drift monitor (A-06.2) needs the read-only research bundle for the
     // expectations and the app's own Room snapshots for the observation.
     LaunchedEffect(researchBundle) { viewModel.setResearchBundle(researchBundle) }
@@ -95,9 +103,15 @@ fun CryptoRadarApp(
     ) { }
     val onExportSnapshots: () -> Unit = {
         exportScope.launch {
-            val csv = viewModel.exportSnapshotsCsv()
-            val json = viewModel.exportSnapshotsJson()
-            exportLauncher.launch(SnapshotExporter.writeAndShare(context, csv, json).chooser)
+            try {
+                val csv = viewModel.exportSnapshotsCsv()
+                val json = viewModel.exportSnapshotsJson()
+                exportLauncher.launch(SnapshotExporter.writeAndShare(context, csv, json).chooser)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toast.makeText(context, "快照导出失败，请检查设备剩余空间后重试", Toast.LENGTH_LONG).show()
+            }
         }
     }
     var destination by rememberSaveable { mutableStateOf(RadarDestination.DASHBOARD) }
@@ -143,9 +157,20 @@ fun CryptoRadarApp(
             if (info?.state?.isFinished == true) testWorkId = null
         }
     }
+    val refreshScope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         notificationsEnabled = hasNotificationAccess(context)
-        onPauseOrDispose { }
+        // The WebSocket only refreshes the last price; the 200D SMA, the Wilder RSI and the
+        // trend/vol inputs all come from the REST daily candles. Without this the dashboard
+        // would keep scoring against a candle history that silently goes stale on a screen
+        // that stays open for hours.
+        val refreshJob = refreshScope.launch {
+            while (true) {
+                delay(FOREGROUND_REFRESH_INTERVAL_MILLIS)
+                viewModel.scanNow()
+            }
+        }
+        onPauseOrDispose { refreshJob.cancel() }
     }
 
     val runTest: () -> Unit = {
@@ -254,14 +279,11 @@ fun CryptoRadarApp(
                     onTradingDisciplineChange = viewModel::updateTradingDiscipline,
                     onHoldRiskChange = viewModel::updateHoldRisk,
                     onSavePositionBudget = viewModel::updatePositionBudget,
+                    onS1TargetVolChange = viewModel::updateS1TargetVolCeiling,
+                    onExecutionCostChange = viewModel::updateExecutionCostSettings,
                     onSaveNetwork = viewModel::updateNetworkEndpoints,
                     onResetNetwork = viewModel::resetNetworkEndpoints,
                     onSaveDeepSeek = viewModel::updateDeepSeekSettings,
-                    onTestDeepSeekConnection = viewModel::testDeepSeekConnection,
-                    deepSeekTestMessage = uiState.deepSeekTestMessage,
-                    deepSeekTestIsError = uiState.deepSeekTestIsError,
-                    isDeepSeekTesting = uiState.isDeepSeekTesting,
-                    onDeepSeekTestStatusShown = viewModel::clearDeepSeekTestStatus,
                     onRunTestAlert = runTest,
                     testStatusMessage = testStatusMessage,
                     testStatusIsError = testStatusIsError,

@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
     indices = [
         Index(value = ["symbol", "mode", "createdAt"]),
         Index(value = ["score", "createdAt"]),
+        Index(value = ["snapshotType", "score", "createdAt"]),
     ],
 )
 data class SignalSnapshotEntity(
@@ -26,6 +27,13 @@ data class SignalSnapshotEntity(
     val marketRegime: String? = null,
     /** alert = alert-qualified snapshot, drift = drift-monitor population (A-06.2). */
     val snapshotType: String = TYPE_ALERT,
+    /**
+     * How many times the 7d/30d history lookup already failed for this row.
+     * Bounded so one permanently unresolvable snapshot (delisted symbol, exchange
+     * outage on that date) can never keep the periodic worker in an endless
+     * `Result.retry()` backoff spiral and starve the newer rows behind it.
+     */
+    val backfillAttempts: Int = 0,
 ) {
     companion object {
         const val MODE_BOTTOM = "BOTTOM"
@@ -33,6 +41,8 @@ data class SignalSnapshotEntity(
         const val STATUS_PENDING = "pending"
         const val STATUS_SEVEN_DAY_DONE = "seven_day_done"
         const val STATUS_COMPLETE = "complete"
+        /** History lookup exhausted its attempt budget; the row is never retried again. */
+        const val STATUS_ABANDONED = "abandoned"
         const val TYPE_ALERT = "alert"
         const val TYPE_DRIFT = "drift"
     }

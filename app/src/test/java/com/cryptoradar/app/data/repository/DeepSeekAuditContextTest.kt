@@ -5,17 +5,23 @@ import com.cryptoradar.app.data.local.ResearchConditionalCell
 import com.cryptoradar.app.data.local.ResearchConfidence
 import com.cryptoradar.app.data.local.ResearchSymbolEntry
 import com.cryptoradar.app.data.local.ResearchTask
+import com.cryptoradar.app.data.remote.NetworkModule
+import com.cryptoradar.app.data.remote.RetryInterceptor
 import com.cryptoradar.app.domain.model.AiScoreMode
+import com.cryptoradar.app.domain.model.DriftExpectation
 import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.domain.model.DriftStatus
 import com.cryptoradar.app.domain.model.HoldRiskContext
 import com.cryptoradar.app.domain.model.TrendVolPositionCap
 import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -56,8 +62,21 @@ class DeepSeekAuditContextTest {
             "suggested_tiers":[{"discount":0.0,"weight":15.0},{"discount":5.0,"weight":35.0}]}"""
         val bottom = repository.parseStructuredAudit(json, allowSuggestedTiers = false)
         assertEquals(0, bottom?.suggestedTiers?.size)
-        val top = repository.parseStructuredAudit(json, allowSuggestedTiers = true)
+        val sellLadder = """{"discipline_check":"通过","counter_evidence":"盲区",
+            "suggested_tiers":[{"discount":0.0,"weight":30.0},{"discount":-8.0,"weight":40.0}]}"""
+        val top = repository.parseStructuredAudit(sellLadder, allowSuggestedTiers = true)
         assertEquals(2, top?.suggestedTiers?.size)
+    }
+
+    @Test
+    fun topSuggestionsRejectBelowBaseAndOutOfOrderTargets() {
+        val belowP0 = """{"discipline_check":"通过","counter_evidence":"盲区",
+            "suggested_tiers":[{"discount":0.0,"weight":30.0},{"discount":5.0,"weight":40.0}]}"""
+        val reversed = """{"discipline_check":"通过","counter_evidence":"盲区",
+            "suggested_tiers":[{"discount":-8.0,"weight":30.0},{"discount":0.0,"weight":40.0}]}"""
+
+        assertTrue(repository.parseStructuredAudit(belowP0, allowSuggestedTiers = true)?.suggestedTiers.isNullOrEmpty())
+        assertTrue(repository.parseStructuredAudit(reversed, allowSuggestedTiers = true)?.suggestedTiers.isNullOrEmpty())
     }
 
     @Test
@@ -115,6 +134,22 @@ class DeepSeekAuditContextTest {
     }
 
     @Test
+    fun deepSeekClientSharesPoolButNeverInheritsLoggingOrRetry() {
+        val base = NetworkModule.createBaseOkHttpClient()
+        val sensitive = NetworkModule.createDeepSeekOkHttpClient(base)
+        val publicOkx = NetworkModule.createOkHttpClient(isDebug = true, base = base)
+
+        // The public client is intentionally noisy/retried; the sensitive one is not.
+        assertTrue(publicOkx.interceptors.any { it is HttpLoggingInterceptor })
+        assertTrue(publicOkx.interceptors.any { it is RetryInterceptor })
+        assertTrue(sensitive.interceptors.none { it is HttpLoggingInterceptor })
+        assertTrue(sensitive.interceptors.none { it is RetryInterceptor })
+
+        assertSame(base.connectionPool, sensitive.connectionPool)
+        assertEquals(45_000, sensitive.readTimeoutMillis)
+    }
+
+    @Test
     fun structuredJsonIsExtractedFromWrappedText() {
         val raw = "思考过程...\n```json\n{\"discipline_check\":\"通过\",\"counter_evidence\":\"样本不足\"}\n```"
         val audit = repository.parseStructuredAudit(raw, allowSuggestedTiers = false)
@@ -163,7 +198,7 @@ class DeepSeekAuditContextTest {
         val long = "思考\n第二行 " + "x".repeat(900)
         val summary = repository.extractReasoningSummary("deepseek-reasoner", long, "secret-key")
         assertNotNull(summary)
-        assertTrue(summary!!.length <= 1200)
+        assertTrue(summary!!.length <= 600)
         assertNull(repository.extractReasoningSummary("deepseek-chat", long, "secret-key"))
         assertNull(repository.extractReasoningSummary("deepseek-reasoner", "   ", "secret-key"))
         assertEquals(
@@ -210,7 +245,7 @@ class DeepSeekAuditContextTest {
             ),
         )
         val cap = JSONObject(snapshot.toUserPrompt()).getJSONObject("trend_vol_position_cap")
-        assertEquals("S1_EMA", cap.getString("formula"))
+        assertEquals("S1_PLUS_V2_1", cap.getString("formula"))
         assertTrue(cap.getBoolean("trend_up"))
         assertEquals(0.64, cap.getDouble("rv30"), 1e-9)
         assertEquals(0.625, cap.getDouble("target_weight_cap"), 1e-9)
@@ -285,6 +320,41 @@ class DeepSeekAuditContextTest {
         assertEquals(null, AiContextBuilder.buildResearchContext(null, "BTC", emptyList()))
     }
 
+    @Test
+    fun thinConditionalCellIsNotSentAsAnAiConclusion() {
+        val thinBundle = sampleBundle().copy(
+            conditional = sampleBundle().conditional.map { it.copy(nEff = 9.99) },
+        )
+
+        val context = AiContextBuilder.buildResearchContext(thinBundle, "BTC", emptyList())
+
+        assertNull(context?.conditionalRate)
+        assertNull(context?.conditionalNEff)
+    }
+
+    @Test
+    fun thinDriftBaselineIsNotUsedAsTheResearchExpectation() {
+        val thinBundle = sampleBundle().copy(
+            conditional = sampleBundle().conditional.map { it.copy(nEff = 9.99) },
+            driftExpectations = listOf(
+                DriftExpectation(
+                    symbol = null,
+                    regime = "bear_normal",
+                    horizonDays = 30,
+                    bucket = "score>=50",
+                    rate = 0.5,
+                    ciLo = 0.4,
+                    ciHi = 0.6,
+                    baseRate = 0.45,
+                    sampleSize = 100,
+                    nEff = 9.99,
+                ),
+            ),
+        )
+
+        assertNull(thinBundle.driftExpectationFor("BTC", "bear_normal", 30))
+    }
+
     private fun sampleBundle(): ResearchBundle = ResearchBundle(
         generatedAtUtc = "2026-12-07T00:00:00Z",
         researchStatus = "RESEARCH_OBSERVATION",
@@ -330,7 +400,7 @@ class DeepSeekAuditContextTest {
                 marketRegime = "bear_normal",
                 marketRegimeV2 = "bear_normal",
                 dataQualityOk = true,
-                baselineBottomScore = 42,
+                baselineBottomScore = 65,
                 baselineTopScore = 18,
                 confidence = ResearchConfidence(1.0, 1.0, 0.54, 0.46, 0.90, 0.30),
                 horizonAgreement = 0.5,

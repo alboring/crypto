@@ -1,5 +1,8 @@
 package com.cryptoradar.app.data.local
 
+import com.cryptoradar.app.domain.model.ExecutionFillMode
+import com.cryptoradar.app.domain.model.OkxAccountRegion
+import com.cryptoradar.app.domain.model.S1PlusPersistedState
 import java.net.URI
 import java.util.Locale
 
@@ -28,6 +31,14 @@ data class CryptoRadarSettings(
     val batchFirstOrderDiscountPercent: Int = DEFAULT_BATCH_FIRST_ORDER_DISCOUNT_PERCENT,
     val batchStepDeclinePercent: Int = DEFAULT_BATCH_STEP_DECLINE_PERCENT,
     val batchTierCount: Int = DEFAULT_BATCH_TIER_COUNT,
+    /** S1+ volatility ceiling (0.10 / 0.30 / 0.40 / 0.60). A ceiling, never a leverage target. */
+    val s1TargetVolCeiling: Double = DEFAULT_S1_TARGET_VOL_CEILING,
+    /** OKX spot fee schedule used only for read-only cost estimates. */
+    val okxAccountRegion: OkxAccountRegion = OkxAccountRegion.GLOBAL_REGULAR,
+    /** Estimated fill mode: maker limit or taker market. Never places an order. */
+    val executionFillMode: ExecutionFillMode = ExecutionFillMode.MAKER_LIMIT,
+    /** Persisted S1+ hysteresis / 48h tail-brake memory per symbol. */
+    val s1States: Map<String, S1PlusPersistedState> = emptyMap(),
 ) {
     /**
      * Retrofit requires base URLs to end with a trailing slash.
@@ -37,6 +48,12 @@ data class CryptoRadarSettings(
 
     companion object {
         val DEFAULT_SYMBOLS: List<String> = listOf("BTC", "ETH", "SOL")
+        /**
+         * Hard ceiling on the watchlist. Every symbol costs three OKX REST calls per scan and
+         * three WebSocket subscriptions, so an unbounded list would reliably trip the public
+         * rate limit, drain the battery and push the subscribe frame past the exchange limit.
+         */
+        const val MAX_MONITORED_SYMBOLS: Int = 20
         const val DEFAULT_ALERT_SCORE_THRESHOLD: Int = 75
         const val DEFAULT_TOP_ALERT_THRESHOLD: Int = 70
         const val MIN_TOP_ALERT_THRESHOLD: Int = 50
@@ -65,6 +82,8 @@ data class CryptoRadarSettings(
         const val MAX_BATCH_TIER_COUNT: Int = 6
         const val MAX_TRADING_DISCIPLINE_LENGTH: Int = 1200
         const val MAX_POSITION_PERCENT: Double = 100.0
+        const val DEFAULT_S1_TARGET_VOL_CEILING: Double = 0.40
+        val S1_TARGET_VOL_OPTIONS: List<Double> = listOf(0.10, 0.30, 0.40, 0.60)
     }
 }
 
@@ -74,6 +93,7 @@ data class CryptoRadarSettings(
 object SettingsSanitizer {
 
     private val validSymbolRegex = Regex("^[A-Z0-9]{1,20}$")
+    private const val QUOTE_SUFFIX = "USDT"
 
     fun normalizeSymbol(raw: String): String {
         val cleaned = raw
@@ -86,12 +106,37 @@ object SettingsSanitizer {
         return if (validSymbolRegex.matches(cleaned)) cleaned else ""
     }
 
+    /**
+     * Normalizes what the user typed in the add-symbol box.
+     *
+     * People routinely paste the whole pair without a separator ("BTCUSDT"). The plain
+     * [normalizeSymbol] would keep that as an opaque 7-character ticker and every later
+     * request would ask OKX for "BTCUSDT-USDT", which never resolves. Strip the quote
+     * suffix here, at the input boundary only, so exchange payloads are never rewritten.
+     */
+    fun normalizeUserSymbolInput(raw: String): String {
+        var cleaned = raw.trim().uppercase(Locale.US)
+        cleaned = cleaned
+            .removeSuffix("-USDT-SWAP")
+            .removeSuffix("-USDT")
+            .removeSuffix("/USDT")
+            .removeSuffix("_USDT")
+            .trim()
+        if (cleaned.length > QUOTE_SUFFIX.length && cleaned.endsWith(QUOTE_SUFFIX)) {
+            cleaned = cleaned.removeSuffix(QUOTE_SUFFIX).trim()
+        }
+        // "USDT" itself is the quote currency, never a monitored base asset.
+        if (cleaned == QUOTE_SUFFIX) return ""
+        return normalizeSymbol(cleaned)
+    }
+
     fun normalizeSymbols(symbols: List<String>): List<String> {
         return symbols
             .asSequence()
             .map(::normalizeSymbol)
             .filter { it.isNotEmpty() }
             .distinct()
+            .take(CryptoRadarSettings.MAX_MONITORED_SYMBOLS)
             .toList()
     }
 
@@ -115,44 +160,79 @@ object SettingsSanitizer {
             ?: CryptoRadarSettings.DEFAULT_FLASH_CRASH_THRESHOLD_PERCENT
     }
 
-    fun isValidRestBaseUrl(raw: String, allowCleartext: Boolean = false): Boolean {
+    fun isValidRestBaseUrl(raw: String, allowLoopbackCleartext: Boolean = false): Boolean =
+        isValidWebEndpoint(
+            raw = raw,
+            secureScheme = "https",
+            cleartextScheme = if (allowLoopbackCleartext) "http" else null,
+        )
+
+    fun isValidWssBaseUrl(raw: String, allowLoopbackCleartext: Boolean = false): Boolean =
+        isValidWebEndpoint(
+            raw = raw,
+            secureScheme = "wss",
+            cleartextScheme = if (allowLoopbackCleartext) "ws" else null,
+        )
+
+    /**
+     * Persisted endpoints must be secure. The only cleartext exception is loopback
+     * (JVM tests and local mock servers), which never crosses the network.
+     */
+    private fun isValidWebEndpoint(
+        raw: String,
+        secureScheme: String,
+        cleartextScheme: String?,
+    ): Boolean {
         val candidate = raw.trim()
         if (candidate.isEmpty()) return false
         return try {
             val uri = URI(candidate)
             val scheme = uri.scheme?.lowercase(Locale.US)
-            val validScheme = if (allowCleartext) {
-                scheme == "https" || scheme == "http"
-            } else {
-                scheme == "https"
-            }
-            validScheme && !uri.host.isNullOrBlank()
+            val host = uri.host
+            val schemeAllowed = scheme == secureScheme ||
+                (
+                    cleartextScheme != null &&
+                        scheme == cleartextScheme &&
+                        isLoopbackHost(host)
+                    )
+            schemeAllowed &&
+                !host.isNullOrBlank() &&
+                uri.rawUserInfo == null &&
+                uri.rawQuery == null &&
+                uri.rawFragment == null &&
+                (uri.port == -1 || uri.port in 1..65_535)
         } catch (_: Exception) {
             false
         }
     }
 
-    fun isValidWssBaseUrl(raw: String, allowCleartext: Boolean = false): Boolean {
-        val candidate = raw.trim()
-        if (candidate.isEmpty()) return false
-        return try {
-            val uri = URI(candidate)
-            val scheme = uri.scheme?.lowercase(Locale.US)
-            val validScheme = if (allowCleartext) {
-                scheme == "wss" || scheme == "ws"
-            } else {
-                scheme == "wss"
-            }
-            validScheme && !uri.host.isNullOrBlank()
-        } catch (_: Exception) {
-            false
+    private fun isLoopbackHost(host: String?): Boolean {
+        val normalized = host
+            ?.lowercase(Locale.US)
+            ?.removeSurrounding("[", "]")
+            ?: return false
+        if (normalized == "localhost" ||
+            normalized == "::1" ||
+            normalized == "0:0:0:0:0:0:0:1"
+        ) {
+            return true
+        }
+        // 127.0.0.0/8 only: a prefix check would also accept attacker-controlled
+        // names such as "127.evil.com", which are not loopback at all.
+        val octets = normalized.split('.')
+        if (octets.size != 4 || octets.first() != "127") return false
+        return octets.all { octet ->
+            octet.isNotEmpty() &&
+                octet.length <= 3 &&
+                octet.all { it in '0'..'9' } &&
+                octet.toInt() in 0..255
         }
     }
 
     fun normalizeRestBaseUrl(raw: String?): String {
         val candidate = raw?.trim().orEmpty()
         if (candidate.isEmpty()) return CryptoRadarSettings.DEFAULT_REST_BASE_URL
-        return if (isValidRestBaseUrl(candidate, allowCleartext = true)) {
+        return if (isValidRestBaseUrl(candidate, allowLoopbackCleartext = true)) {
             candidate.trimEnd('/')
         } else {
             CryptoRadarSettings.DEFAULT_REST_BASE_URL
@@ -166,7 +246,7 @@ object SettingsSanitizer {
     fun normalizeWssBaseUrl(raw: String?): String {
         val candidate = raw?.trim().orEmpty()
         if (candidate.isEmpty()) return CryptoRadarSettings.DEFAULT_WSS_BASE_URL
-        return if (isValidWssBaseUrl(candidate, allowCleartext = true)) {
+        return if (isValidWssBaseUrl(candidate, allowLoopbackCleartext = true)) {
             candidate
         } else {
             CryptoRadarSettings.DEFAULT_WSS_BASE_URL
@@ -182,7 +262,8 @@ object SettingsSanitizer {
                 !uri.host.isNullOrBlank() &&
                 uri.userInfo == null &&
                 uri.query == null &&
-                uri.fragment == null
+                uri.fragment == null &&
+                (uri.port == -1 || uri.port in 1..65_535)
         } catch (_: Exception) {
             false
         }
@@ -197,7 +278,13 @@ object SettingsSanitizer {
         }
     }
 
-    fun normalizeDeepSeekApiKey(raw: String?): String = raw?.trim().orEmpty()
+    /**
+     * The key is interpolated into an HTTP header, so every whitespace and control
+     * character is stripped: a stray newline from a paste would otherwise be a header
+     * injection vector (and OkHttp would reject the request outright).
+     */
+    fun normalizeDeepSeekApiKey(raw: String?): String =
+        raw?.filterNot { it.isWhitespace() || it.isISOControl() }.orEmpty()
 
     fun normalizeDeepSeekModel(raw: String?): String = raw
         ?.trim()
@@ -241,4 +328,25 @@ object SettingsSanitizer {
         CryptoRadarSettings.MIN_BATCH_TIER_COUNT,
         CryptoRadarSettings.MAX_BATCH_TIER_COUNT,
     )
+
+    fun normalizeS1TargetVolCeiling(raw: Double?): Double {
+        val value = raw?.takeIf { it.isFinite() } ?: return CryptoRadarSettings.DEFAULT_S1_TARGET_VOL_CEILING
+        return CryptoRadarSettings.S1_TARGET_VOL_OPTIONS.minByOrNull { kotlin.math.abs(it - value) }
+            ?: CryptoRadarSettings.DEFAULT_S1_TARGET_VOL_CEILING
+    }
+
+    fun normalizeS1States(raw: Map<String, S1PlusPersistedState>?): Map<String, S1PlusPersistedState> {
+        if (raw == null) return emptyMap()
+        return buildMap {
+            raw.forEach { (key, state) ->
+                val symbol = normalizeSymbol(key)
+                if (symbol.isEmpty()) return@forEach
+                val trend = state.lastTrendUp
+                val until = state.tailBrakeUntilMillis?.takeIf { it > 0L }
+                if (trend != null || until != null) {
+                    put(symbol, S1PlusPersistedState(lastTrendUp = trend, tailBrakeUntilMillis = until))
+                }
+            }
+        }
+    }
 }

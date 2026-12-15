@@ -8,11 +8,11 @@ import com.cryptoradar.app.data.local.cryptoRadarSettingsDataStore
 import com.cryptoradar.app.data.local.room.CryptoRadarDatabase
 import com.cryptoradar.app.data.local.room.MIGRATION_1_2
 import com.cryptoradar.app.data.local.room.MIGRATION_2_3
+import com.cryptoradar.app.data.local.room.MIGRATION_3_4
 import com.cryptoradar.app.data.local.room.RoomSignalSnapshotRepository
 import com.cryptoradar.app.data.remote.NetworkModule
 import com.cryptoradar.app.data.remote.OkxApiProvider
 import com.cryptoradar.app.data.remote.OkxWebSocketClient
-import com.cryptoradar.app.data.remote.RetryInterceptor
 import com.cryptoradar.app.data.remote.api.FearGreedApiService
 import com.cryptoradar.app.data.repository.AndroidMessageProvider
 import com.cryptoradar.app.data.repository.CryptoRadarRepository
@@ -23,13 +23,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
 import androidx.room.Room
-import java.util.concurrent.TimeUnit
 
 /**
  * Lightweight manual dependency container for CryptoRadar.
@@ -38,18 +37,20 @@ class AppContainer(context: Context) {
 
     val json: Json = NetworkModule.createJson()
 
+    /**
+     * One connection pool for the whole process. The public OKX client adds debug
+     * logging and retry on top of this base; the optional DeepSeek client never
+     * inherits them (prompts and the API key must not be logged, paid POSTs must
+     * not be replayed), it only widens the read timeout.
+     */
+    private val baseHttpClient: OkHttpClient = NetworkModule.createBaseOkHttpClient()
+
     val okHttpClient: OkHttpClient = NetworkModule.createOkHttpClient(
         isDebug = BuildConfig.DEBUG,
+        base = baseHttpClient,
     )
 
-    // Reuse the app's connection pool and dispatcher while keeping API keys and prompts out of
-    // the inherited debug BODY logger. Paid chat POSTs also must not be replayed by the OKX retry.
-    val deepSeekHttpClient: OkHttpClient = okHttpClient.newBuilder()
-        .readTimeout(45, TimeUnit.SECONDS)
-        .apply {
-            interceptors().removeAll { it is HttpLoggingInterceptor || it is RetryInterceptor }
-        }
-        .build()
+    val deepSeekHttpClient: OkHttpClient = NetworkModule.createDeepSeekOkHttpClient(baseHttpClient)
 
     val messageProvider: MessageProvider = AndroidMessageProvider(context)
 
@@ -62,7 +63,7 @@ class AppContainer(context: Context) {
         context,
         CryptoRadarDatabase::class.java,
         "cryptoradar.db",
-    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
 
     val signalSnapshotRepository = RoomSignalSnapshotRepository(database, settingsRepository)
 
@@ -106,7 +107,13 @@ class CryptoRadarApplication : Application() {
         container = AppContainer(applicationContext)
         container.webSocketClient.start()
         applicationScope.launch {
-            container.signalSnapshotRepository.importLegacyAlertHistory()
+            try {
+                container.signalSnapshotRepository.importLegacyAlertHistory()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Do not let an optional legacy-history import prevent scan scheduling.
+            }
             container.settingsRepository.settingsFlow
                 .map { it.backgroundScanIntervalMinutes }
                 .distinctUntilChanged()

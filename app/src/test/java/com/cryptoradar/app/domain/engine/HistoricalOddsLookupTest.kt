@@ -20,6 +20,7 @@ class HistoricalOddsLookupTest {
         n: Int,
         rate: Double?,
         horizon: Int = 30,
+        nEff: Double = n.toDouble(),
     ) =
         ResearchConditionalCell(
             symbol = symbol,
@@ -28,7 +29,7 @@ class HistoricalOddsLookupTest {
             regime = regime,
             bucket = bucket,
             n = n,
-            nEff = n.toDouble(),
+            nEff = nEff,
             rate = rate,
             ciLo = rate?.let { it - 0.05 },
             ciHi = rate?.let { it + 0.05 },
@@ -129,6 +130,45 @@ class HistoricalOddsLookupTest {
         assertEquals(OddsBucketMatch.POOLED_SCORE_BAND, odds!!.match)
         assertEquals("score>=75", odds.bucket)
         assertEquals(0.42, odds.rate!!, 1e-9)
+    }
+
+    @Test
+    fun thinLocalCellFallsBackToAdequatePooledCell() {
+        val cells = listOf(
+            cell("SOL", "range_high", "score>=75", 30, 0.9, nEff = 9.99),
+            cell("ALL", "range_high", "score>=75", 40, 0.6, nEff = 10.0),
+        )
+
+        val odds = HistoricalOddsLookup.lookup(bundle(cells), "SOL", "range_high", bottomScore = 80)
+
+        assertNotNull(odds)
+        assertEquals(OddsBucketMatch.POOLED_SCORE_BAND, odds!!.match)
+        assertEquals(10.0, odds.cell.nEff, 0.0)
+    }
+
+    @Test
+    fun pooledCellCanBeUsedWhenSymbolHasNoCells() {
+        val odds = HistoricalOddsLookup.lookup(
+            bundle(listOf(cell("ALL", "range_high", "score<50", 20, 0.55))),
+            "SOL",
+            "range_high",
+            bottomScore = 40,
+        )
+
+        assertNotNull(odds)
+        assertEquals(OddsBucketMatch.POOLED_SCORE_BAND, odds!!.match)
+    }
+
+    @Test
+    fun allThinCellsAreNeverPromotedToAConclusion() {
+        val cells = listOf(
+            cell("SOL", "range_high", "score>=75", 30, 0.9, nEff = 9.99),
+            cell("SOL", "range_high", "ALL", 30, 0.5, nEff = 9.0),
+            cell("ALL", "range_high", "score>=75", 40, 0.8, nEff = 9.5),
+            cell("ALL", "range_high", "ALL", 40, 0.5, nEff = 9.5),
+        )
+
+        assertNull(HistoricalOddsLookup.lookup(bundle(cells), "SOL", "range_high", bottomScore = 80))
     }
 
     @Test

@@ -39,6 +39,11 @@ data class SymbolMarketState(
      * ALREADY held, never an entry signal and never an alert trigger.
      */
     val trendVolPositionCap: TrendVolPositionCap? = null,
+    /** Normalized OKX spot instrument precision/listing metadata for cost-aware estimates. */
+    val instrumentMeta: InstrumentMeta? = null,
+    /** Normalized perpetual funding interval and annualized rate (telemetry disclosure only). */
+    val fundingIntervalHours: Int = 8,
+    val annualizedFundingRate: Double? = null,
     val flashCrash: FlashCrashAlert? = null,
     /** Exchange-reported timestamp of the latest ticker frame (may drift from the device clock). */
     val lastTickerAtMillis: Long? = null,

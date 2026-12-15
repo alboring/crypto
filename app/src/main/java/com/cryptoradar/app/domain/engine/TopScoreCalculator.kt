@@ -59,7 +59,10 @@ object TopScoreCalculator {
     ): TopScoreResult {
         val validDaily = dailyCloses.filter { it.isFinite() && it > 0.0 }
         val validLatestPrice = latestPrice?.takeIf { it.isFinite() && it > 0.0 }
-        val daily = if (validLatestPrice != null) {
+        // The live price replaces the still-running daily bar. Without any daily history there
+        // is no bar to replace, and synthesizing a one-sample series would report a meaningless
+        // Mayer Multiple of exactly 1.0 instead of "unavailable".
+        val daily = if (validLatestPrice != null && validDaily.isNotEmpty()) {
             validDaily.dropLast(1) + validLatestPrice
         } else {
             validDaily

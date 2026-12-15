@@ -48,7 +48,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -65,6 +64,8 @@ import com.cryptoradar.app.domain.model.BatchCalculatorMode
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.WebSocketConnectionState
 import com.cryptoradar.app.ui.theme.RadarAmber
+import com.cryptoradar.app.domain.engine.PortfolioRiskPlanner
+import com.cryptoradar.app.domain.engine.PitMarketNormalizer
 import com.cryptoradar.app.domain.engine.TermLabels
 import com.cryptoradar.app.ui.theme.RadarBackground
 import com.cryptoradar.app.ui.theme.RadarCard
@@ -81,7 +82,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val clockFormat: SimpleDateFormat by lazy { SimpleDateFormat("HH:mm:ss", Locale.CHINA) }
@@ -118,12 +118,16 @@ fun RadarHomeScreen(
         if (showAddDialog) onClearAddError()
     }
     // Watch only whether the requested symbol has appeared, not the whole (250ms) market list.
-    LaunchedEffect(requestedSymbol) {
-        if (requestedSymbol == null) return@LaunchedEffect
-        snapshotFlow { uiState.markets.any { it.symbol == requestedSymbol } }
-            .first { it }
-        expandedSymbol = requestedSymbol
-        selectedRadarSymbol = requestedSymbol
+    // `uiState` is a plain value parameter, so reading it inside `snapshotFlow` registers no
+    // snapshot read and the flow would never re-evaluate: keying the effect on the derived
+    // boolean is what actually makes the notification deep link resolve.
+    val requestedSymbolPresent = requestedSymbol != null &&
+        uiState.markets.any { it.symbol == requestedSymbol }
+    LaunchedEffect(requestedSymbol, requestedSymbolPresent) {
+        val symbol = requestedSymbol ?: return@LaunchedEffect
+        if (!requestedSymbolPresent) return@LaunchedEffect
+        expandedSymbol = symbol
+        selectedRadarSymbol = symbol
         onRequestedSymbolHandled()
     }
 
@@ -203,6 +207,44 @@ fun RadarHomeScreen(
                 )
             }
 
+            item(key = "portfolio_risk") {
+                val capsBySymbol = uiState.markets.mapNotNull { market ->
+                    market.trendVolPositionCap?.let { market.symbol to it }
+                }.toMap()
+                val summary = remember(
+                    capsBySymbol,
+                    uiState.settings.totalBudgetUsdt,
+                    uiState.settings.s1TargetVolCeiling,
+                ) {
+                    PortfolioRiskPlanner.summarize(
+                        capsBySymbol = capsBySymbol,
+                        totalBudgetUsdt = uiState.settings.totalBudgetUsdt,
+                        targetVolCeiling = uiState.settings.s1TargetVolCeiling,
+                    )
+                }
+                val worstFrictionBps = remember(
+                    capsBySymbol.keys,
+                    uiState.settings.okxAccountRegion,
+                    uiState.settings.executionFillMode,
+                ) {
+                    capsBySymbol.keys.maxOfOrNull { symbol ->
+                        PortfolioRiskPlanner.estimateRoundTripFrictionBps(
+                            region = uiState.settings.okxAccountRegion,
+                            fillMode = uiState.settings.executionFillMode,
+                            liquidityTier = PitMarketNormalizer.inferLiquidityTier(symbol),
+                        )
+                    }
+                }
+                val advice = remember(summary, uiState.settings.positionUsdt, worstFrictionBps) {
+                    PortfolioRiskPlanner.assessRebalance(
+                        summary = summary,
+                        currentPositionUsdt = uiState.settings.positionUsdt,
+                        roundTripFrictionBps = worstFrictionBps,
+                    )
+                }
+                PortfolioRiskCard(summary = summary, advice = advice)
+            }
+
             uiState.errorMessage?.let { error ->
                 item(key = "scan_error") {
                     BannerText(text = error, color = RadarCrash)
@@ -256,6 +298,8 @@ fun RadarHomeScreen(
                     },
                     onUpdateBatchStrategy = onUpdateBatchStrategy,
                     hasDeepSeekKey = uiState.settings.deepseekApiKey.isNotBlank(),
+                    costRegion = uiState.settings.okxAccountRegion,
+                    costFillMode = uiState.settings.executionFillMode,
                 )
             }
 

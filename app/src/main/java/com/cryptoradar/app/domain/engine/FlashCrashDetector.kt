@@ -12,13 +12,12 @@ object FlashCrashDetector {
         candle: MinuteCandle,
         thresholdFraction: Double = DEFAULT_THRESHOLD_FRACTION,
     ): FlashCrashAlert? {
-        if (
-            candle.open <= 0.0 ||
-            !candle.open.isFinite() ||
-            candle.low <= 0.0 ||
-            !candle.low.isFinite() ||
-            thresholdFraction <= 0.0
-        ) {
+        val prices = listOf(candle.open, candle.high, candle.low, candle.close)
+        if (candle.timestampMillis <= 0L || prices.any { !it.isFinite() || it <= 0.0 }) return null
+        if (candle.high < maxOf(candle.open, candle.low, candle.close) ||
+            candle.low > minOf(candle.open, candle.high, candle.close)
+        ) return null
+        if (!thresholdFraction.isFinite() || thresholdFraction <= 0.0) {
             return null
         }
 

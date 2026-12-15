@@ -115,7 +115,13 @@ class OkxWebSocketClient(
         if (!shouldStart) return
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
-        connectivityManager?.registerDefaultNetworkCallback(networkCallback)
+        // Some OEM builds throw when the default network callback cannot be registered.
+        // This runs on the Application startup path, so a throw here would take the whole
+        // process down; degrade to "no automatic network-triggered reconnect" instead.
+        val registered = runCatching {
+            connectivityManager?.registerDefaultNetworkCallback(networkCallback)
+        }.isSuccess
+        if (!registered) hasNetwork = connectivityManager?.activeNetwork != null
         scope.launch { pumpMessages() }
         scope.launch {
             settingsRepository.settingsFlow
@@ -145,6 +151,8 @@ class OkxWebSocketClient(
         ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
         incomingMessages.close()
         scope.cancel()
+        // Terminal by design: the channel and the scope are gone, so `started` stays true and a
+        // later start() is a deliberate no-op instead of wiring a fresh client into a dead scope.
     }
 
     private fun restartConnection() {

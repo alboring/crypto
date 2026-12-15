@@ -31,7 +31,7 @@ object BottomBatchCalculator {
         if (!basePrice.isFinite() || basePrice <= 0.0) return null
         if (!totalFundsUsdt.isFinite() || totalFundsUsdt <= 0.0) return null
         if (firstOrderDiscountPercent !in 0..10 || stepDeclinePercent !in 1..10 || tierCount !in 2..6) return null
-        if (tierOverrides != null && !tierOverrides.isValidAiTierSet()) return null
+        if (tierOverrides != null && !AiTierSetValidator.isValidEntry(tierOverrides)) return null
 
         val effectiveTierCount = tierOverrides?.size ?: tierCount
         val allocations = if (tierOverrides == null) {
@@ -101,12 +101,6 @@ object BottomBatchCalculator {
             }
         return result
     }
-
-    private fun List<AiSuggestedTier>.isValidAiTierSet(): Boolean =
-        size in 2..6 && all {
-            it.discount.isFinite() && it.discount in -80.0..95.0 &&
-                it.weight.isFinite() && it.weight > 0.0
-        } && sumOf { it.weight }.isFinite() && sumOf { it.weight } > 0.0
 
     private fun normalizedWeights(tiers: List<AiSuggestedTier>): List<Double> {
         val totalWeight = tiers.sumOf { it.weight }

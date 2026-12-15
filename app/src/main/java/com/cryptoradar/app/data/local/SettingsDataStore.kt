@@ -10,6 +10,9 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.cryptoradar.app.domain.model.ExecutionFillMode
+import com.cryptoradar.app.domain.model.OkxAccountRegion
+import com.cryptoradar.app.domain.model.S1PlusPersistedState
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -66,6 +69,15 @@ interface SettingsRepository {
     suspend fun updatePositionBudget(totalBudgetUsdt: Double?, positionUsdt: Double?)
 
     suspend fun updateBatchStrategy(firstDiscountPercent: Int, stepDeclinePercent: Int, tierCount: Int)
+
+    /** S1+ volatility ceiling (0.10 / 0.30 / 0.40 / 0.60). */
+    suspend fun updateS1TargetVolCeiling(ceiling: Double)
+
+    /** Read-only cost-estimate settings; never places orders. */
+    suspend fun updateExecutionCostSettings(region: OkxAccountRegion, fillMode: ExecutionFillMode)
+
+    /** Merges per-symbol S1+ hysteresis / tail-brake memory into local preferences. */
+    suspend fun updateS1States(states: Map<String, S1PlusPersistedState>)
 
     suspend fun lastBottomAlertTimestamp(symbol: String): Long?
 
@@ -150,6 +162,12 @@ class DataStoreSettingsRepository(
             val tierCount = preferences[Keys.BATCH_TIER_COUNT]
                 ?.let(SettingsSanitizer::clampBatchTierCount)
                 ?: CryptoRadarSettings.DEFAULT_BATCH_TIER_COUNT
+            val s1TargetVol = SettingsSanitizer.normalizeS1TargetVolCeiling(
+                preferences[Keys.S1_TARGET_VOL_CEILING],
+            )
+            val accountRegion = OkxAccountRegion.fromWire(preferences[Keys.OKX_ACCOUNT_REGION])
+            val fillMode = ExecutionFillMode.fromWire(preferences[Keys.EXECUTION_FILL_MODE])
+            val s1States = decodeS1States(preferences[Keys.S1_STATES])
 
             CryptoRadarSettings(
                 monitoredSymbols = symbols,
@@ -170,6 +188,10 @@ class DataStoreSettingsRepository(
                 batchFirstOrderDiscountPercent = firstDiscount,
                 batchStepDeclinePercent = stepDecline,
                 batchTierCount = tierCount,
+                s1TargetVolCeiling = s1TargetVol,
+                okxAccountRegion = accountRegion,
+                executionFillMode = fillMode,
+                s1States = s1States,
             )
         }
 
@@ -183,12 +205,12 @@ class DataStoreSettingsRepository(
     }
 
     override suspend fun addMonitoredSymbol(symbol: String) {
-        val normalized = SettingsSanitizer.normalizeSymbol(symbol)
+        val normalized = SettingsSanitizer.normalizeUserSymbolInput(symbol)
         if (normalized.isEmpty()) return
 
         dataStore.edit { preferences ->
             val current = decodeSymbols(preferences[Keys.MONITORED_SYMBOLS])
-            if (normalized !in current) {
+            if (normalized !in current && current.size < CryptoRadarSettings.MAX_MONITORED_SYMBOLS) {
                 preferences[Keys.MONITORED_SYMBOLS] = json.encodeToString(current + normalized)
             }
         }
@@ -281,10 +303,10 @@ class DataStoreSettingsRepository(
         dataStore.edit {
             if (budget == null) it.remove(Keys.TOTAL_BUDGET_USDT) else it[Keys.TOTAL_BUDGET_USDT] = budget
             if (position == null) it.remove(Keys.POSITION_USDT) else it[Keys.POSITION_USDT] = position
-            // Keep the shared hold-risk percentage consistent with the cockpit strip.
-            if (derivedPercent == null) {
-                it.remove(Keys.POSITION_PERCENT)
-            } else {
+            // Keep the shared hold-risk percentage consistent with the cockpit strip,
+            // but never clear a manually entered hold-risk percentage when the budget
+            // fields are empty: the hold-risk card owns that value independently.
+            if (derivedPercent != null) {
                 it[Keys.POSITION_PERCENT] = derivedPercent
             }
         }
@@ -305,6 +327,31 @@ class DataStoreSettingsRepository(
         }
     }
 
+    override suspend fun updateS1TargetVolCeiling(ceiling: Double) {
+        val normalized = SettingsSanitizer.normalizeS1TargetVolCeiling(ceiling)
+        dataStore.edit { preferences ->
+            preferences[Keys.S1_TARGET_VOL_CEILING] = normalized
+        }
+    }
+
+    override suspend fun updateExecutionCostSettings(region: OkxAccountRegion, fillMode: ExecutionFillMode) {
+        dataStore.edit { preferences ->
+            preferences[Keys.OKX_ACCOUNT_REGION] = region.wireValue
+            preferences[Keys.EXECUTION_FILL_MODE] = fillMode.wireValue
+        }
+    }
+
+    override suspend fun updateS1States(states: Map<String, S1PlusPersistedState>) {
+        if (states.isEmpty()) return
+        val normalized = SettingsSanitizer.normalizeS1States(states)
+        if (normalized.isEmpty()) return
+        dataStore.edit { preferences ->
+            val merged = decodeS1States(preferences[Keys.S1_STATES]).toMutableMap()
+            merged.putAll(normalized)
+            preferences[Keys.S1_STATES] = encodeS1States(merged)
+        }
+    }
+
     override suspend fun lastBottomAlertTimestamp(symbol: String): Long? {
         val normalized = SettingsSanitizer.normalizeSymbol(symbol)
         if (normalized.isEmpty()) return null
@@ -322,8 +369,11 @@ class DataStoreSettingsRepository(
     override suspend fun recordBottomAlertTimestamp(symbol: String, timestampMillis: Long) {
         val normalized = SettingsSanitizer.normalizeSymbol(symbol)
         if (normalized.isEmpty()) return
+        // Never persist a timestamp in the future: a wall-clock jump would otherwise
+        // silently extend the 12-hour cooldown until the clock caught up.
+        val safeTimestamp = timestampMillis.coerceIn(0L, System.currentTimeMillis())
         dataStore.edit { preferences ->
-            preferences[Keys.bottomAlertKey(normalized)] = timestampMillis.coerceAtLeast(0L)
+            preferences[Keys.bottomAlertKey(normalized)] = safeTimestamp
         }
     }
 
@@ -344,8 +394,10 @@ class DataStoreSettingsRepository(
     override suspend fun recordTopAlertTimestamp(symbol: String, timestampMillis: Long) {
         val normalized = SettingsSanitizer.normalizeSymbol(symbol)
         if (normalized.isEmpty()) return
+        // Same guard as the bottom timestamp: clamp future values to now.
+        val safeTimestamp = timestampMillis.coerceIn(0L, System.currentTimeMillis())
         dataStore.edit { preferences ->
-            preferences[Keys.topAlertKey(normalized)] = timestampMillis.coerceAtLeast(0L)
+            preferences[Keys.topAlertKey(normalized)] = safeTimestamp
         }
     }
 
@@ -381,12 +433,17 @@ class DataStoreSettingsRepository(
     override suspend fun recordAlertHistory(record: AlertHistoryRecord) {
         val normalized = SettingsSanitizer.normalizeSymbol(record.symbol)
         if (normalized.isEmpty() || record.timestampMillis <= 0L) return
+        val now = System.currentTimeMillis()
         val safeRecord = record.copy(
             symbol = normalized,
+            // Flash-crash records carry the exchange candle timestamp, which can sit ahead of the
+            // device clock. A future timestamp would be dropped by the `..now` window in
+            // [recentAlertHistory], silently losing the event and the R1 routing that depends on it.
+            timestampMillis = record.timestampMillis.coerceAtMost(now),
             score = record.score?.coerceIn(0, 100),
             detail = record.detail?.take(160),
         )
-        val retentionFloor = System.currentTimeMillis() - ALERT_HISTORY_RETENTION_MILLIS
+        val retentionFloor = now - ALERT_HISTORY_RETENTION_MILLIS
         dataStore.edit { preferences ->
             val records = decodeAlertHistory(preferences[Keys.ALERT_HISTORY])
                 .filter { it.timestampMillis >= retentionFloor }
@@ -440,6 +497,40 @@ class DataStoreSettingsRepository(
         }.getOrDefault(emptyList())
     }
 
+    private fun decodeS1States(rawJson: String?): Map<String, S1PlusPersistedState> {
+        if (rawJson.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val root = JSONObject(rawJson)
+            val decoded = mutableMapOf<String, S1PlusPersistedState>()
+            val keys = root.keys()
+            while (keys.hasNext()) {
+                val rawKey = keys.next()
+                val item = root.optJSONObject(rawKey) ?: continue
+                val trend = if (item.has("trend") && !item.isNull("trend")) item.optBoolean("trend") else null
+                val until = if (item.has("until") && !item.isNull("until")) {
+                    item.optLong("until").takeIf { it > 0L }
+                } else {
+                    null
+                }
+                if (trend != null || until != null) {
+                    decoded[rawKey] = S1PlusPersistedState(lastTrendUp = trend, tailBrakeUntilMillis = until)
+                }
+            }
+            SettingsSanitizer.normalizeS1States(decoded)
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun encodeS1States(states: Map<String, S1PlusPersistedState>): String = JSONObject().apply {
+        states.forEach { (symbol, state) ->
+            put(
+                symbol,
+                JSONObject()
+                    .put("trend", state.lastTrendUp ?: JSONObject.NULL)
+                    .put("until", state.tailBrakeUntilMillis ?: JSONObject.NULL),
+            )
+        }
+    }.toString()
+
     private fun encodeAlertHistory(records: List<AlertHistoryRecord>): String = JSONArray().apply {
         records.forEach { record ->
             put(
@@ -473,6 +564,10 @@ class DataStoreSettingsRepository(
         val BATCH_STEP_DECLINE = intPreferencesKey("batch_step_decline_percent")
         val BATCH_TIER_COUNT = intPreferencesKey("batch_tier_count")
         val ALERT_HISTORY = stringPreferencesKey("alert_history_json")
+        val S1_TARGET_VOL_CEILING = doublePreferencesKey("s1_target_vol_ceiling")
+        val OKX_ACCOUNT_REGION = stringPreferencesKey("okx_account_region")
+        val EXECUTION_FILL_MODE = stringPreferencesKey("execution_fill_mode")
+        val S1_STATES = stringPreferencesKey("s1_states_json")
 
         fun bottomAlertKey(symbol: String) = longPreferencesKey("bottom_alert_at_$symbol")
 

@@ -4,17 +4,24 @@ import com.cryptoradar.app.data.local.SettingsSanitizer
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.AiSuggestedTier
 import com.cryptoradar.app.domain.model.StructuredRiskAudit
+import com.cryptoradar.app.domain.engine.AiTierSetValidator
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 sealed interface DeepSeekCallResult {
     data class Success(
@@ -27,10 +34,17 @@ sealed interface DeepSeekCallResult {
     data class Failure(val message: String) : DeepSeekCallResult
 }
 
-/** Direct OpenAI-compatible DeepSeek client. All request and response JSON uses org.json. */
+/**
+ * Direct OpenAI-compatible DeepSeek client. All request and response JSON uses org.json.
+ *
+ * The injected client must be built by [com.cryptoradar.app.data.remote.NetworkModule.createDeepSeekOkHttpClient]:
+ * it shares the process connection pool but carries neither the debug BODY logger nor the
+ * automatic retry interceptor.
+ */
 class DeepSeekRepository(
     private val okHttpClient: OkHttpClient,
 ) {
+
     suspend fun audit(
         baseUrl: String,
         apiKey: String,
@@ -47,17 +61,6 @@ class DeepSeekRepository(
         requireContent = true,
         structuredAudit = true,
         allowSuggestedTiers = snapshot.mode == AiScoreMode.TOP,
-    )
-
-    suspend fun testConnection(baseUrl: String, apiKey: String, model: String): DeepSeekCallResult = complete(
-        baseUrl = baseUrl,
-        apiKey = apiKey,
-        model = model,
-        systemPrompt = null,
-        userPrompt = "请仅回复：连接成功",
-        maxTokens = 128,
-        requireContent = false,
-        structuredAudit = false,
     )
 
     /**
@@ -150,17 +153,39 @@ class DeepSeekRepository(
             .post(requestJson.toString().toRequestBody(JSON_MEDIA_TYPE))
             .build()
 
+        val call = okHttpClient.newCall(request)
         try {
-            okHttpClient.newCall(request).execute().use { response ->
-                val responseText = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
+            // Asynchronous OkHttp call bridged into a cancellable suspension: cancelling the
+            // audit (ViewModel cleared, screen left) now really aborts the socket instead of
+            // leaving a paid request running for the full 45 s read timeout.
+            val response = suspendCancellableCoroutine { continuation ->
+                continuation.invokeOnCancellation { call.cancel() }
+                call.enqueue(
+                    object : Callback {
+                        override fun onFailure(call: Call, e: IOException) {
+                            if (continuation.isActive) continuation.resumeWithException(e)
+                        }
+
+                        override fun onResponse(call: Call, response: Response) {
+                            if (continuation.isActive) {
+                                continuation.resume(response)
+                            } else {
+                                response.close()
+                            }
+                        }
+                    },
+                )
+            }
+            response.use { httpResponse ->
+                val responseText = httpResponse.body?.string().orEmpty()
+                if (!httpResponse.isSuccessful) {
                     val detail = runCatching {
                         JSONObject(responseText).optJSONObject("error")?.optString("message")
                     }.getOrNull().orEmpty()
                         .replace(normalizedKey, "[已隐藏]")
                         .replace(Regex("[\\r\\n]+"), " ")
                         .take(MAX_ERROR_LENGTH)
-                    val message = if (detail.isBlank()) "HTTP ${response.code}" else "HTTP ${response.code}：$detail"
+                    val message = if (detail.isBlank()) "HTTP ${httpResponse.code}" else "HTTP ${httpResponse.code}：$detail"
                     return@withContext DeepSeekCallResult.Failure(message)
                 }
                 val message = runCatching {
@@ -254,7 +279,9 @@ class DeepSeekRepository(
     /** Truncates on a line boundary so a sentence is never cut in half. */
     internal fun truncateAtLineBreak(text: String, limit: Int): String {
         if (text.length <= limit) return text
-        val cut = text.take(limit)
+        if (limit <= 1) return "…"
+        // Reserve one character for the ellipsis so the result never exceeds `limit`.
+        val cut = text.take(limit - 1)
         val lastBreak = cut.lastIndexOf('\n')
         val head = if (lastBreak > limit / 2) cut.take(lastBreak) else cut
         return head.trimEnd() + "…"
@@ -285,13 +312,15 @@ class DeepSeekRepository(
                 val item = array.optJSONObject(index) ?: return emptyList()
                 val discount = item.optDouble("discount", Double.NaN)
                 val weight = item.optDouble("weight", Double.NaN)
-                if (!discount.isFinite() || discount !in -80.0..95.0 ||
+                if (!discount.isFinite() || discount !in -80.0..0.0 ||
                     !weight.isFinite() || weight <= 0.0 || weight > 1_000.0
                 ) return emptyList()
                 add(AiSuggestedTier(discount = discount, weight = weight))
             }
         }
-        return tiers.takeIf { it.size == array.length() && it.sumOf(AiSuggestedTier::weight).isFinite() }
+        return tiers.takeIf {
+            it.size == array.length() && AiTierSetValidator.isValidDistribution(it)
+        }
             .orEmpty()
     }
 
@@ -315,7 +344,7 @@ class DeepSeekRepository(
         builder.appendLine("score>=75=底部评分 75 分及以上、score>=50=底部评分 50 分及以上、ALL=该状态全部样本。")
         builder.appendLine("内部字段一律翻成中文：hold_risk_context=持仓上下文、research_context=研究上下文、")
         builder.appendLine("drift=漂移、n_eff=独立事件数、EMA20/EMA60=20 日均线/60 日均线、")
-        builder.appendLine("S1_EMA=趋势控波参考上限、P0=首档价格、Room=本机记录、regime=市场状态。")
+        builder.appendLine("S1+=趋势控波参考上限（波动率上限只压不扩，3σ尾部刹车只禁加仓不清仓）、P0=首档价格、Room=本机记录、regime=市场状态。")
         builder.appendLine("硬性要求：输出中不得出现任何下划线标识符、JSON 字段名、英文代码或英文缩写；")
         builder.appendLine("概率一律写成百分比（例如 62.9%），不要写 0.629。")
     }
@@ -410,6 +439,7 @@ class DeepSeekRepository(
             appendLine("【本次审计范围：顶部（右侧分批止盈 / 风险减仓）】")
             appendLine("评估右侧分批止盈与风险减仓计划，以及继续持有带来的风险暴露。")
             appendLine("允许在 suggested_tiers 中给出保守的减仓档位参考。")
+            appendLine("所有减仓折扣必须为 0 到 -80 之间，按从 0 到更负的顺序递减；正数会低于 P0，不得给出。")
             appendLine("仍然禁止：给出加仓或买入建议、建议杠杆、合约、借贷或自动下单。")
         }
         appendVocabulary(this)
@@ -422,7 +452,7 @@ class DeepSeekRepository(
         appendLine("5. 免责声明最多出现一次，放在最后一条；不要在每个字段里重复同一句。")
         appendLine("6. 「谨慎」不是默认档位：计划与数据都没问题时直接给「通过」，把力气花在指出真实偏差上。")
         appendLine("discipline_check：第一行必须是结论，格式为「通过：」「谨慎：」或「否决：」加不超过 25 字的核心原因；")
-        appendLine("换行后最多再跟 2 条短句说明，每条以 \"- \" 开头且不超过 35 字，例如「当前仓位已超 S1_EMA 参考上限 18%，别再加仓」。")
+        appendLine("换行后最多再跟 2 条短句说明，每条以 \"- \" 开头且不超过 35 字，例如「当前仓位已超 S1+ 参考上限 18%，别再加仓」。")
         appendLine("counter_evidence：严格输出 2 到 3 条短要点，用换行加 \"- \" 分隔，每条不超过 40 字，只写最致命的反面证据")
         appendLine("（例如 Regime 历史胜率偏低、漂移已降级、插针接飞刀风险、纪律与计划冲突）；禁止写长段套话或复述纪律原文；")
         appendLine("确实没有反面证据时，就写一条「当前没有发现反证：条件概率与参考上限都没有明显冲突」。")
@@ -464,7 +494,7 @@ class DeepSeekRepository(
     companion object {
         private const val MAX_ERROR_LENGTH = 180
         private const val MAX_FIELD_LENGTH = 2_000
-        private const val MAX_REASONING_LENGTH = 1_200
+        private const val MAX_REASONING_LENGTH = 600
         internal const val CHAT_MAX_TOKENS = 900
 
         /**

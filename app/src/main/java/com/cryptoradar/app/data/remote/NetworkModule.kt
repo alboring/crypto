@@ -52,13 +52,34 @@ object NetworkModule {
         }
     }
 
-    fun createOkHttpClient(isDebug: Boolean = BuildConfig.DEBUG): OkHttpClient {
+    /**
+     * The bare client owns the shared connection pool and dispatcher. Public OKX
+     * traffic derives from it with logging + retry; the optional DeepSeek client
+     * derives from the same base *without* inheriting either, so prompts, the API
+     * key and paid POST requests can never leak into debug logs or be replayed.
+     */
+    fun createBaseOkHttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    fun createOkHttpClient(
+        isDebug: Boolean = BuildConfig.DEBUG,
+        base: OkHttpClient = createBaseOkHttpClient(),
+    ): OkHttpClient {
+        return base.newBuilder()
             .addInterceptor(createLoggingInterceptor(isDebug))
             .addInterceptor(RetryInterceptor())
+            .build()
+    }
+
+    /** DeepSeek: shared pool, 45 s read timeout, no BODY logger, no automatic retry. */
+    fun createDeepSeekOkHttpClient(base: OkHttpClient): OkHttpClient {
+        return base.newBuilder()
+            .readTimeout(45, TimeUnit.SECONDS)
             .build()
     }
 

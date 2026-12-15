@@ -125,14 +125,27 @@ data class DeepSeekAuditSnapshot(
                 .put("average_cost_usdt", hold.averageCostUsdt.asJsonValue())
         } ?: JSONObject().put("available", false)
 
-        // Read-only S1_EMA reference cap for an asset that is ALREADY held.
+        // Read-only S1+ reference cap for an asset that is ALREADY held (App 2.1).
         val trendVol = trendVolPositionCap?.let { cap ->
             JSONObject()
-                .put("formula", "S1_EMA")
+                .put("formula", "S1_PLUS_V2_1")
+                .put("engine_version", cap.engineVersion)
                 .put("ema20", cap.ema20.asJsonValue())
                 .put("ema60", cap.ema60.asJsonValue())
+                .put("ema_diff_ratio", cap.emaDiffRatio.asJsonValue())
+                .put("in_hysteresis_band", cap.inHysteresisBand)
                 .put("trend_up", cap.trendUp)
                 .put("rv30", cap.rv30.asJsonValue())
+                .put("sigma_ewma14", cap.sigmaEwma14.asJsonValue())
+                .put("sigma_rs20", cap.sigmaRs20.asJsonValue())
+                .put("sigma_eff", cap.sigmaEff.asJsonValue())
+                .put("target_vol_ceiling", cap.targetVolUsed.asJsonValue())
+                .put("macro_sma200", cap.macroSma200.asJsonValue())
+                .put("macro_factor", cap.macroFactor.asJsonValue())
+                .put("tail_brake_active", cap.tailBrakeActive)
+                .put("no_add_allowed", cap.noAddAllowed)
+                .put("risk_budget_applied", cap.riskBudgetApplied.asJsonValue())
+                .put("cap_bind_reason", cap.capBindReason.label)
                 .put("target_weight_cap", cap.targetWeight.asJsonValue())
                 .put("scope", "position_sizing_reference_for_already_held_asset_only")
                 .put("is_buy_signal", false)
@@ -247,9 +260,8 @@ object AiContextBuilder {
         if (bundle == null) return null
         val entry = bundle.symbols.firstOrNull { it.symbol == symbol }
         val regime = entry?.marketRegimeV2?.takeIf { it.isNotBlank() }
-        // App 1.4: use the same fallback chain as the odds card so the audit
-        // reasons about the score band the user actually holds, not always the
-        // merged score>=50 bucket. The merged bucket stays as the fallback.
+        // Use the same quality-gated fallback chain as the odds card. Thin cells
+        // stay visible in the audit ledger but are never promoted to AI evidence.
         val odds = regime?.let { value ->
             HistoricalOddsLookup.lookup(
                 bundle = bundle,
@@ -259,12 +271,7 @@ object AiContextBuilder {
                 horizonDays = 30,
             )
         }
-        val cell = odds?.cell ?: regime?.let { value ->
-            bundle.conditional.firstOrNull {
-                it.symbol == symbol && it.regime == value && it.bucket == "score>=50" &&
-                    it.horizonDays == 30 && it.side == "bottom" && it.rate != null
-            }
-        }
+        val cell = odds?.cell
         val drift = driftAssessments
             .filter { it.symbol == symbol && it.horizonDays == 30 }
             .maxByOrNull { it.samples }
@@ -285,8 +292,7 @@ object AiContextBuilder {
             conditionalNEff = cell?.nEff,
             conditionalSampleSize = cell?.n ?: 0,
             conditionalBucket = cell?.bucket,
-            conditionalCaliber = odds?.caliberLabel
-                ?: cell?.let { "分数段 ≥50 合并段（本币）" },
+            conditionalCaliber = odds?.caliberLabel,
             driftStatus = drift?.status?.label ?: "无观测",
             driftSamples = drift?.samples ?: 0,
             driftObservedHitRate = drift?.observedHitRate,

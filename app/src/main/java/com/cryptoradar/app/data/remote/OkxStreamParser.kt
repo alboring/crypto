@@ -159,7 +159,8 @@ class OkxStreamParser(
         val high = row[2].doubleValue() ?: return null
         val low = row[3].doubleValue() ?: return null
         val close = row[4].doubleValue() ?: return null
-        if (listOf(open, high, low, close).any { !it.isFinite() || it <= 0.0 }) return null
+        if (timestamp <= 0L || listOf(open, high, low, close).any { !it.isFinite() || it <= 0.0 }) return null
+        if (high < maxOf(open, low, close) || low > minOf(open, high, close)) return null
         return OkxStreamEvent.Candle1m(
             symbol = symbol,
             candle = MinuteCandle(
@@ -196,6 +197,12 @@ class OkxStreamParser(
     private fun JsonElement?.doubleValue(): Double? =
         stringValue()?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() }
 
-    private fun JsonElement?.longValue(): Long? =
-        stringValue()?.trim()?.toLongOrNull() ?: stringValue()?.trim()?.toDoubleOrNull()?.toLong()
+    private fun JsonElement?.longValue(): Long? {
+        val raw = stringValue()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        raw.toLongOrNull()?.let { return it.takeIf { value -> value > 0L } }
+        val value = raw.toDoubleOrNull()?.takeIf {
+            it.isFinite() && it > 0.0 && it < Long.MAX_VALUE.toDouble() && it % 1.0 == 0.0
+        } ?: return null
+        return value.toLong()
+    }
 }

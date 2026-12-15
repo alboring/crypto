@@ -28,7 +28,7 @@ val RadarTextSecondary = androidx.compose.ui.graphics.Color(0xFFA7B3C6)
 val RadarTextTertiary = androidx.compose.ui.graphics.Color(0xFF7A8798)
 
 /** Disabled text: inert controls only. */
-val RadarTextDisabled = androidx.compose.ui.graphics.Color(0xFF55607080)
+val RadarTextDisabled = androidx.compose.ui.graphics.Color(0xFF556070)
 
 // ------------------------------------------------------------ surface ramp
 /** Page background. */

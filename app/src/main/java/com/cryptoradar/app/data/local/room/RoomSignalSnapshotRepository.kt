@@ -3,8 +3,12 @@ package com.cryptoradar.app.data.local.room
 import com.cryptoradar.app.data.local.AlertHistoryRecord
 import com.cryptoradar.app.data.local.SettingsRepository
 import com.cryptoradar.app.domain.model.DriftObservation
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
 
 class RoomSignalSnapshotRepository(
     private val database: CryptoRadarDatabase,
@@ -106,7 +110,7 @@ class RoomSignalSnapshotRepository(
         val builder = StringBuilder()
         builder.append(
             "id,symbol,mode,snapshotType,score,triggerPrice,marketRegime,createdAt," +
-                "price7d,price30d,backtestStatus,indicatorsJson",
+                "price7d,price30d,backtestStatus,backfillAttempts,indicatorsJson",
         )
         builder.append("\n")
         rows.forEach { row ->
@@ -123,8 +127,9 @@ class RoomSignalSnapshotRepository(
                     row.price7d?.toString() ?: "",
                     row.price30d?.toString() ?: "",
                     row.backtestStatus,
-                    row.indicatorsJson.replace("\"", "\"\""),
-                ).joinToString(","),
+                    row.backfillAttempts.toString(),
+                    row.indicatorsJson,
+                ).joinToString(",") { it.toCsvField() },
             )
             builder.append("\n")
         }
@@ -134,29 +139,26 @@ class RoomSignalSnapshotRepository(
     /** JSON export of the whole snapshot table (offline drift comparison). */
     suspend fun exportSnapshotsJson(): String {
         val rows = snapshots.allSnapshots()
-        val builder = StringBuilder()
-        builder.append("[\n")
-        rows.forEachIndexed { index, row ->
-            builder.append("  {")
-            builder.append("\"id\":").append(row.id).append(",")
-            builder.append("\"symbol\":\"").append(row.symbol).append("\",")
-            builder.append("\"mode\":\"").append(row.mode).append("\",")
-            builder.append("\"snapshotType\":\"").append(row.snapshotType).append("\",")
-            builder.append("\"score\":").append(row.score).append(",")
-            builder.append("\"triggerPrice\":").append(row.triggerPrice).append(",")
-            builder.append("\"marketRegime\":\"").append(row.marketRegime ?: "").append("\",")
-            builder.append("\"createdAt\":").append(row.createdAt).append(",")
-            builder.append("\"price7d\":").append(row.price7d?.toString() ?: "null").append(",")
-            builder.append("\"price30d\":").append(row.price30d?.toString() ?: "null").append(",")
-            builder.append("\"backtestStatus\":\"").append(row.backtestStatus).append("\",")
-            builder.append("\"indicatorsJson\":\"").append(
-                row.indicatorsJson.replace("\"", "\\\""),
-            ).append("\"}")
-            if (index != rows.lastIndex) builder.append(",")
-            builder.append("\n")
+        val result = JSONArray()
+        rows.forEach { row ->
+            result.put(
+                JSONObject()
+                    .put("id", row.id)
+                    .put("symbol", row.symbol)
+                    .put("mode", row.mode)
+                    .put("snapshotType", row.snapshotType)
+                    .put("score", row.score)
+                    .put("triggerPrice", row.triggerPrice.asJsonNumber())
+                    .put("marketRegime", row.marketRegime ?: "")
+                    .put("createdAt", row.createdAt)
+                    .put("price7d", row.price7d.asJsonNumber())
+                    .put("price30d", row.price30d.asJsonNumber())
+                    .put("backtestStatus", row.backtestStatus)
+                    .put("backfillAttempts", row.backfillAttempts)
+                    .put("indicatorsJson", row.indicatorsJson),
+            )
         }
-        builder.append("]\n")
-        return builder.toString()
+        return result.toString(2) + "\n"
     }
 
     suspend fun importLegacyAlertHistory() {
@@ -165,14 +167,18 @@ class RoomSignalSnapshotRepository(
         database.alertHistoryDao().insertAll(legacy.map { it.toEntity() })
     }
 
-    fun observeSummary(): Flow<SignalHistorySummary> = snapshots.observeHighScoreSignals()
-        .map { records ->
-            SignalHistorySummary(
-                highScoreCount = records.size,
-                sevenDay = summarize(records.mapNotNull { row -> row.price7d?.let { row to it } }),
-                thirtyDay = summarize(records.mapNotNull { row -> row.price30d?.let { row to it } }),
-            )
-        }
+    fun observeSummary(): Flow<SignalHistorySummary> = combine(
+        snapshots.observeHighScoreSignals(),
+        snapshots.observeHighScoreCount(),
+    ) { records, highScoreCount ->
+        SignalHistorySummary(
+            // The exact total comes from COUNT(*); the row list itself is bounded so the
+            // aggregation stays O(1) however long the table lives.
+            highScoreCount = highScoreCount,
+            sevenDay = summarize(records.mapNotNull { row -> row.price7d?.let { row to it } }),
+            thirtyDay = summarize(records.mapNotNull { row -> row.price30d?.let { row to it } }),
+        )
+    }
 
     suspend fun backfillDuePrices(
         nowMillis: Long = System.currentTimeMillis(),
@@ -180,17 +186,54 @@ class RoomSignalSnapshotRepository(
     ) {
         val sevenCutoff = nowMillis - SEVEN_DAYS_MILLIS
         val thirtyCutoff = nowMillis - THIRTY_DAYS_MILLIS
-        snapshots.dueForBacktest(sevenCutoff, thirtyCutoff).forEach { row ->
+        // One unresolvable row (delisted symbol, exchange outage at the target date)
+        // must not starve every other due snapshot: keep going, persist whatever
+        // resolved, and report the failure afterwards so the worker still retries.
+        // The per-row attempt budget guarantees that a permanently broken row stops
+        // being selected, so the worker's retry can never become an endless spiral.
+        var failure: Throwable? = null
+        snapshots.dueForBacktest(sevenCutoff, thirtyCutoff, MAX_BACKFILL_ATTEMPTS).forEach { row ->
             var sevenPrice = row.price7d
             var thirtyPrice = row.price30d
+            var failed = false
             if (sevenPrice == null && row.createdAt <= sevenCutoff) {
-                sevenPrice = fetchCloseAt(row.symbol, row.createdAt + SEVEN_DAYS_MILLIS)
+                try {
+                    sevenPrice = fetchCloseAt(row.symbol, row.createdAt + SEVEN_DAYS_MILLIS)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    if (failure == null) failure = t
+                    failed = true
+                }
             }
             if (thirtyPrice == null && row.createdAt <= thirtyCutoff) {
-                thirtyPrice = fetchCloseAt(row.symbol, row.createdAt + THIRTY_DAYS_MILLIS)
+                try {
+                    thirtyPrice = fetchCloseAt(row.symbol, row.createdAt + THIRTY_DAYS_MILLIS)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    if (failure == null) failure = t
+                    failed = true
+                }
             }
-            snapshots.updateBacktest(row.id, sevenPrice, thirtyPrice)
+            val attempts = row.backfillAttempts + if (failed) 1 else 0
+            if (sevenPrice != row.price7d || thirtyPrice != row.price30d || failed) {
+                try {
+                    snapshots.updateBacktest(
+                        id = row.id,
+                        price7d = sevenPrice,
+                        price30d = thirtyPrice,
+                        attempts = attempts,
+                        maxAttempts = MAX_BACKFILL_ATTEMPTS,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    if (failure == null) failure = t
+                }
+            }
         }
+        failure?.let { throw it }
     }
 
     private fun summarize(rows: List<Pair<SignalSnapshotEntity, Double>>): HorizonSummary {
@@ -226,8 +269,19 @@ class RoomSignalSnapshotRepository(
     companion object {
         /** The drift expectation is conditioned on the score>=50 bucket (A-06.2). */
         const val DRIFT_MIN_SCORE = 50
+        /**
+         * Attempt budget for one snapshot's 7d/30d history lookup. A row that keeps
+         * failing is marked `abandoned` and never selected again, so a permanently
+         * unresolvable symbol cannot pin the periodic worker in a retry spiral.
+         */
+        const val MAX_BACKFILL_ATTEMPTS = 6
         private const val SNAPSHOT_COOLDOWN_MILLIS = 24L * 60L * 60L * 1_000L
         private const val SEVEN_DAYS_MILLIS = 7L * 24L * 60L * 60L * 1_000L
         private const val THIRTY_DAYS_MILLIS = 30L * 24L * 60L * 60L * 1_000L
     }
 }
+
+private fun String.toCsvField(): String = "\"${replace("\"", "\"\"")}\""
+
+private fun Double?.asJsonNumber(): Any =
+    this?.takeIf { it.isFinite() } ?: JSONObject.NULL

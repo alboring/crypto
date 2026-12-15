@@ -27,7 +27,7 @@ object TopBatchCalculator {
     ): TopBatchPlan? {
         if (!basePrice.isFinite() || basePrice <= 0.0) return null
         if (!positionInput.isFinite() || positionInput <= 0.0) return null
-        if (tierOverrides != null && !tierOverrides.isValidAiTierSet()) return null
+        if (tierOverrides != null && !AiTierSetValidator.isValidDistribution(tierOverrides)) return null
 
         val totalQuantity = if (inputIsUsdtValue) positionInput / basePrice else positionInput
         if (!totalQuantity.isFinite() || totalQuantity <= 0.0) return null
@@ -70,12 +70,6 @@ object TopBatchCalculator {
             totalProceedsUsdt = totalProceeds,
         )
     }
-
-    private fun List<AiSuggestedTier>.isValidAiTierSet(): Boolean =
-        size in 2..6 && all {
-            it.discount.isFinite() && it.discount in -80.0..95.0 &&
-                it.weight.isFinite() && it.weight > 0.0
-        } && sumOf { it.weight }.isFinite() && sumOf { it.weight } > 0.0
 
     private fun normalizedWeights(tiers: List<AiSuggestedTier>): List<Double> {
         val totalWeight = tiers.sumOf { it.weight }
