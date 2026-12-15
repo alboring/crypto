@@ -606,7 +606,7 @@ AI 只读约束全部保持不变。完整交付记录见 `docs/2.3-实施方案
 - 底部导航固定 3 项：总览（账户净值/组合风险/资产配置/AI 意见/仅异常时异常区）、市场（观察列表 +
   币种详情内四维/图表/S1+/计算器/单币 AI）、设置（一级仅 6 个入口：交易所账户、AI 分析、风险偏好、
   通知与巡检、数据与诊断、关于）。研究快照与历史表现从设置 → 数据与诊断进入二级页面。
-- 设置一级无滑块/长说明；交易所凭据页与 DeepSeek 页分离且存储策略不同。
+- 设置一级无滑块/长说明；交易所凭据页与 DeepSeek 页分离且存储策略不同。交易所连接页明确“同一把只读 API Key 的三项凭据，不是三把 Key”，不展示账户别名输入框；仅填 API Key 时提示还需 Secret Key / Passphrase。
 - 关键文案采用短提示（如“参考仓位，不是订单”“数据不足 · 暂不判断”“行情数据不足 · 暂停更新”），
   全局安全边界仅在关于页统一说明一次。
 - 市场列表每行：币种、价格、24h 涨跌、当前模式评分、趋势状态；异常才突出显示。
@@ -621,3 +621,8 @@ AI 只读约束全部保持不变。完整交付记录见 `docs/2.3-实施方案
   androidTest 新增 `KeystoreCredentialCipherInstrumentedTest`。
 - 251 单测全绿，`lintRelease` 0 error，`assembleRelease`/`assembleDebugAndroidTest` 成功；
   APK 2,481,124 字节 SHA-256 `6a4f48ce3ab1078d01020b7b7750b5c07cf7208e57983eca14d491af6bc6d18e`。
+
+**App 2.3 补丁（versionCode 20 不变，不升级版本）**
+
+- `Settings23Screen` 交易所账户页文案澄清：三项输入属于同一把只读 API Key（API Key 标识、Secret Key 签名密钥、Passphrase 创建时自设口令），不是三个 Key；移除账户别名输入框；仅填入 API Key 时提示缺少 Secret Key / Passphrase；提示旧 Key 若只剩 API Key 需在 OKX 重新创建仅勾选「读取」的 Key。
+- 无逻辑/存储/安全边界变更；补丁 APK SHA-256 `aa2c46228a6e4d3bf2ae12fd7e333058d6512413175dc4f56571c3bbf80a16e0`。

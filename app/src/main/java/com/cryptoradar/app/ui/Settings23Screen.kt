@@ -295,9 +295,20 @@ private fun AccountSection(
     }
     S23Card("连接 OKX 只读账户") {
         Text(
-            "请在 OKX 创建独立 API Key，仅勾选「读取」，禁止交易与提现权限；可另绑定 IP。凭据仅存本机密文。",
+            "只有一把 Key：同一把只读 API Key 的三项凭据，不是三把 Key。",
             style = MaterialTheme.typography.bodySmall,
+            color = RadarTextPrimary,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            "API Key 是标识，Secret Key 用于请求签名，Passphrase 是创建时自设的口令；三项都在 OKX 创建 Key 时一次性给出，凭据仅存本机密文。",
+            style = MaterialTheme.typography.labelSmall,
             color = RadarTextSecondary,
+        )
+        Text(
+            "旧 Key 若只保留了 API Key：OKX 无法再查看 Secret Key / Passphrase，需要重新创建一把仅勾选「读取」的 Key（禁止交易、提现）。",
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarAmber,
         )
         uiState.accountConnectionState.takeIf {
             it == AccountConnectionState.AUTH_ERROR || it == AccountConnectionState.DISCONNECTED
@@ -312,7 +323,7 @@ private fun AccountSection(
         var apiKey by remember { mutableStateOf("") }
         var secretKey by remember { mutableStateOf("") }
         var passphrase by remember { mutableStateOf("") }
-        var alias by rememberSaveable { mutableStateOf("OKX 账户") }
+        val alias = "OKX 账户"
         var status by remember { mutableStateOf<String?>(null) }
         var statusError by remember { mutableStateOf(false) }
         var connecting by remember { mutableStateOf(false) }
@@ -321,14 +332,14 @@ private fun AccountSection(
             onValueChange = { apiKey = it.take(128) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("API Key") },
+            label = { Text("API Key（标识）") },
         )
         OutlinedTextField(
             value = secretKey,
             onValueChange = { secretKey = it.take(128) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("Secret Key") },
+            label = { Text("Secret Key（同一把 Key）") },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
@@ -337,16 +348,9 @@ private fun AccountSection(
             onValueChange = { passphrase = it.take(128) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("Passphrase") },
+            label = { Text("Passphrase（创建时自设口令）") },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        )
-        OutlinedTextField(
-            value = alias,
-            onValueChange = { alias = it.take(32) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text("账户别名（可选）") },
         )
         Button(
             onClick = {
@@ -366,6 +370,19 @@ private fun AccountSection(
             enabled = !connecting && apiKey.isNotBlank() && secretKey.isNotBlank() && passphrase.isNotBlank(),
             modifier = Modifier.fillMaxWidth(),
         ) { Text(if (connecting) "验证只读权限中…" else "验证并连接") }
+        val missingParts = buildList {
+            if (secretKey.isBlank()) add("Secret Key")
+            if (passphrase.isBlank()) add("Passphrase")
+        }
+        if (apiKey.isNotBlank() && (missingParts.isNotEmpty() || secretKey.isNotBlank() || passphrase.isNotBlank())) {
+            if (missingParts.isNotEmpty()) {
+                Text(
+                    "还需同一把 Key 的：" + missingParts.joinToString("、"),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarAmber,
+                )
+            }
+        }
         status?.let { S23Status(it, statusError) }
         Text(
             "只读校验：仅允许 GET 白名单接口，客户端不含下单、撤单、转账、提现或修改账户功能。",
