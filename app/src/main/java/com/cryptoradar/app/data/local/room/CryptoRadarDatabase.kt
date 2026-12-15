@@ -6,13 +6,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [AlertHistoryEntity::class, SignalSnapshotEntity::class],
-    version = 4,
+    entities = [AlertHistoryEntity::class, SignalSnapshotEntity::class, RiskAuditEventEntity::class],
+    version = 5,
     exportSchema = true,
 )
 abstract class CryptoRadarDatabase : RoomDatabase() {
     abstract fun signalSnapshotDao(): SignalSnapshotDao
     abstract fun alertHistoryDao(): AlertHistoryDao
+    abstract fun riskAuditEventDao(): RiskAuditEventDao
 }
 
 /** Preserves the v1 alert_history table and adds the new signal snapshot table and indexes. */
@@ -63,5 +64,33 @@ val MIGRATION_3_4: Migration = object : Migration(3, 4) {
             "CREATE INDEX IF NOT EXISTS index_signal_snapshots_snapshotType_score_createdAt " +
                 "ON signal_snapshots(snapshotType, score, createdAt)",
         )
+    }
+}
+
+/**
+ * App 2.2: adds the bounded local risk audit table (no changes to existing tables).
+ * Explicit migration only - destructive fallback stays disabled.
+ */
+val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS risk_audit_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                createdAt INTEGER NOT NULL,
+                symbol TEXT NOT NULL,
+                eventType TEXT NOT NULL,
+                engineVersion TEXT NOT NULL,
+                inputSnapshotJson TEXT NOT NULL,
+                outputSnapshotJson TEXT NOT NULL,
+                dataQualityJson TEXT NOT NULL,
+                reasonCodesJson TEXT NOT NULL,
+                researchBundleSha256 TEXT,
+                settingsFingerprint TEXT NOT NULL,
+                appVersion TEXT NOT NULL
+            )""".trimIndent(),
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_risk_audit_events_symbol_createdAt ON risk_audit_events(symbol, createdAt)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_risk_audit_events_createdAt ON risk_audit_events(createdAt)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_risk_audit_events_eventType_createdAt ON risk_audit_events(eventType, createdAt)")
     }
 }

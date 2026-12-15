@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.cryptoradar.app.R
+import com.cryptoradar.app.data.local.ResearchBundleIntegrityChecker
 import com.cryptoradar.app.data.local.ResearchBundleLoader
 import com.cryptoradar.app.data.local.ResearchBundleLoadResult
 import com.cryptoradar.app.data.repository.SnapshotExporter
@@ -84,10 +85,14 @@ fun CryptoRadarApp(
         value = withContext(Dispatchers.IO) { ResearchBundleLoader.load(context) }
     }
     val researchBundle = (researchLoadResult as? ResearchBundleLoadResult.Loaded)?.bundle
+    val researchIntegrity = remember(researchLoadResult) {
+        ResearchBundleIntegrityChecker.assess(researchLoadResult)
+    }
     val researchLoadError = researchLoadResult?.let(::describeResearchLoadFailure)
     // The drift monitor (A-06.2) needs the read-only research bundle for the
     // expectations and the app's own Room snapshots for the observation.
     LaunchedEffect(researchBundle) { viewModel.setResearchBundle(researchBundle) }
+    LaunchedEffect(researchIntegrity) { viewModel.setResearchIntegrity(researchIntegrity) }
     val driftAssessments by viewModel.driftAssessments.collectAsStateWithLifecycle()
     val driftReviewText by viewModel.driftReviewText.collectAsStateWithLifecycle()
     val admissionFacts = remember(researchBundle) { buildAdmissionFacts(researchBundle) }
@@ -111,6 +116,27 @@ fun CryptoRadarApp(
                 throw e
             } catch (_: Exception) {
                 Toast.makeText(context, "快照导出失败，请检查设备剩余空间后重试", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val onExportRiskAudit: () -> Unit = {
+        exportScope.launch {
+            try {
+                val csv = viewModel.exportRiskAuditCsv()
+                val json = viewModel.exportRiskAuditJson()
+                exportLauncher.launch(
+                    SnapshotExporter.writeAndShare(
+                        context,
+                        csv,
+                        json,
+                        prefix = "risk_audit",
+                        chooserTitle = "导出本地风险审计（JSON/CSV）",
+                    ).chooser,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toast.makeText(context, "风险审计导出失败，请检查设备剩余空间后重试", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -267,6 +293,7 @@ fun CryptoRadarApp(
                     onResearchAudit = { snapshot, facts, target ->
                         viewModel.requestResearchAudit(snapshot, facts, target)
                     },
+                    integrityReport = researchIntegrity,
                     modifier = Modifier.padding(innerPadding).statusBarsPadding(),
                 )
                 RadarDestination.SETTINGS -> SettingsScreen(
@@ -279,6 +306,8 @@ fun CryptoRadarApp(
                     onTradingDisciplineChange = viewModel::updateTradingDiscipline,
                     onHoldRiskChange = viewModel::updateHoldRisk,
                     onSavePositionBudget = viewModel::updatePositionBudget,
+                    onSaveLocalPositions = viewModel::updateLocalPositions,
+                    onAllowOverBudgetChange = viewModel::updateAllowOverBudgetPosition,
                     onS1TargetVolChange = viewModel::updateS1TargetVolCeiling,
                     onExecutionCostChange = viewModel::updateExecutionCostSettings,
                     onSaveNetwork = viewModel::updateNetworkEndpoints,
@@ -288,6 +317,7 @@ fun CryptoRadarApp(
                     testStatusMessage = testStatusMessage,
                     testStatusIsError = testStatusIsError,
                     onTestStatusShown = { testStatusMessage = null },
+                    onExportRiskAudit = onExportRiskAudit,
                     modifier = Modifier.padding(innerPadding).statusBarsPadding(),
                 )
             }

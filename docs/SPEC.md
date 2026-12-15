@@ -409,3 +409,108 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
   `AdmissionGateEngineTest`、`PitMarketNormalizerTest` 及设置归一化用例；既有单测全部回归通过。
 - `proguard-rules.pro` 保留新引擎/模型边界；R8 + 资源压缩保持开启。
 - 发版：`versionName = 2.1`，`versionCode = 18`；签名沿用 `cryptoradar-release.jks`。
+
+### 6.8 App 2.2 可靠性版本（versionCode 19）
+
+本节记录 App 2.2 相对 2.1 的增量。四维评分权重/阈值、独立 12 小时冷却、通知逻辑与
+无后端/无私钥/无钱包/无下单/无账户持仓 API 红线保持不变。详见 `docs/2.2-实施方案.md`。
+
+**研究快照口径与证据链**
+
+- `ResearchBundle` 拆分 `taskRawPassCount/taskFailCount/taskInsufficientEvidenceCount`,
+  `modelAdmittedCount`（取 `admission.strategy_gates.models_admitted`）、`strategyDecision`、
+  `signalsEnabled`、`autoTradingEnabled`；`canEmitSignalReference` 仅在整体 PASS 且模型准入 >0
+  且产品信号开启时为 true（当前包恒为 false）。
+- `ResearchBundleIntegrityChecker` 校验 SHA-256/字节数、必需字段、概率/Brier/ECE∈[0,1]、
+  分数∈[0,100]、样本数非负、置信区间顺序、UTC 时间戳非未来（容差 5 分钟）、权限一致性
+  （signals=true 但 models_admitted=0 或策略非 PASS 即 `BUNDLE_INVALID`）、禁止 auto_trading=true。
+- 时效分层：0–7 天 `FRESH`；8–30 天 `WARNING`（警告但不停用）；>30 天 `EXPIRED`（研究参考停用）；
+  时间不可解析/未来/校验失败 `UNKNOWN`/`BUNDLE_INVALID`（只停用研究参考，不影响 S1+）。
+- UI 横幅分别展示任务级原始通过与策略门禁准入模型数；`ETH_7_top_risk` 明确标注
+  「单任务原始门禁通过，不代表整体策略准入」。provenance 标注「快照消费端 · 原始研究与数据
+  未随应用仓库提供（不可独立重建）」。
+- 内置资产与 `CryptoRadar_2.1/RELEASE/app_research_bundle.json` 必须字节一致（单测 + CI 脚本）。
+
+**数据质量与新鲜度（一等模型）**
+
+- `DataQualityStatus = HEALTHY/DEGRADED/STALE/UNAVAILABLE/INVALID`；`DataQualityReason` 固定中文词典；
+  `DataQualityAssessment{status, checkedAtMillis, sourceTimestampMillis, missingFields, reasonCodes,
+  isUsableForScoring, isUsableForSizing, sources}`。
+- 价格：有限 >0；接收后 45s 内健康，超过为 STALE；未来 >60s INVALID；缺失 UNAVAILABLE。
+- 日线：仅已闭合 bar 参与；重复/缺口/非 UTC 对齐/非法 OHLC 降级；<60 根 `isUsableForSizing=false`；
+  60–199 根标 partial SMA。
+- 资金费率：`isFallbackZero=true` 一律 DEGRADED，不显示为真实 0；区间必须为 1/2/4/6/8h。
+- F&G：记录 Alternative.me `timestamp`；缺失 UNAVAILABLE、>3 天 STALE、始终标注仅 BTC 口径。
+- 精度元数据缺失/不完整：成本估算标注「不完整/理论估算」，不宣称完全符合交易所精度。
+- `isUsableForSizing=false` 时：`RadarViewModel` 保留上次有效 `trendVolPositionCap`（不更新、不清零），
+  卡片与质量卡明确显示「暂停更新并保留上次有效参考」；拉取失败 `markFetchFailed` 保留旧状态并标 UNAVAILABLE。
+
+**S1+ 内核（算法基线不变，补充验证与披露）**
+
+- 引擎版本 `S1_PLUS_V2_2`；拒绝非有限/非正价格、非正时间戳、乱序或重复时间戳输入。
+- `SigmaEffBasis` 披露实际分支：`HYBRID_RS20_EWMA14` / `RV30_WITH_RS20` /
+  `RV30_WITH_EWMA14` / `RV30_ONLY`，禁止把仅 RV30 标成混合。
+- `S1PlusPersistedState.engineVersion`：2.1 旧状态（缺失或 `S1_PLUS_V2_1`）兼容读取；
+  未知版本忽略而非按 2.2 解释；DataStore 写入 `engine` 字段。
+
+**组合风险资产级动作**
+
+- `AssetRiskAction` 字段：symbol/currentWeight/targetWeight/deltaWeight/noAddAllowed/canAdd/canReduce/
+  action/reasonCodes/capReason/dataQualityStatus。
+- `RiskAction = HOLD / ADD_REFERENCE / ADD_BLOCKED / REDUCE_ONLY / DATA_HOLD`；
+  `RiskReason` 固定中文词典。
+- `PortfolioRiskPlanner.buildAssetRebalancePlan`：逐资产计算 `delta_i = target_i − current_i`；
+  死区 `max(5%, roundTripFriction*5)`；刹车资产 `delta>deadband` 必为 `ADD_BLOCKED`；
+  组合总增仓需 `portfolioDelta>deadband`、所有正 delta 资产 `canAdd`、无 DATA_HOLD 且目标总暴露≤1；
+  纯减仓可为 `REDUCE_ONLY`；未录入逐资产持仓（`assetPositionsUsdt` 空或预算缺失）时
+  `assetAllocationKnown=false`、`ASSET_ALLOCATION_UNKNOWN`，所有资产 `DATA_HOLD`、不生成逐币方向，
+  仅可选展示组合总暴露差；数据质量不可用资产 `DATA_HOLD` 并阻断组合加仓。
+- 目标权重仍来自 S1+ 参考上限（风险预算配置不是必须持有的目标仓位）。
+
+**本地持仓输入校验与设置**
+
+- DataStore 新增 `asset_positions_json`、`allow_over_budget_position`（默认 false）、
+  `local_position_updated_at`。
+- `PositionInputValidator` 严格解析：拒绝 `.`、`-`、非法文字、NaN/Infinity、`1e999`；
+  总预算正数；持仓非负；成本均价有限正数；持仓/资产合计 > 总预算默认拒绝，显式开启允许后放行；
+  逐资产合计与总持仓（同时填写时）差 >0.01 拒绝；空字段表示清除而非隐式 0。
+- 设置页「持仓与纪律」显示本地录入来源声明、最后修改时间、逐监控币种当前持仓（USDT）输入、
+  「允许超预算持仓」开关；保存前显示明确错误，不覆盖原值。
+
+**Room 风险审计与导出（v4 → v5）**
+
+- 新表 `risk_audit_events`：id/createdAt/symbol/eventType/engineVersion/inputSnapshotJson/
+  outputSnapshotJson/dataQualityJson/reasonCodesJson/researchBundleSha256/settingsFingerprint/appVersion；
+  索引 `(symbol, createdAt)`、`(createdAt)`、`(eventType, createdAt)`；最多保留 2000 条。
+- 显式 `MIGRATION_4_5`；导出 `app/schemas/.../5.json`；禁止 destructive migration。
+- 事件：`TREND_SWITCH` / `CAP_BIND_REASON_SWITCH` / `TAIL_BRAKE_ON/OFF` / `DATA_QUALITY_CHANGE` /
+  `RESEARCH_BUNDLE_INVALID/VALID` / `USER_POSITION_EDIT` / `COST_SETTINGS_CHANGE`。
+- JSON 导出含 `format_version=1`、`kind=cryptoradar_risk_audit_export`、appVersion、exportedAt、rowCount、
+  privacy_note 与 events；CSV 列顺序固定；不导出 API Key、交易纪律原文或账户信息。
+
+**历史统计可信度**
+
+- `SignalHistorySummary` 增加告警快照总数/待到期/已完成/已放弃/回填失败重试数（SQL 聚合有界）。
+- `HorizonSummary` 增加 Wilson 95% 区间、平均正/负收益、待到期/已放弃数、`costIncluded=false` 与
+  `metricLabel`「价格方向命中率（非策略收益率，未扣交易成本）」；UI 明确非真实成交回放。
+
+**AI 加固**
+
+- 研究上下文携带任务级/模型级计数、策略判定、signals/autoTrading 开关、完整性违规、bundle SHA、
+  generated_at_utc、freshness；用户快照携带 `data_timestamp_ms` 与 `data_quality{status,reasons}`。
+- 提示词强制：task_raw_pass_count ≠ 整体准入；model_admitted_count=0 或 signals_enabled=false 时禁止
+  表述为已准入/可买入；必须引用数据时间；数据降级不得假定为真实中性值；不得臆造反证；
+  不得建议合约/杠杆/借贷/做空/自动交易。AI 档位继续经本地 validator。
+
+**CI / 发布**
+
+- `scripts/verify_release.py`：版本号、研究包严格 JSON/字节一致/权限一致、Room v5 schema 与迁移、
+  Git 凭据文件扫描、可选 APK 内置研究包一致与 SHA-256。
+- `.github/workflows/ci.yml`：PR 必检（脚本门禁 + 单测 + lintRelease + debug/androidTest 构建）。
+- `.github/workflows/release-verify.yml`：手动/tag 触发，构建 lint/assembleRelease，可选 Secrets 签名并校验证书指纹；
+  生成 `SHA256SUMS.txt` 并上传产物。
+- `.github/workflows/android-device.yml`：nightly/manual 模拟器 `connectedDebugAndroidTest`，不混入 PR 门禁。
+- `RoomMigrationTest`（androidTest）：以真实导出的 v4 schema 建库、插入旧数据、经 `MIGRATION_4_5` 打开 v5 并校验保留与新增表。
+
+**发版**：`versionName = 2.2`、`versionCode = 19`；签名沿用 `cryptoradar-release.jks`
+（SHA-256 `902dc47d…eaebc4dd`，v2+v3），可覆盖安装 2.1。

@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.R
+import com.cryptoradar.app.data.local.PositionInputValidator
 import com.cryptoradar.app.domain.model.ExecutionFillMode
 import com.cryptoradar.app.domain.model.OkxAccountRegion
 import com.cryptoradar.app.data.local.CryptoRadarSettings
@@ -207,8 +208,10 @@ fun SettingsScreen(
     onBackgroundScanIntervalChange: (Int) -> Unit,
     onTradingDisciplineChange: (String) -> Unit,
     onHoldRiskChange: (Double?, Double?) -> Unit,
-    /** App 1.4: the local budget / position amount moved here from the coin card. */
+    /** App 1.4/2.2: local budget, total position and per-asset positions. */
     onSavePositionBudget: (Double?, Double?) -> Unit = { _, _ -> },
+    onSaveLocalPositions: (Double?, Double?, Map<String, Double>) -> Unit = { _, _, _ -> },
+    onAllowOverBudgetChange: (Boolean) -> Unit = {},
     /** App 2.1: S1+ volatility ceiling and local cost-estimate settings. */
     onS1TargetVolChange: (Double) -> Unit = {},
     onExecutionCostChange: (OkxAccountRegion, ExecutionFillMode) -> Unit = { _, _ -> },
@@ -219,6 +222,8 @@ fun SettingsScreen(
     testStatusMessage: String?,
     testStatusIsError: Boolean,
     onTestStatusShown: () -> Unit,
+    /** App 2.2: local bounded risk audit export. */
+    onExportRiskAudit: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val settings = uiState.settings
@@ -240,6 +245,9 @@ fun SettingsScreen(
     var amountInput by rememberSaveable {
         mutableStateOf(settings.positionUsdt?.let { it.toString() } ?: "")
     }
+    var assetInputs by rememberSaveable {
+        mutableStateOf<Map<String, String>>(emptyMap())
+    }
     var holdRiskStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var budgetStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var disciplineStatus by rememberSaveable { mutableStateOf<String?>(null) }
@@ -259,6 +267,13 @@ fun SettingsScreen(
     }
     LaunchedEffect(settings.positionUsdt) {
         amountInput = settings.positionUsdt?.let { it.toString() } ?: ""
+    }
+    LaunchedEffect(settings.assetPositionUsdt, settings.monitoredSymbols) {
+        assetInputs = settings.monitoredSymbols.associateWith { symbol ->
+            settings.assetPositionUsdt[symbol]?.let {
+                String.format(java.util.Locale.US, "%.2f", it)
+            } ?: ""
+        }
     }
     LaunchedEffect(disciplineStatus) {
         if (disciplineStatus != null) {
@@ -468,6 +483,15 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = RadarTextSecondary,
                     )
+                    Text(
+                        "数据来源：用户本地录入，未连接交易所账户。最后修改：" +
+                            (settings.localPositionUpdatedAtMillis?.let {
+                                java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.CHINA)
+                                    .format(java.util.Date(it))
+                            } ?: "尚未保存"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RadarTextSecondary,
+                    )
                     OutlinedTextField(
                         value = budgetInput,
                         onValueChange = { budgetInput = it.take(14) },
@@ -484,15 +508,59 @@ fun SettingsScreen(
                         label = { Text(stringResource(R.string.settings_position_amount_label)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     )
+                    Text(
+                        "逐资产当前持仓（USDT，可选 · 仅本地；填写后启用逐币再平衡参考）",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RadarTextSecondary,
+                    )
+                    uiState.settings.monitoredSymbols.forEach { symbol ->
+                        OutlinedTextField(
+                            value = assetInputs[symbol].orEmpty(),
+                            onValueChange = { value ->
+                                assetInputs = assetInputs + (symbol to value.take(14))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text("$symbol 当前持仓（USDT）") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilterChip(
+                            selected = settings.allowOverBudgetPosition,
+                            onClick = { onAllowOverBudgetChange(!settings.allowOverBudgetPosition) },
+                            label = { Text("允许超预算持仓") },
+                        )
+                        Text(
+                            "默认拒绝 持仓 > 总预算",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RadarTextSecondary,
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Button(
                             onClick = {
-                                onSavePositionBudget(
-                                    budgetInput.trim().toDoubleOrNull(),
-                                    amountInput.trim().toDoubleOrNull(),
+                                val validation = PositionInputValidator.validate(
+                                    budgetRaw = budgetInput,
+                                    positionRaw = amountInput,
+                                    assetRawBySymbol = assetInputs,
+                                    allowOverBudget = settings.allowOverBudgetPosition,
+                                )
+                                if (!validation.ok) {
+                                    budgetStatus = "输入错误：" + validation.message
+                                    return@Button
+                                }
+                                onSaveLocalPositions(
+                                    validation.totalBudgetUsdt,
+                                    validation.positionUsdt,
+                                    validation.assetPositionsUsdt,
                                 )
                                 budgetStatus = budgetSaved
                             },
@@ -500,10 +568,19 @@ fun SettingsScreen(
                         ) { Text(stringResource(R.string.settings_position_save)) }
                         OutlinedButton(
                             onClick = {
-                                budgetInput = ""
-                                amountInput = ""
-                                onSavePositionBudget(null, null)
-                                budgetStatus = budgetCleared
+                                val validation = PositionInputValidator.validate(
+                                    budgetRaw = "",
+                                    positionRaw = "",
+                                    assetRawBySymbol = emptyMap(),
+                                    allowOverBudget = settings.allowOverBudgetPosition,
+                                )
+                                if (validation.ok) {
+                                    budgetInput = ""
+                                    amountInput = ""
+                                    assetInputs = emptyMap()
+                                    onSaveLocalPositions(null, null, emptyMap())
+                                    budgetStatus = budgetCleared
+                                }
                             },
                             modifier = Modifier.weight(1f),
                         ) { Text(stringResource(R.string.settings_position_clear)) }
@@ -534,11 +611,18 @@ fun SettingsScreen(
                     )
                     Button(
                         onClick = {
-                            onHoldRiskChange(
-                                positionInput.trim().toDoubleOrNull(),
-                                costInput.trim().toDoubleOrNull(),
-                            )
-                            holdRiskStatus = holdRiskSaved
+                            val pct = PositionInputValidator.parseNonNegativeAmount(positionInput, "当前仓位")
+                            val cost = PositionInputValidator.parsePositiveCost(costInput)
+                            val pctOver = pct.value != null && pct.value!! > 100.0
+                            when {
+                                !pct.ok -> holdRiskStatus = "输入错误：" + pct.error
+                                pctOver -> holdRiskStatus = "输入错误：当前仓位不能超过 100%"
+                                !cost.ok -> holdRiskStatus = "输入错误：" + cost.error
+                                else -> {
+                                    onHoldRiskChange(pct.value, cost.value)
+                                    holdRiskStatus = holdRiskSaved
+                                }
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -673,10 +757,53 @@ fun SettingsScreen(
                         )
                     }
                     Text(
-                        "抄底以价格上涨计胜，逃顶以价格下跌计胜；仅统计已完成回填的信号。",
+                        "抄底以价格上涨计胜，逃顶以价格下跌计胜；仅统计已完成回填的信号。" +
+                            "这是价格方向命中率，不是策略收益率，未扣交易成本，也不是真实成交回放。",
                         style = MaterialTheme.typography.labelSmall,
                         color = RadarTextSecondary,
                     )
+                    val winRateDisclosure = listOf(
+                        "7 日" to history.sevenDay,
+                        "30 日" to history.thirtyDay,
+                    ).joinToString("；") { (label, h) ->
+                        val ci = if (h.winRateCiLow != null && h.winRateCiHigh != null) {
+                            String.format(
+                                java.util.Locale.US, "（Wilson 95%%: %.1f%%–%.1f%%）",
+                                h.winRateCiLow, h.winRateCiHigh,
+                            )
+                        } else ""
+                        "$label 已完成 ${h.resolvedCount} · 待到期 ${h.pendingCount} · 已放弃 ${h.abandonedCount}$ci"
+                    }
+                    Text(
+                        "样本口径：高分信号共 ${history.highScoreCount}；告警快照 总数 ${history.totalAlertSnapshots}" +
+                            "（待到期 ${history.pendingSnapshots} / 已完成 ${history.completedSnapshots}" +
+                            " / 已放弃 ${history.abandonedSnapshots} / 回填失败重试中 ${history.snapshotsWithBackfillFailure}）。" +
+                            winRateDisclosure + "。价格数据源：OKX 公共 history-candles 1Dutc；不计交易成本。",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RadarTextSecondary,
+                    )
+                }
+                SettingsCard(title = "本地风险审计记录（App 2.2）") {
+                    Text(
+                        "记录趋势切换、绑定原因、3σ 刹车、数据质量、研究快照无效与本地持仓/成本参数变更；" +
+                            "最近 ${uiState.riskAuditEvents.size} 条，最多保留 2000 条。导出不含 API Key、纪律原文或账户信息。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = RadarTextSecondary,
+                    )
+                    uiState.riskAuditEvents.take(5).forEach { event ->
+                        val time = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.CHINA)
+                            .format(java.util.Date(event.createdAt))
+                        Text(
+                            text = "$time · ${event.symbol.ifBlank { "组合" }} · ${event.eventType}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RadarTextSecondary,
+                        )
+                    }
+                    if (onExportRiskAudit != null) {
+                        Button(onClick = onExportRiskAudit, modifier = Modifier.fillMaxWidth()) {
+                            Text("导出风险审计 JSON / CSV")
+                        }
+                    }
                 }
             }
             SettingsSection.Advanced -> {

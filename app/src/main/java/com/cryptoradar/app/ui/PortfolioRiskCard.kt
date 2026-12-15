@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.cryptoradar.app.R
+import com.cryptoradar.app.domain.model.AssetRebalancePlan
 import com.cryptoradar.app.domain.model.PortfolioRiskSummary
 import com.cryptoradar.app.domain.model.RebalanceAdvice
 import com.cryptoradar.app.ui.components.RadarCardTitle
@@ -24,6 +25,7 @@ import com.cryptoradar.app.ui.components.RadarPill
 import com.cryptoradar.app.ui.components.RadarSurface
 import com.cryptoradar.app.ui.theme.RadarAmber
 import com.cryptoradar.app.ui.theme.RadarClay
+import com.cryptoradar.app.ui.theme.RadarCrash
 import com.cryptoradar.app.ui.theme.RadarEmerald
 import com.cryptoradar.app.ui.theme.RadarTextSecondary
 import java.util.Locale
@@ -39,6 +41,7 @@ import java.util.Locale
 fun PortfolioRiskCard(
     summary: PortfolioRiskSummary,
     advice: RebalanceAdvice,
+    assetPlan: AssetRebalancePlan? = null,
     modifier: Modifier = Modifier,
 ) {
     RadarSurface(modifier = modifier) {
@@ -112,6 +115,37 @@ fun PortfolioRiskCard(
                     color = if (item.noAddAllowed) RadarAmber else RadarTextSecondary,
                 )
             }
+        }
+        if (assetPlan != null) {
+            Text(
+                text = assetPlan.assetAllocationStatus,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (assetPlan.assetAllocationKnown) RadarTextSecondary else RadarAmber,
+                fontWeight = FontWeight.SemiBold,
+            )
+            assetPlan.assetActions.forEach { action ->
+                val deltaText = action.deltaWeight?.let { formatSignedPct(it) } ?: "—"
+                val currentText = action.currentWeight?.let { formatPct(it) } ?: "—"
+                val targetText = action.targetWeight?.let { formatPct(it) } ?: "—"
+                Text(
+                    text = action.symbol + " · 当前 " + currentText + "% → 参考 " + targetText +
+                        "% · Δ " + deltaText + "% · " + action.action.label +
+                        (action.reasonCodes.joinToString("、") { it.label }.takeIf { it.isNotBlank() }
+                            ?.let { "（" + it + "）" } ?: ""),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when (action.action) {
+                        com.cryptoradar.app.domain.model.RiskAction.ADD_BLOCKED -> RadarAmber
+                        com.cryptoradar.app.domain.model.RiskAction.REDUCE_ONLY -> RadarCrash
+                        com.cryptoradar.app.domain.model.RiskAction.DATA_HOLD -> RadarAmber
+                        else -> RadarTextSecondary
+                    },
+                )
+            }
+            Text(
+                text = assetPlan.summaryText,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (assetPlan.portfolioAddAllowed) RadarEmerald else RadarTextSecondary,
+            )
         }
         val adviceText = if (advice.hasCurrentPosition && advice.deltaWeight != null) {
             stringResource(

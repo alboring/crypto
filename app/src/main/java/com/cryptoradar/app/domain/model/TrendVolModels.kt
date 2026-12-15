@@ -1,6 +1,14 @@
 package com.cryptoradar.app.domain.model
 
 /** Why the S1+ reference position cap was bound; shown next to the cap for auditability. */
+/** Which degradation branch produced `sigmaEff` (never mislabel RV30-only as hybrid). */
+enum class SigmaEffBasis(val label: String) {
+    HYBRID_RS20_EWMA14("混合波动率：max(RV30, 0.5×EWMA14 + 0.5×RS20)"),
+    RV30_WITH_RS20("降级分支：max(RV30, RS20)（EWMA14 不可用）"),
+    RV30_WITH_EWMA14("降级分支：max(RV30, EWMA14)（RS20 不可用）"),
+    RV30_ONLY("降级分支：仅 RV30（RS20 与 EWMA14 均不可用）"),
+}
+
 enum class CapBindReason(val label: String) {
     /** EMA20 below EMA60 or fewer than 60 closed UTC daily bars. */
     TREND_DOWN("均线空头 / 样本不足(60根)"),
@@ -28,6 +36,8 @@ data class S1PlusPersistedState(
     val lastTrendUp: Boolean? = null,
     /** Epoch millis at which the 48-hour tail-brake cooldown expires. */
     val tailBrakeUntilMillis: Long? = null,
+    /** App 2.2: state producer version. Unknown future versions are ignored, not reinterpreted. */
+    val engineVersion: String = "",
 )
 
 /**
@@ -62,6 +72,10 @@ data class TrendVolPositionCap(
     val sigmaRs20: Double? = null,
     /** Effective conservative volatility `max(RV30, 0.5*EWMA14 + 0.5*RS20)`. */
     val sigmaEff: Double = rv30,
+    /** App 2.2: exact branch actually used for [sigmaEff]. */
+    val sigmaBasis: SigmaEffBasis = SigmaEffBasis.RV30_ONLY,
+    /** App 2.2: state schema engine version that produced this cap. */
+    val stateEngineVersion: String = "S1_PLUS_V2_2",
     /** Signed EMA distance `(ema20 - ema60) / ema60`. */
     val emaDiffRatio: Double = if (ema60 > 0.0) (ema20 - ema60) / ema60 else 0.0,
     /** True when EMA spread sits inside the +/-0.5% hysteresis band. */
@@ -82,7 +96,7 @@ data class TrendVolPositionCap(
     val riskBudgetApplied: Double = 0.10,
     val capBindReason: CapBindReason = if (trendUp) CapBindReason.VOL_CEILING else CapBindReason.TREND_DOWN,
     val closedBarsUsed: Int = 0,
-    val engineVersion: String = "S1_PLUS_V2_1",
+    val engineVersion: String = "S1_PLUS_V2_2",
 )
 
 data class S1PlusCalculationOutput(

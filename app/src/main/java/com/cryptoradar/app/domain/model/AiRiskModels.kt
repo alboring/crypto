@@ -68,6 +68,18 @@ data class ResearchContextPayload(
     val driftObservedHitRate: Double?,
     val driftExpectedRate: Double?,
     val driftNote: String,
+    /** App 2.2: research permission separation (raw task pass != model admitted). */
+    val taskRawPassCount: Int = 0,
+    val taskRawPassNames: List<String> = emptyList(),
+    val modelAdmittedCount: Int = 0,
+    val strategyDecision: String = "",
+    val signalsEnabled: Boolean = false,
+    val autoTradingEnabled: Boolean = false,
+    val freshnessLabel: String = "",
+    val integrityValid: Boolean = true,
+    val integrityViolations: List<String> = emptyList(),
+    val bundleSha256: String = "",
+    val generatedAtUtc: String = "",
 )
 
 /**

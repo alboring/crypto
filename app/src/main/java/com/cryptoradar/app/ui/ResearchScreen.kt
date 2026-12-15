@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.R
 import com.cryptoradar.app.data.local.ResearchBundle
+import com.cryptoradar.app.data.local.ResearchBundleIntegrityReport
 import com.cryptoradar.app.data.local.ResearchBundleLoadResult
 import com.cryptoradar.app.domain.engine.AdmissionGateEngine
 import com.cryptoradar.app.domain.engine.AiTextSanitizer
@@ -128,6 +129,8 @@ fun ResearchScreen(
     auditText: String?,
     auditIsError: Boolean,
     onResearchAudit: (String, String, String) -> Unit,
+    /** App 2.2: bundle integrity / provenance / freshness report. */
+    integrityReport: ResearchBundleIntegrityReport? = null,
     modifier: Modifier = Modifier,
 ) {
     if (bundle == null) {
@@ -162,20 +165,34 @@ fun ResearchScreen(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { AdmissionBanner(bundle) }
+        item { AdmissionBanner(bundle, integrityReport) }
         item {
-            val health = remember(bundle) { AdmissionGateEngine.assessBundleHealth(bundle) }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = if (health.isStale) {
-                        stringResource(R.string.research_health_stale)
-                    } else {
-                        stringResource(R.string.research_health_ok)
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (health.isStale) RadarAmber else RadarTextSecondary,
-                    fontWeight = if (health.isStale) FontWeight.SemiBold else FontWeight.Normal,
-                )
+                val report = integrityReport
+                if (report != null) {
+                    Text(
+                        text = "快照校验：" + (if (report.isValid) "通过" else "失败（BUNDLE_INVALID）") +
+                            " · " + report.freshnessLabel +
+                            " · SHA-256 " + (report.sha256?.take(16) ?: "—"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (report.isValid && report.freshness ==
+                            com.cryptoradar.app.domain.model.ResearchFreshness.FRESH
+                        ) RadarTextSecondary else RadarAmber,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = report.provenanceText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RadarTextSecondary,
+                    )
+                    if (report.violations.isNotEmpty()) {
+                        Text(
+                            text = "校验问题：" + report.violations.joinToString("；"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RadarCrash,
+                        )
+                    }
+                }
                 Text(
                     text = stringResource(R.string.research_tilt_closed),
                     style = MaterialTheme.typography.labelSmall,
@@ -368,34 +385,58 @@ private fun ResearchSummaryCard(
 }
 
 @Composable
-private fun AdmissionBanner(bundle: ResearchBundle) {
-    RadarSurface(borderColor = RadarCrash.copy(alpha = 0.38f)) {
+private fun AdmissionBanner(
+    bundle: ResearchBundle,
+    report: ResearchBundleIntegrityReport? = null,
+) {
+    val invalid = report?.isValid == false
+    val accent = if (invalid) RadarCrash else RadarAmber
+    RadarSurface(borderColor = accent.copy(alpha = 0.38f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-                RadarIcon(kind = RadarIconKind.Shield, tint = RadarCrash, plate = true)
-                Spacer(Modifier.width(SpaceSm))
-                Text(
-                    "研究观察状态：未准入 - 不产生买入信号",
-                    color = RadarCrash,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
+            RadarIcon(kind = RadarIconKind.Shield, tint = accent, plate = true)
+            Spacer(Modifier.width(SpaceSm))
             Text(
-                "准入 " + bundle.admitted + " / 拒绝 " + bundle.failed +
-                    " / 证据不足 " + bundle.insufficientEvidence +
-                    " ; 策略判定 " + (bundle.strategyDecision ?: "-"),
-                color = RadarTextPrimary,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-                style = TnumStyle,
+                text = if (invalid) {
+                    "研究快照无效（BUNDLE_INVALID）- 研究参考停用，不产生买入信号"
+                } else {
+                    "研究观察状态：未准入 - 不产生买入信号"
+                },
+                color = accent,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
             )
-            Spacer(Modifier.height(4.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "任务级原始通过 " + (report?.taskRawPassCount ?: bundle.taskRawPassCount) +
+                "（" + (report?.taskRawPassNames?.joinToString("、").orEmpty().ifBlank { "无" }) + "）" +
+                " · 拒绝 " + (report?.taskFailCount ?: bundle.taskFailCount) +
+                " · 证据不足 " + (report?.taskInsufficientEvidenceCount ?: bundle.taskInsufficientEvidenceCount) +
+                "\n整体策略判定 " + (report?.strategyDecision ?: bundle.strategyDecision ?: "-") +
+                " · 策略门禁准入模型数 " + (report?.modelAdmittedCount ?: bundle.modelAdmittedCount) +
+                " · signals_enabled=" + (report?.signalsEnabled ?: bundle.signalsEnabled) +
+                " · auto_trading=" + (report?.autoTradingEnabled ?: bundle.autoTradingEnabled),
+            color = RadarTextPrimary,
+            fontSize = 12.sp,
+            fontFamily = FontFamily.Monospace,
+            style = TnumStyle,
+        )
+        Spacer(Modifier.height(4.dp))
+        if (report != null) {
             Text(
-                bundle.disclaimer,
+                text = "状态：" + report.statusLabel + "\n时效：" + report.freshnessLabel +
+                    (report.ageDays?.let { "（已生成 $it 天）" } ?: "") +
+                    "\n生成时间：" + report.generatedAtUtc,
                 color = RadarTextSecondary,
                 fontSize = 11.sp,
             )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            bundle.disclaimer,
+            color = RadarTextSecondary,
+            fontSize = 11.sp,
+        )
     }
 }
 
@@ -475,13 +516,20 @@ private fun DriftMonitorCard(
  */
 internal fun buildAdmissionFacts(bundle: ResearchBundle?): String {
     if (bundle == null) return ""
-    val admitted = bundle.tasks.filter { it.decision == "PASS" }
-    val bottom = admitted.count { it.task.endsWith("bottom_opportunity") }
+    val rawPassed = bundle.tasks.filter { it.decision.equals("PASS", ignoreCase = true) }
+    val bottom = rawPassed.count { it.task.endsWith("bottom_opportunity") }
     return buildString {
-        appendLine("研究状态：" + bundle.researchStatus)
-        appendLine("已准入任务：" + admitted.joinToString("、") { it.task }.ifBlank { "无" })
-        appendLine("其中底部机会方向准入数：" + bottom)
-        appendLine("策略判定：" + (bundle.strategyDecision ?: "-"))
+        appendLine("研究状态：" + bundle.researchStatus + "（研究观察，不产生交易许可）")
+        appendLine("任务级原始门禁通过 " + rawPassed.size + " 项：" +
+            rawPassed.joinToString("、") { it.task }.ifBlank { "无" } +
+            "（单任务原始通过，不代表整体策略准入）")
+        appendLine("整体策略判定：" + (bundle.strategyDecision ?: "-") +
+            "；策略门禁准入模型数：" + bundle.modelAdmittedCount +
+            "；产品信号开关 signals_enabled=" + bundle.signalsEnabled)
+        appendLine("其中底部机会方向原始通过数：" + bottom + "（产品策略准入模型数仍为 " +
+            bundle.modelAdmittedCount + "）")
+        appendLine("研究快照时间：" + bundle.generatedAtUtc + "；原始任务失败 " +
+            bundle.taskFailCount + "、证据不足 " + bundle.taskInsufficientEvidenceCount)
     }
 }
 

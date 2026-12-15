@@ -44,6 +44,8 @@ data class SymbolMarketState(
     /** Normalized perpetual funding interval and annualized rate (telemetry disclosure only). */
     val fundingIntervalHours: Int = 8,
     val annualizedFundingRate: Double? = null,
+    /** App 2.2: unified data quality / freshness assessment for this scan. */
+    val dataQuality: DataQualityAssessment? = null,
     val flashCrash: FlashCrashAlert? = null,
     /** Exchange-reported timestamp of the latest ticker frame (may drift from the device clock). */
     val lastTickerAtMillis: Long? = null,

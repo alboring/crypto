@@ -12,6 +12,8 @@ import com.cryptoradar.app.data.local.SettingsSanitizer
 import com.cryptoradar.app.data.local.room.RoomSignalSnapshotRepository
 import com.cryptoradar.app.data.local.room.SignalHistorySummary
 import com.cryptoradar.app.data.local.ResearchBundle
+import com.cryptoradar.app.data.local.ResearchBundleIntegrityReport
+import com.cryptoradar.app.data.local.room.RiskAuditEventEntity
 import com.cryptoradar.app.data.local.room.SignalSnapshotEntity
 import com.cryptoradar.app.domain.engine.DriftMonitor
 import com.cryptoradar.app.domain.model.HoldRiskContext
@@ -29,6 +31,7 @@ import com.cryptoradar.app.data.repository.SymbolScanOutcome
 import com.cryptoradar.app.domain.engine.BottomScoreCalculator
 import com.cryptoradar.app.domain.engine.FlashCrashDetector
 import com.cryptoradar.app.domain.engine.TopScoreCalculator
+import com.cryptoradar.app.domain.engine.MarketDataHealthEngine
 import com.cryptoradar.app.domain.engine.UnifiedTrendVolEngine
 import com.cryptoradar.app.domain.model.ExecutionFillMode
 import com.cryptoradar.app.domain.model.OkxAccountRegion
@@ -99,6 +102,8 @@ data class RadarUiState(
     val signalHistorySummary: SignalHistorySummary = SignalHistorySummary(),
     /** Read-only drift-monitor assessments (A-06.2). */
     val driftAssessments: List<DriftAssessment> = emptyList(),
+    /** App 2.2: recent bounded local risk audit events (newest first). */
+    val riskAuditEvents: List<RiskAuditEventEntity> = emptyList(),
 )
 
 class RadarViewModel(
@@ -116,6 +121,15 @@ class RadarViewModel(
         val fearGreed: FearGreedReading? = null,
         val lastScoredPrice: Double? = null,
         val lastScoredAtMillis: Long = 0L,
+    )
+
+    private data class RiskAuditDraft(
+        val eventType: String,
+        val symbol: String,
+        val inputSnapshotJson: String,
+        val outputSnapshotJson: String,
+        val dataQualityJson: String,
+        val reasonCodesJson: String,
     )
 
     private data class ScanSnapshot(
@@ -193,10 +207,39 @@ class RadarViewModel(
     }
 
     private val researchBundleFlow = MutableStateFlow<ResearchBundle?>(null)
+    private val researchIntegrityFlow = MutableStateFlow<ResearchBundleIntegrityReport?>(null)
 
     /** The app hands the read-only research bundle to the view model (research screen). */
     fun setResearchBundle(bundle: ResearchBundle?) {
         researchBundleFlow.value = bundle
+    }
+
+    /** App 2.2: keeps the integrity report for AI context and records invalid/recovered events. */
+    fun setResearchIntegrity(report: ResearchBundleIntegrityReport?) {
+        val previous = researchIntegrityFlow.value
+        researchIntegrityFlow.value = report
+        if (report == null) return
+        val wasInvalid = previous?.isValid == false
+        val isInvalid = !report.isValid
+        if (wasInvalid != isInvalid) {
+            viewModelScope.launch {
+                signalSnapshotRepository.recordRiskAuditEvent(
+                    eventType = if (isInvalid) RiskAuditEventEntity.EVENT_RESEARCH_INVALID
+                    else RiskAuditEventEntity.EVENT_RESEARCH_RECOVERED,
+                    inputSnapshotJson = JSONObject()
+                        .put("previous_valid", previous?.isValid)
+                        .put("sha256", report.sha256 ?: "")
+                        .toString(),
+                    outputSnapshotJson = JSONObject()
+                        .put("status", report.status.name)
+                        .put("freshness", report.freshness.name)
+                        .put("violations", report.violations.size)
+                        .toString(),
+                    reasonCodesJson = JSONArray(report.violations).toString(),
+                    researchBundleSha256 = report.sha256,
+                )
+            }
+        }
     }
 
     /**
@@ -249,6 +292,50 @@ class RadarViewModel(
         }
     }
 
+    /** Saves budget, total position and per-asset positions in one ordered local write. */
+    fun updateLocalPositions(
+        totalBudgetUsdt: Double?,
+        positionUsdt: Double?,
+        assetPositionsUsdt: Map<String, Double>,
+    ) {
+        viewModelScope.launch {
+            settingsRepository.updatePositionBudget(totalBudgetUsdt, positionUsdt)
+            settingsRepository.updateAssetPositions(assetPositionsUsdt)
+            val normalizedAssets = SettingsSanitizer.normalizeAssetPositions(assetPositionsUsdt)
+            signalSnapshotRepository.recordRiskAuditEvent(
+                eventType = RiskAuditEventEntity.EVENT_USER_POSITION_EDIT,
+                inputSnapshotJson = JSONObject()
+                    .put("total_budget_usdt", totalBudgetUsdt?.asAuditValue() ?: JSONObject.NULL)
+                    .put("position_usdt", positionUsdt?.asAuditValue() ?: JSONObject.NULL)
+                    .put("asset_positions", JSONObject().apply {
+                        normalizedAssets.forEach { (symbol, value) -> put(symbol, value) }
+                    })
+                    .toString(),
+                outputSnapshotJson = JSONObject()
+                    .put("source", "user_local_input_only")
+                    .put("allow_over_budget", settingsRepository.currentSettings().allowOverBudgetPosition)
+                    .toString(),
+                settingsFingerprint = positionFingerprint(),
+            )
+        }
+    }
+
+    private fun positionFingerprint(): String =
+        signalSnapshotRepository.settingsFingerprint(listOf("local_position", "v2.2"))
+
+    /** App 2.2: per-symbol local position amounts in USDT. */
+    fun updateAssetPositions(positions: Map<String, Double>) {
+        viewModelScope.launch {
+            settingsRepository.updateAssetPositions(positions)
+        }
+    }
+
+    fun updateAllowOverBudgetPosition(allow: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.updateAllowOverBudgetPosition(allow)
+        }
+    }
+
     /** S1+ volatility ceiling (a ceiling, never a leverage target). */
     fun updateS1TargetVolCeiling(ceiling: Double) {
         viewModelScope.launch {
@@ -260,6 +347,15 @@ class RadarViewModel(
     fun updateExecutionCostSettings(region: OkxAccountRegion, fillMode: ExecutionFillMode) {
         viewModelScope.launch {
             settingsRepository.updateExecutionCostSettings(region, fillMode)
+            signalSnapshotRepository.recordRiskAuditEvent(
+                eventType = RiskAuditEventEntity.EVENT_COST_SETTINGS_CHANGE,
+                inputSnapshotJson = JSONObject()
+                    .put("region", region.wireValue)
+                    .put("fill_mode", fillMode.wireValue)
+                    .toString(),
+                outputSnapshotJson = JSONObject().put("read_only_estimate", true).toString(),
+                settingsFingerprint = positionFingerprint(),
+            )
         }
     }
 
@@ -353,11 +449,19 @@ class RadarViewModel(
     /** Offline export of the local snapshot table as JSON (read-only maintenance). */
     suspend fun exportSnapshotsJson(): String = signalSnapshotRepository.exportSnapshotsJson()
 
+    /** App 2.2: bounded local risk audit export (no secrets/keys/discipline text). */
+    suspend fun exportRiskAuditJson(): String = signalSnapshotRepository.exportRiskAuditJson()
+
+    suspend fun exportRiskAuditCsv(): String = signalSnapshotRepository.exportRiskAuditCsv()
+
     @OptIn(FlowPreview::class)
     val uiState: StateFlow<RadarUiState> = combine(
         baseUiState.sample(UI_SAMPLE_MILLIS),
         signalSnapshotRepository.observeSummary(),
-    ) { base, historySummary -> base.copy(signalHistorySummary = historySummary) }
+        signalSnapshotRepository.observeRecentRiskAudit(20),
+    ) { base, historySummary, auditEvents ->
+        base.copy(signalHistorySummary = historySummary, riskAuditEvents = auditEvents)
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -402,6 +506,7 @@ class RadarViewModel(
             try {
                 val batch = repository.scanAllMonitored()
                 val s1Updates = mutableMapOf<String, S1PlusPersistedState>()
+                val auditEvents = mutableListOf<RiskAuditDraft>()
                 runtimeLock.withLock {
                     applyOutcomesLocked(
                         outcomes = batch.outcomes,
@@ -409,11 +514,13 @@ class RadarViewModel(
                         preferFreshRest = forceRestart,
                         settings = batch.settings,
                         stateUpdates = s1Updates,
+                        auditEvents = auditEvents,
                     )
                 }
                 if (s1Updates.isNotEmpty()) {
                     viewModelScope.launch { settingsRepository.updateS1States(s1Updates) }
                 }
+                flushRiskAuditEvents(auditEvents)
                 recordQualifiedSignals(
                     outcomes = batch.outcomes,
                     bottomThreshold = batch.settings.alertScoreThreshold,
@@ -655,6 +762,7 @@ class RadarViewModel(
                         symbol = symbol,
                         driftAssessments = driftAssessments.value,
                         bottomScore = runtime.market.score?.totalScore,
+                        integrity = researchIntegrityFlow.value,
                     ),
                     holdRiskContext = HoldRiskContext(
                         positionPercent = settings.positionPercent,
@@ -727,17 +835,20 @@ class RadarViewModel(
             val outcome = repository.scanSymbol(symbol)
             val settings = settingsRepository.currentSettings()
             val s1Updates = mutableMapOf<String, S1PlusPersistedState>()
+            val auditEvents = mutableListOf<RiskAuditDraft>()
             runtimeLock.withLock {
                 applyOutcomesLocked(
                     outcomes = listOf(outcome),
                     fearGreed = scanSnapshot.value.fearGreed,
                     settings = settings,
                     stateUpdates = s1Updates,
+                    auditEvents = auditEvents,
                 )
             }
             if (s1Updates.isNotEmpty()) {
                 viewModelScope.launch { settingsRepository.updateS1States(s1Updates) }
             }
+            flushRiskAuditEvents(auditEvents)
             recordQualifiedSignals(
                 outcomes = listOf(outcome),
                 bottomThreshold = settings.alertScoreThreshold,
@@ -815,6 +926,7 @@ class RadarViewModel(
         preferFreshRest: Boolean = false,
         settings: CryptoRadarSettings? = null,
         stateUpdates: MutableMap<String, S1PlusPersistedState>? = null,
+        auditEvents: MutableList<RiskAuditDraft>? = null,
     ) {
         val wsConnected = webSocketClient.state.value == WebSocketConnectionState.CONNECTED
         outcomes.forEach { outcome ->
@@ -830,6 +942,21 @@ class RadarViewModel(
                         ?: previous?.fearGreed
                         ?: scanSnapshot.value.fearGreed
                     val useLiveWsMarket = !preferFreshRest && wsConnected && previousMarket?.lastTickerAtMillis != null
+                    val outcomeScoredAt = System.currentTimeMillis()
+                    val dataQuality = MarketDataHealthEngine.assessSymbol(
+                        symbol = outcome.symbol,
+                        latestPrice = outcome.result.mayerDimension.latestPrice,
+                        priceTimestampMillis = outcomeScoredAt,
+                        nowMillis = outcomeScoredAt,
+                        dailyCandles = outcome.dailyCandles,
+                        fundingRate = outcome.result.fundingDimension.fundingRate,
+                        isFundingFallbackZero = outcome.result.fundingDimension.isFallbackZero,
+                        fundingIntervalHours = outcome.fundingIntervalHours,
+                        annualizedFundingRate = outcome.annualizedFundingRate.takeIf { it != 0.0 },
+                        fearGreedValue = effectiveFearGreed?.value,
+                        fearGreedTimestampMillis = effectiveFearGreed?.timestampMillis,
+                        instrumentMeta = outcome.instrumentMeta ?: previousMarket?.instrumentMeta,
+                    )
                     val baseline = SymbolRuntime(
                         market = SymbolMarketState(
                             symbol = outcome.symbol,
@@ -852,25 +979,30 @@ class RadarViewModel(
                             score = outcome.result,
                             topScore = outcome.topScoreResult,
                             dailyCandles = outcome.dailyCandles,
-                            // Read-only S1+ reference cap, computed once from closed UTC daily
-                            // bars of this scan with persisted hysteresis/tail-brake memory.
-                            // Never derived from live ticks and never part of alert scoring.
-                            trendVolPositionCap = run {
-                                val s1 = UnifiedTrendVolEngine.calculate(
-                                    symbol = outcome.symbol,
-                                    candles = outcome.dailyCandles,
-                                    persistedState = settings?.s1States?.get(outcome.symbol)
-                                        ?: S1PlusPersistedState(),
-                                    targetVol = settings?.s1TargetVolCeiling
-                                        ?: CryptoRadarSettings.DEFAULT_S1_TARGET_VOL_CEILING,
-                                    nowMillis = System.currentTimeMillis(),
-                                )
-                                if (s1 != null) {
-                                    stateUpdates?.put(outcome.symbol, s1.updatedState)
-                                    s1.cap
-                                } else {
-                                    null
+                            // App 2.2: data quality is a first-class output. When the
+                            // price/candles are not usable for sizing, keep the last valid
+                            // reference cap and never emit a new or zeroed one.
+                            dataQuality = dataQuality,
+                            trendVolPositionCap = if (dataQuality.isUsableForSizing) {
+                                run {
+                                    val s1 = UnifiedTrendVolEngine.calculate(
+                                        symbol = outcome.symbol,
+                                        candles = outcome.dailyCandles,
+                                        persistedState = settings?.s1States?.get(outcome.symbol)
+                                            ?: S1PlusPersistedState(),
+                                        targetVol = settings?.s1TargetVolCeiling
+                                            ?: CryptoRadarSettings.DEFAULT_S1_TARGET_VOL_CEILING,
+                                        nowMillis = outcomeScoredAt,
+                                    )
+                                    if (s1 != null) {
+                                        stateUpdates?.put(outcome.symbol, s1.updatedState)
+                                        s1.cap
+                                    } else {
+                                        previousMarket?.trendVolPositionCap
+                                    }
                                 }
+                            } else {
+                                previousMarket?.trendVolPositionCap
                             },
                             instrumentMeta = outcome.instrumentMeta ?: previousMarket?.instrumentMeta,
                             fundingIntervalHours = outcome.fundingIntervalHours,
@@ -897,23 +1029,170 @@ class RadarViewModel(
                         fearGreed = effectiveFearGreed,
                     )
                     // REST data is authoritative: always rescore instead of waiting for the throttle.
-                    runtimeBySymbol[outcome.symbol] = recalculate(baseline, force = true)
+                    val recalculated = recalculate(baseline, force = true)
+                    runtimeBySymbol[outcome.symbol] = recalculated
+                    collectRiskAuditEvents(
+                        previous = previousMarket,
+                        current = recalculated.market,
+                        output = auditEvents,
+                    )
                 }
                 is SymbolScanOutcome.Failure -> {
                     val previous = runtimeBySymbol[outcome.symbol]
                     runtimeBySymbol[outcome.symbol] = SymbolRuntime(
                         market = (previous?.market ?: SymbolMarketState(outcome.symbol)).copy(
                             errorMessage = outcome.message,
+                            dataQuality = MarketDataHealthEngine.markFetchFailed(
+                                previous?.market?.dataQuality,
+                                System.currentTimeMillis(),
+                            ),
                         ),
                         weeklyCandles = previous?.weeklyCandles.orEmpty(),
                         fearGreed = previous?.fearGreed,
                         lastScoredPrice = previous?.lastScoredPrice,
                         lastScoredAtMillis = previous?.lastScoredAtMillis ?: 0L,
                     )
+                    val failedMarket = runtimeBySymbol[outcome.symbol]?.market
+                    if (failedMarket != null && failedMarket.dataQuality?.status !=
+                        previous?.market?.dataQuality?.status
+                    ) {
+                        auditEvents?.add(
+                            RiskAuditDraft(
+                                eventType = RiskAuditEventEntity.EVENT_DATA_QUALITY_CHANGE,
+                                symbol = outcome.symbol,
+                                inputSnapshotJson = JSONObject()
+                                    .put("previous_status", previous?.market?.dataQuality?.status?.name
+                                        ?: "UNKNOWN")
+                                    .toString(),
+                                outputSnapshotJson = JSONObject()
+                                    .put("status", failedMarket.dataQuality?.status?.name)
+                                    .put("is_usable_for_sizing", false)
+                                    .toString(),
+                                dataQualityJson = failedMarket.dataQuality?.let { q ->
+                                    JSONObject()
+                                        .put("status", q.status.name)
+                                        .put("reasons", JSONArray(q.reasonCodes.map { it.name }))
+                                        .toString()
+                                } ?: "{}",
+                                reasonCodesJson = JSONArray(
+                                    failedMarket.dataQuality?.reasonCodes.orEmpty().map { it.name },
+                                ).toString(),
+                            ),
+                        )
+                    }
                 }
             }
         }
         publishRuntimeLocked()
+    }
+
+    private fun collectRiskAuditEvents(
+        previous: SymbolMarketState?,
+        current: SymbolMarketState,
+        output: MutableList<RiskAuditDraft>?,
+    ) {
+        if (output == null) return
+        val prevCap = previous?.trendVolPositionCap
+        val cap = current.trendVolPositionCap
+        val prevQ = previous?.dataQuality
+        val q = current.dataQuality
+        val qualityJson = q?.let { quality ->
+            JSONObject()
+                .put("status", quality.status.name)
+                .put("usable_for_scoring", quality.isUsableForScoring)
+                .put("usable_for_sizing", quality.isUsableForSizing)
+                .put("reasons", JSONArray(quality.reasonCodes.map { it.name }))
+                .toString()
+        } ?: "{}"
+        if (q != null && prevQ?.status != q.status) {
+            output += RiskAuditDraft(
+                eventType = RiskAuditEventEntity.EVENT_DATA_QUALITY_CHANGE,
+                symbol = current.symbol,
+                inputSnapshotJson = JSONObject()
+                    .put("previous_status", prevQ?.status?.name ?: "UNKNOWN")
+                    .toString(),
+                outputSnapshotJson = JSONObject()
+                    .put("status", q.status.name)
+                    .put("usable_for_sizing", q.isUsableForSizing)
+                    .toString(),
+                dataQualityJson = qualityJson,
+                reasonCodesJson = JSONArray(q.reasonCodes.map { it.name }).toString(),
+            )
+        }
+        if (prevCap == null || cap == null) return
+        val baseInput = JSONObject()
+            .put("previous_weight", prevCap.targetWeight)
+            .put("previous_trend_up", prevCap.trendUp)
+            .put("previous_brake", prevCap.tailBrakeActive)
+            .put("previous_bind_reason", prevCap.capBindReason.name)
+            .toString()
+        val baseOutput = JSONObject()
+            .put("weight", cap.targetWeight)
+            .put("trend_up", cap.trendUp)
+            .put("no_add_allowed", cap.noAddAllowed)
+            .put("bind_reason", cap.capBindReason.name)
+            .put("sigma_eff", cap.sigmaEff)
+            .put("sigma_basis", cap.sigmaBasis.name)
+            .put("target_vol_ceiling", cap.targetVolUsed)
+            .toString()
+        if (prevCap.trendUp != cap.trendUp) {
+            output += RiskAuditDraft(
+                eventType = RiskAuditEventEntity.EVENT_TREND_SWITCH,
+                symbol = current.symbol,
+                inputSnapshotJson = baseInput,
+                outputSnapshotJson = baseOutput,
+                dataQualityJson = qualityJson,
+                reasonCodesJson = JSONArray(listOf(cap.capBindReason.name)).toString(),
+            )
+        }
+        if (!prevCap.tailBrakeActive && cap.tailBrakeActive) {
+            output += RiskAuditDraft(
+                eventType = RiskAuditEventEntity.EVENT_TAIL_BRAKE_ON,
+                symbol = current.symbol,
+                inputSnapshotJson = baseInput,
+                outputSnapshotJson = JSONObject(baseOutput)
+                    .put("until", cap.tailBrakeUntilMillis ?: JSONObject.NULL)
+                    .toString(),
+                dataQualityJson = qualityJson,
+                reasonCodesJson = JSONArray(listOf("TAIL_BRAKE_NO_ADD")).toString(),
+            )
+        }
+        if (prevCap.tailBrakeActive && !cap.tailBrakeActive) {
+            output += RiskAuditDraft(
+                eventType = RiskAuditEventEntity.EVENT_TAIL_BRAKE_OFF,
+                symbol = current.symbol,
+                inputSnapshotJson = baseInput,
+                outputSnapshotJson = baseOutput,
+                dataQualityJson = qualityJson,
+                reasonCodesJson = JSONArray(listOf("TAIL_BRAKE_EXPIRED")).toString(),
+            )
+        }
+        if (prevCap.capBindReason != cap.capBindReason) {
+            output += RiskAuditDraft(
+                eventType = RiskAuditEventEntity.EVENT_BIND_REASON_SWITCH,
+                symbol = current.symbol,
+                inputSnapshotJson = baseInput,
+                outputSnapshotJson = baseOutput,
+                dataQualityJson = qualityJson,
+                reasonCodesJson = JSONArray(listOf(cap.capBindReason.name)).toString(),
+            )
+        }
+    }
+
+    private fun flushRiskAuditEvents(events: List<RiskAuditDraft>) {
+        if (events.isEmpty()) return
+        viewModelScope.launch {
+            events.forEach { draft ->
+                signalSnapshotRepository.recordRiskAuditEvent(
+                    eventType = draft.eventType,
+                    symbol = draft.symbol,
+                    inputSnapshotJson = draft.inputSnapshotJson,
+                    outputSnapshotJson = draft.outputSnapshotJson,
+                    dataQualityJson = draft.dataQualityJson,
+                    reasonCodesJson = draft.reasonCodesJson,
+                )
+            }
+        }
     }
 
     private suspend fun handleStreamEvent(event: OkxStreamEvent) {
@@ -1177,3 +1456,5 @@ private const val FLASH_CRASH_REASONER_WINDOW_MILLIS = 60L * 60L * 1_000L
 private const val REASONER_SCORE_THRESHOLD = 80
 private const val CHAT_MODEL = "deepseek-chat"
 private const val REASONER_MODEL = "deepseek-reasoner"
+
+private fun Double.asAuditValue(): Any = if (isFinite()) this else JSONObject.NULL

@@ -1,8 +1,13 @@
 package com.cryptoradar.app.domain.engine
 
+import com.cryptoradar.app.domain.model.AssetRebalancePlan
+import com.cryptoradar.app.domain.model.AssetRiskAction
+import com.cryptoradar.app.domain.model.DataQualityAssessment
 import com.cryptoradar.app.domain.model.PortfolioAllocationItem
 import com.cryptoradar.app.domain.model.PortfolioRiskSummary
 import com.cryptoradar.app.domain.model.RebalanceAdvice
+import com.cryptoradar.app.domain.model.RiskAction
+import com.cryptoradar.app.domain.model.RiskReason
 import com.cryptoradar.app.domain.model.TrendVolPositionCap
 import kotlin.math.max
 import kotlin.math.min
@@ -148,6 +153,239 @@ object PortfolioRiskPlanner {
             reason = reason,
         )
     }
+
+    /**
+     * App 2.2 asset-level rebalance plan (Deep Evaluation G / P0-D).
+     *
+     * Never infers per-asset deltas from a single portfolio total:
+     *  - per-asset `deltaWeight_i = targetWeight_i - currentWeight_i`;
+     *  - a tail-brake asset can never be added even if another asset can;
+     *  - portfolio gross increase requires every positive-delta asset to be allowed;
+     *  - missing per-asset holdings → `assetAllocationKnown = false`, no per-asset
+     *    buy/sell direction is fabricated (only total exposure delta may be shown);
+     *  - insufficient data quality for a symbol → `DATA_HOLD`, keeping last valid state.
+     */
+    fun buildAssetRebalancePlan(
+        summary: PortfolioRiskSummary,
+        assetPositionsUsdt: Map<String, Double>? = null,
+        totalBudgetUsdt: Double? = null,
+        fallbackTotalPositionUsdt: Double? = null,
+        roundTripFrictionBps: Double? = null,
+        dataQualityBySymbol: Map<String, DataQualityAssessment> = emptyMap(),
+        marketDataHoldSymbols: Set<String> = emptySet(),
+    ): AssetRebalancePlan {
+        val budget = totalBudgetUsdt?.takeIf { it.isFinite() && it > 0.0 }
+        val cleanPositions = assetPositionsUsdt
+            ?.filterKeys { it.isNotBlank() }
+            ?.mapValues { (_, v) -> v }
+        val hasAssetPositions = !cleanPositions.isNullOrEmpty() && budget != null
+        val deadband = deadbandWeight(roundTripFrictionBps)
+        val targetBySymbol = summary.items.associate { it.symbol to it.normalizedWeight }
+        val capsBySymbol = summary.items.associateBy { it.symbol }
+
+        if (!hasAssetPositions) {
+            val totalCurrent = if (budget != null) {
+                fallbackTotalPositionUsdt?.takeIf { it.isFinite() && it >= 0.0 }
+                    ?.let { (it / budget).coerceIn(0.0, 1.0) }
+            } else {
+                null
+            }
+            val actions = summary.items.map { item ->
+                AssetRiskAction(
+                    symbol = item.symbol,
+                    currentWeight = null,
+                    targetWeight = item.normalizedWeight,
+                    deltaWeight = null,
+                    noAddAllowed = item.noAddAllowed,
+                    canAdd = false,
+                    canReduce = false,
+                    action = RiskAction.DATA_HOLD,
+                    reasonCodes = setOf(RiskReason.ASSET_ALLOCATION_UNKNOWN),
+                    capReason = item.capReason,
+                    dataQualityStatus = dataQualityBySymbol[item.symbol]?.status,
+                )
+            }
+            val portfolioDelta = totalCurrent?.let { summary.totalAllocatedWeight - it }
+            return AssetRebalancePlan(
+                assetAllocationKnown = false,
+                assetAllocationStatus = "ASSET_ALLOCATION_UNKNOWN：未录入逐资产持仓，" +
+                    "仅展示目标参考比例" + (if (totalCurrent != null) "与组合总暴露差（不构成逐币调仓建议）" else ""),
+                assetActions = actions,
+                currentGrossExposure = totalCurrent,
+                targetGrossExposure = summary.totalAllocatedWeight,
+                portfolioDelta = portfolioDelta,
+                portfolioAddAllowed = false,
+                portfolioCanReduce = false,
+                deadbandWeight = deadband,
+                roundTripFrictionBps = roundTripFrictionBps,
+                portfolioReasonCodes = setOf(RiskReason.ASSET_ALLOCATION_UNKNOWN),
+                summaryText = "未录入逐资产持仓：不生成逐币加仓/减仓方向；" +
+                    "仅可核对组合目标总暴露 ${formatPctSimple(summary.totalAllocatedWeight)}",
+            )
+        }
+
+        val symbols = linkedSetOf<String>().apply {
+            addAll(summary.items.map { it.symbol })
+            addAll(cleanPositions!!.keys.map { it.trim().uppercase() })
+        }
+        val actions = symbols.map { symbol ->
+            val target = targetBySymbol[symbol]?.takeIf { it.isFinite() } ?: 0.0
+            val rawPosition = cleanPositions!![symbol] ?: cleanPositions.entries
+                .firstOrNull { it.key.trim().equals(symbol, ignoreCase = true) }?.value
+            val capItem = capsBySymbol[symbol]
+            val quality = dataQualityBySymbol[symbol]
+            val invalidInput = rawPosition != null && (!rawPosition.isFinite() || rawPosition < 0.0)
+            val currentWeight = if (invalidInput) {
+                null
+            } else {
+                ((rawPosition ?: 0.0) / budget!!).coerceIn(0.0, 1.0)
+            }
+            val noAdd = capItem?.noAddAllowed == true
+            val qualityHold = symbol in marketDataHoldSymbols ||
+                quality?.isUsableForSizing == false
+            val delta = currentWeight?.let { target - it }
+            val capReason = capItem?.capReason ?: "未在监控列表（目标 0%）"
+            when {
+                invalidInput -> AssetRiskAction(
+                    symbol = symbol,
+                    currentWeight = null,
+                    targetWeight = target,
+                    deltaWeight = null,
+                    noAddAllowed = noAdd,
+                    canAdd = false,
+                    canReduce = false,
+                    action = RiskAction.DATA_HOLD,
+                    reasonCodes = setOf(RiskReason.POSITION_INPUT_INVALID),
+                    capReason = capReason,
+                    dataQualityStatus = quality?.status,
+                )
+                qualityHold -> AssetRiskAction(
+                    symbol = symbol,
+                    currentWeight = currentWeight,
+                    targetWeight = target,
+                    deltaWeight = delta,
+                    noAddAllowed = noAdd,
+                    canAdd = false,
+                    canReduce = false,
+                    action = RiskAction.DATA_HOLD,
+                    reasonCodes = setOf(RiskReason.DATA_QUALITY_NOT_USABLE),
+                    capReason = capReason,
+                    dataQualityStatus = quality?.status,
+                )
+                else -> {
+                    val d = delta ?: 0.0
+                    val current = currentWeight ?: 0.0
+                    val action: RiskAction
+                    val reasons = linkedSetOf<RiskReason>()
+                    var canAdd = false
+                    var canReduce = current > 0.0
+                    when {
+                        d > deadband -> {
+                            reasons += RiskReason.UNDER_TARGET
+                            if (noAdd) {
+                                action = RiskAction.ADD_BLOCKED
+                                reasons += RiskReason.TAIL_BRAKE_NO_ADD
+                                canAdd = false
+                            } else {
+                                action = RiskAction.ADD_REFERENCE
+                                canAdd = true
+                            }
+                        }
+                        d < -deadband -> {
+                            action = RiskAction.REDUCE_ONLY
+                            reasons += RiskReason.OVER_TARGET
+                            canAdd = false
+                            canReduce = true
+                        }
+                        else -> {
+                            action = RiskAction.HOLD
+                            reasons += RiskReason.WITHIN_FRICTION_DEADBAND
+                            canAdd = false
+                            if (noAdd) reasons += RiskReason.TAIL_BRAKE_NO_ADD
+                        }
+                    }
+                    AssetRiskAction(
+                        symbol = symbol,
+                        currentWeight = currentWeight,
+                        targetWeight = target,
+                        deltaWeight = d,
+                        noAddAllowed = noAdd,
+                        canAdd = canAdd,
+                        canReduce = canReduce,
+                        action = action,
+                        reasonCodes = reasons,
+                        capReason = capReason,
+                        dataQualityStatus = quality?.status,
+                    )
+                }
+            }
+        }
+
+        val currentGross = actions.sumOf { it.currentWeight ?: 0.0 }.coerceIn(0.0, 1.0)
+        val targetGross = summary.totalAllocatedWeight
+        val portfolioDelta = targetGross - currentGross
+        val positiveActions = actions.filter { (it.deltaWeight ?: 0.0) > deadband }
+        val dataHoldPresent = actions.any { it.action == RiskAction.DATA_HOLD }
+        val additionsBlocked = positiveActions.any { it.action != RiskAction.ADD_REFERENCE }
+        val portfolioAddAllowed = portfolioDelta > deadband &&
+            positiveActions.isNotEmpty() &&
+            !additionsBlocked &&
+            !dataHoldPresent &&
+            targetGross <= 1.0 + 1e-9
+        val portfolioCanReduce = actions.any { it.canReduce && (it.deltaWeight ?: 0.0) < -deadband } ||
+            (portfolioDelta < -deadband && actions.any { it.canReduce })
+        val portfolioReasons = linkedSetOf<RiskReason>()
+        if (summary.grossCapApplied || summary.volCeilingApplied) {
+            if (summary.grossCapApplied) portfolioReasons += RiskReason.PORTFOLIO_GROSS_CAP
+            if (summary.volCeilingApplied) portfolioReasons += RiskReason.VOL_CEILING_APPLIED
+        }
+        if (positiveActions.isNotEmpty() && additionsBlocked) {
+            portfolioReasons += RiskReason.PORTFOLIO_ADD_BLOCKED
+        }
+        if (portfolioCanReduce) portfolioReasons += RiskReason.PORTFOLIO_REDUCE_ONLY
+        if (dataHoldPresent) portfolioReasons += RiskReason.DATA_QUALITY_NOT_USABLE
+        val orderSummary = actions.joinToString("；") { action ->
+            val deltaText = action.deltaWeight?.let {
+                String.format(java.util.Locale.US, "%+.1f%%", it * 100.0)
+            } ?: "—"
+            "${action.symbol} ${action.action.label}（Δ $deltaText）"
+        }
+        val summaryText = buildString {
+            append("逐资产参考：")
+            append(orderSummary)
+            append(" · 组合Δ ")
+            append(String.format(java.util.Locale.US, "%+.1f%%", portfolioDelta * 100.0))
+            append(" · 组合加仓许可=")
+            append(if (portfolioAddAllowed) "允许参考" else "受阻")
+            append(" · 摩擦死区 ")
+            append(formatPctSimple(deadband))
+        }
+        return AssetRebalancePlan(
+            assetAllocationKnown = true,
+            assetAllocationStatus = "ASSET_ALLOCATION_LEDGER：本地逐资产持仓已录入",
+            assetActions = actions,
+            currentGrossExposure = currentGross,
+            targetGrossExposure = targetGross,
+            portfolioDelta = portfolioDelta,
+            portfolioAddAllowed = portfolioAddAllowed,
+            portfolioCanReduce = portfolioCanReduce,
+            deadbandWeight = deadband,
+            roundTripFrictionBps = roundTripFrictionBps,
+            portfolioReasonCodes = portfolioReasons,
+            summaryText = summaryText,
+        )
+    }
+
+    fun deadbandWeight(roundTripFrictionBps: Double?): Double {
+        val frictionBps = roundTripFrictionBps?.takeIf { it.isFinite() && it >= 0.0 }
+        return max(
+            BASE_REBALANCE_DEADBAND,
+            (frictionBps ?: 0.0) / 10_000.0 * FRICTION_SAFETY_MULTIPLIER,
+        )
+    }
+
+    private fun formatPctSimple(weight: Double): String =
+        String.format(java.util.Locale.US, "%.1f%%", weight * 100.0)
 
     /**
      * Estimates a round-trip friction rate in bps for the given region / fill / tier so the

@@ -89,8 +89,25 @@ abstract class SignalSnapshotDao {
         maxAttempts: Int,
     )
 
+    @Query("SELECT COUNT(*) AS total, " +
+        "COALESCE(SUM(CASE WHEN backtestStatus = 'pending' THEN 1 ELSE 0 END), 0) AS pending, " +
+        "COALESCE(SUM(CASE WHEN backtestStatus = 'complete' THEN 1 ELSE 0 END), 0) AS completed, " +
+        "COALESCE(SUM(CASE WHEN backtestStatus = 'abandoned' THEN 1 ELSE 0 END), 0) AS abandoned, " +
+        "COALESCE(SUM(CASE WHEN backfillAttempts > 0 THEN 1 ELSE 0 END), 0) AS attemptedFailures " +
+        "FROM signal_snapshots WHERE snapshotType = 'alert'")
+    abstract fun observeAlertCounts(): Flow<SnapshotCounts>
+
     companion object {
         /** Upper bound for the two hot observation queries; keeps the UI aggregation O(1). */
         const val MAX_OBSERVED_ROWS = 2_000
     }
 }
+
+/** App 2.2 bounded SQL aggregate for history credibility disclosure. */
+data class SnapshotCounts(
+    val total: Int = 0,
+    val pending: Int = 0,
+    val completed: Int = 0,
+    val abandoned: Int = 0,
+    val attemptedFailures: Int = 0,
+)

@@ -44,8 +44,8 @@ android {
         applicationId = "com.cryptoradar.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "2.1"
+        versionCode = 19
+        versionName = "2.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -91,6 +91,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        // App 2.2: exports schemas and exposes them to instrumentation migration tests.
+        getByName("androidTest").assets.srcDirs(files("$projectDir/schemas"))
     }
 
     buildFeatures {

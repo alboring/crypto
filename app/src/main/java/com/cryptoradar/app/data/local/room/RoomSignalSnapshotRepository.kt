@@ -1,7 +1,10 @@
 package com.cryptoradar.app.data.local.room
 
+import com.cryptoradar.app.BuildConfig
 import com.cryptoradar.app.data.local.AlertHistoryRecord
+import com.cryptoradar.app.data.local.ResearchBundleIntegrityChecker
 import com.cryptoradar.app.data.local.SettingsRepository
+import com.cryptoradar.app.domain.engine.UnifiedTrendVolEngine
 import com.cryptoradar.app.domain.model.DriftObservation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -170,15 +173,144 @@ class RoomSignalSnapshotRepository(
     fun observeSummary(): Flow<SignalHistorySummary> = combine(
         snapshots.observeHighScoreSignals(),
         snapshots.observeHighScoreCount(),
-    ) { records, highScoreCount ->
+        snapshots.observeAlertCounts(),
+    ) { records, highScoreCount, counts ->
         SignalHistorySummary(
             // The exact total comes from COUNT(*); the row list itself is bounded so the
             // aggregation stays O(1) however long the table lives.
             highScoreCount = highScoreCount,
-            sevenDay = summarize(records.mapNotNull { row -> row.price7d?.let { row to it } }),
-            thirtyDay = summarize(records.mapNotNull { row -> row.price30d?.let { row to it } }),
+            sevenDay = summarize(
+                records.mapNotNull { row -> row.price7d?.let { row to it } },
+                allRows = records,
+                pickPrice = { it.price7d },
+            ),
+            thirtyDay = summarize(
+                records.mapNotNull { row -> row.price30d?.let { row to it } },
+                allRows = records,
+                pickPrice = { it.price30d },
+            ),
+            totalAlertSnapshots = counts.total,
+            pendingSnapshots = counts.pending,
+            completedSnapshots = counts.completed,
+            abandonedSnapshots = counts.abandoned,
+            snapshotsWithBackfillFailure = counts.attemptedFailures,
         )
     }
+
+    // ------------------------------------------------------------ App 2.2 risk audit
+    suspend fun recordRiskAuditEvent(
+        eventType: String,
+        symbol: String = "",
+        inputSnapshotJson: String = "{}",
+        outputSnapshotJson: String = "{}",
+        dataQualityJson: String = "{}",
+        reasonCodesJson: String = "[]",
+        researchBundleSha256: String? = null,
+        settingsFingerprint: String = "",
+        engineVersion: String = UnifiedTrendVolEngine.ENGINE_VERSION,
+        createdAt: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val safeSymbol = symbol.trim().uppercase().take(20)
+        val safeType = eventType.trim().take(48).ifBlank { "UNKNOWN" }
+        return try {
+            database.riskAuditEventDao().insertAndTrim(
+                RiskAuditEventEntity(
+                    createdAt = createdAt.coerceIn(0L, System.currentTimeMillis()),
+                    symbol = safeSymbol,
+                    eventType = safeType,
+                    engineVersion = engineVersion.take(32),
+                    inputSnapshotJson = inputSnapshotJson.take(4_000),
+                    outputSnapshotJson = outputSnapshotJson.take(4_000),
+                    dataQualityJson = dataQualityJson.take(4_000),
+                    reasonCodesJson = reasonCodesJson.take(1_000),
+                    researchBundleSha256 = researchBundleSha256?.takeIf { it.isNotBlank() }?.take(64),
+                    settingsFingerprint = settingsFingerprint.take(64),
+                    appVersion = BuildConfig.VERSION_NAME,
+                ),
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun observeRecentRiskAudit(limit: Int = 30): Flow<List<RiskAuditEventEntity>> =
+        database.riskAuditEventDao().observeRecent(limit.coerceIn(1, RiskAuditEventDao.MAX_ROWS))
+
+    fun observeRiskAuditCount(): Flow<Int> = database.riskAuditEventDao().observeCount()
+
+    suspend fun riskAuditEventsForExport(): List<RiskAuditEventEntity> =
+        database.riskAuditEventDao().recent(RiskAuditEventDao.MAX_ROWS)
+
+    fun settingsFingerprint(parts: List<String>): String =
+        ResearchBundleIntegrityChecker.sha256Hex(parts.joinToString("|").toByteArray(Charsets.UTF_8)).take(16)
+
+    suspend fun exportRiskAuditJson(): String {
+        val rows = riskAuditEventsForExport()
+        val array = JSONArray()
+        rows.forEach { row ->
+            array.put(
+                JSONObject()
+                    .put("id", row.id)
+                    .put("createdAt", row.createdAt)
+                    .put("symbol", row.symbol)
+                    .put("eventType", row.eventType)
+                    .put("engineVersion", row.engineVersion)
+                    .put("inputSnapshotJson", parseJsonOrRaw(row.inputSnapshotJson))
+                    .put("outputSnapshotJson", parseJsonOrRaw(row.outputSnapshotJson))
+                    .put("dataQualityJson", parseJsonOrRaw(row.dataQualityJson))
+                    .put("reasonCodesJson", parseJsonOrRaw(row.reasonCodesJson))
+                    .put("researchBundleSha256", row.researchBundleSha256 ?: JSONObject.NULL)
+                    .put("settingsFingerprint", row.settingsFingerprint)
+                    .put("appVersion", row.appVersion),
+            )
+        }
+        return JSONObject()
+            .put("format_version", 1)
+            .put("kind", "cryptoradar_risk_audit_export")
+            .put("app_version", BuildConfig.VERSION_NAME)
+            .put("exported_at_ms", System.currentTimeMillis())
+            .put("row_count", rows.size)
+            .put("privacy_note", "仅本地导出：不含 DeepSeek API Key、交易纪律原文或账户信息")
+            .put("field_dictionary", "见 docs/SPEC.md §6.8 风险审计字段表")
+            .put("events", array)
+            .toString(2) + "\n"
+    }
+
+    suspend fun exportRiskAuditCsv(): String {
+        val rows = riskAuditEventsForExport()
+        val builder = StringBuilder()
+        builder.append(
+            "id,createdAt,symbol,eventType,engineVersion,inputSnapshotJson,outputSnapshotJson," +
+                "dataQualityJson,reasonCodesJson,researchBundleSha256,settingsFingerprint,appVersion\n",
+        )
+        rows.forEach { row ->
+            builder.append(
+                listOf(
+                    row.id.toString(),
+                    row.createdAt.toString(),
+                    row.symbol,
+                    row.eventType,
+                    row.engineVersion,
+                    row.inputSnapshotJson,
+                    row.outputSnapshotJson,
+                    row.dataQualityJson,
+                    row.reasonCodesJson,
+                    row.researchBundleSha256 ?: "",
+                    row.settingsFingerprint,
+                    row.appVersion,
+                ).joinToString(",") { it.toCsvField() },
+            )
+            builder.append("\n")
+        }
+        return builder.toString()
+    }
+
+    private fun parseJsonOrRaw(raw: String): Any =
+        runCatching { JSONObject(raw) }.getOrNull()
+            ?: runCatching { JSONArray(raw) }.getOrNull()
+            ?: raw
 
     suspend fun backfillDuePrices(
         nowMillis: Long = System.currentTimeMillis(),
@@ -236,8 +368,17 @@ class RoomSignalSnapshotRepository(
         failure?.let { throw it }
     }
 
-    private fun summarize(rows: List<Pair<SignalSnapshotEntity, Double>>): HorizonSummary {
-        if (rows.isEmpty()) return HorizonSummary()
+    private fun summarize(
+        rows: List<Pair<SignalSnapshotEntity, Double>>,
+        allRows: List<SignalSnapshotEntity> = emptyList(),
+        pickPrice: (SignalSnapshotEntity) -> Double? = { null },
+    ): HorizonSummary {
+        if (rows.isEmpty()) {
+            return HorizonSummary(
+                pendingCount = allRows.count { pickPrice(it) == null && it.backtestStatus != SignalSnapshotEntity.STATUS_ABANDONED },
+                abandonedCount = allRows.count { pickPrice(it) == null && it.backtestStatus == SignalSnapshotEntity.STATUS_ABANDONED },
+            )
+        }
         val returns = rows.mapNotNull { (row, futurePrice) ->
             if (row.triggerPrice <= 0.0 || futurePrice <= 0.0) return@mapNotNull null
             val direction = if (row.mode == SignalSnapshotEntity.MODE_TOP) -1.0 else 1.0
@@ -251,10 +392,17 @@ class RoomSignalSnapshotRepository(
             losses.isEmpty() -> Double.POSITIVE_INFINITY
             else -> wins.average() / losses.map { kotlin.math.abs(it) }.average()
         }
+        val (ciLow, ciHigh) = HistoryStatistics.wilsonInterval95(wins.size, returns.size)
         return HorizonSummary(
             resolvedCount = returns.size,
             winRatePercent = wins.size * 100.0 / returns.size,
             averageWinLossRatio = ratio,
+            winRateCiLow = ciLow * 100.0,
+            winRateCiHigh = ciHigh * 100.0,
+            averageWinReturn = wins.takeIf { it.isNotEmpty() }?.average(),
+            averageLossReturn = losses.takeIf { it.isNotEmpty() }?.average(),
+            pendingCount = allRows.count { pickPrice(it) == null && it.backtestStatus != SignalSnapshotEntity.STATUS_ABANDONED },
+            abandonedCount = allRows.count { pickPrice(it) == null && it.backtestStatus == SignalSnapshotEntity.STATUS_ABANDONED },
         )
     }
 

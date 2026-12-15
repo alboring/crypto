@@ -2,9 +2,11 @@ package com.cryptoradar.app.domain.engine
 
 import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.data.local.ResearchTask
+import com.cryptoradar.app.data.local.ResearchBundleIntegrityChecker
 import com.cryptoradar.app.domain.model.BundleHealthAssessment
 import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.domain.model.DriftStatus
+import com.cryptoradar.app.domain.model.ResearchFreshness
 import com.cryptoradar.app.domain.model.ResearchObservationStatus
 import com.cryptoradar.app.domain.model.SafetyEvaluation
 import com.cryptoradar.app.domain.model.SystemSafetyMode
@@ -36,6 +38,7 @@ object AdmissionGateEngine {
         bundle: ResearchBundle?,
         nowMillis: Long = System.currentTimeMillis(),
         staleAfterDays: Long = BUNDLE_STALE_DAYS,
+        integrityValid: Boolean = true,
     ): BundleHealthAssessment {
         if (bundle == null) {
             return BundleHealthAssessment(
@@ -43,29 +46,54 @@ object AdmissionGateEngine {
                 ageDays = null,
                 isStale = true,
                 statusText = "研究快照不可用，已自动停用研究参考（不影响本地 S1+ 趋势控波）",
+                freshness = ResearchFreshness.UNKNOWN,
+                integrityValid = false,
             )
         }
-        val parsedMillis = parseIsoUtcMillis(bundle.generatedAtUtc)
-        if (parsedMillis == null) {
+        if (!integrityValid) {
             return BundleHealthAssessment(
                 generatedAtUtc = bundle.generatedAtUtc,
                 ageDays = null,
                 isStale = true,
-                statusText = "快照时间无法解析（${bundle.generatedAtUtc.ifBlank { "空" }}），已标记为过期",
+                statusText = "研究快照校验失败（BUNDLE_INVALID）：研究参考停用，本地 S1+ 与评分不受影响",
+                freshness = ResearchFreshness.UNKNOWN,
+                integrityValid = false,
+            )
+        }
+        val parsedMillis = ResearchBundleIntegrityChecker.parseUtcMillis(bundle.generatedAtUtc)
+        if (parsedMillis == null || parsedMillis > nowMillis + 5L * 60L * 1_000L) {
+            return BundleHealthAssessment(
+                generatedAtUtc = bundle.generatedAtUtc,
+                ageDays = null,
+                isStale = true,
+                statusText = "快照时间无法解析或位于未来（${bundle.generatedAtUtc.ifBlank { "空" }}），" +
+                    "研究参考停用（BUNDLE_INVALID）",
+                freshness = ResearchFreshness.UNKNOWN,
+                integrityValid = false,
             )
         }
         val ageDays = max(0L, (nowMillis - parsedMillis) / DAY_MILLIS)
         val stale = ageDays > staleAfterDays
-        val text = if (stale) {
-            "研究快照已生成 $ageDays 天（超过 ${staleAfterDays} 天阈值），研究参考已停用，仅保留本地 S1+"
-        } else {
-            "研究快照时效正常（已生成 $ageDays 天）· 仅供观察"
+        val freshness = when {
+            stale -> ResearchFreshness.EXPIRED
+            ageDays > ResearchBundleIntegrityChecker.WARNING_AFTER_DAYS -> ResearchFreshness.WARNING
+            else -> ResearchFreshness.FRESH
+        }
+        val text = when (freshness) {
+            ResearchFreshness.EXPIRED ->
+                "研究快照已生成 $ageDays 天（超过 ${staleAfterDays} 天阈值），研究参考已停用，仅保留本地 S1+"
+            ResearchFreshness.WARNING ->
+                "研究快照已生成 $ageDays 天（超过 7 天）：时效警告，非最新市场状态，仍仅作历史观察"
+            else ->
+                "研究快照时效正常（已生成 $ageDays 天）· 仅供观察"
         }
         return BundleHealthAssessment(
             generatedAtUtc = bundle.generatedAtUtc,
             ageDays = ageDays,
             isStale = stale,
             statusText = text,
+            freshness = freshness,
+            integrityValid = true,
         )
     }
 
@@ -132,11 +160,17 @@ object AdmissionGateEngine {
         driftAssessment: DriftAssessment? = null,
         marketDataMissingDays: Int = 0,
         symbolDataQualityOk: Boolean = true,
+        researchIntegrityValid: Boolean = true,
     ): SafetyEvaluation {
         val reasons = mutableListOf<String>()
         val researchBlocked = bundleHealth?.isStale == true ||
+            bundleHealth?.integrityValid == false ||
+            !researchIntegrityValid ||
             driftAssessment?.status == DriftStatus.PAUSED ||
             !symbolDataQualityOk
+        if (bundleHealth?.integrityValid == false || !researchIntegrityValid) {
+            reasons += "研究快照校验失败（BUNDLE_INVALID）"
+        }
         if (bundleHealth?.isStale == true) reasons += "研究快照过期或不可用"
         if (driftAssessment?.status == DriftStatus.PAUSED) reasons += "实盘漂移监控 PAUSED"
         if (!symbolDataQualityOk) reasons += "研究数据质量未通过"

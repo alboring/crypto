@@ -346,6 +346,10 @@ class DeepSeekRepository(
         builder.appendLine("drift=漂移、n_eff=独立事件数、EMA20/EMA60=20 日均线/60 日均线、")
         builder.appendLine("S1+=趋势控波参考上限（波动率上限只压不扩，3σ尾部刹车只禁加仓不清仓）、P0=首档价格、Room=本机记录、regime=市场状态。")
         builder.appendLine("硬性要求：输出中不得出现任何下划线标识符、JSON 字段名、英文代码或英文缩写；")
+        builder.appendLine("权限口径（App 2.2）：task_raw_pass_count>0 仅表示单任务原始门禁通过（如 ETH_7_top_risk），\u4e0d代表整体策略准入；")
+        builder.appendLine("model_admitted_count=0 或 signals_enabled=false 时绝对不得表述为“模型已准入/可以买入”，只能表述为研究观察。")
+        builder.appendLine("引用数据时必须写明其数据时间 timestamp（data_timestamp_ms 或 generated_at_utc）；数据质量降级/缺失时不得假定为真实中性值。")
+        builder.appendLine("不得臆造行情、样本或反证；不得建议合约、杠杆、借贷、做空或自动交易。")
         builder.appendLine("概率一律写成百分比（例如 62.9%），不要写 0.629。")
     }
 

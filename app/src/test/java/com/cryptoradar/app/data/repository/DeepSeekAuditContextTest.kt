@@ -245,7 +245,7 @@ class DeepSeekAuditContextTest {
             ),
         )
         val cap = JSONObject(snapshot.toUserPrompt()).getJSONObject("trend_vol_position_cap")
-        assertEquals("S1_PLUS_V2_1", cap.getString("formula"))
+        assertEquals("S1_PLUS_V2_2", cap.getString("formula"))
         assertTrue(cap.getBoolean("trend_up"))
         assertEquals(0.64, cap.getDouble("rv30"), 1e-9)
         assertEquals(0.625, cap.getDouble("target_weight_cap"), 1e-9)

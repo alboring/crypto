@@ -156,7 +156,20 @@ data class ResearchBundle(
     val driftThresholds: DriftThresholds = DriftThresholds(),
     /** Pooled research expectations used as the drift baseline (A-06.2). */
     val driftExpectations: List<DriftExpectation> = emptyList(),
+    /** Bundle schema version from meta.bundle_version (App 2.2). */
+    val bundleVersion: String = "",
+    /** Strategy-gate admitted model count (`admission.strategy_gates.models_admitted`). */
+    val modelAdmittedCount: Int = 0,
+    /** Number of tasks whose raw task gate passed (e.g. ETH_7_top_risk). */
+    val taskRawPassCount: Int = 0,
+    val taskFailCount: Int = 0,
+    val taskInsufficientEvidenceCount: Int = 0,
 ) {
+    /** True only when a model is truly admitted AND the product signal switch is open. */
+    val canEmitSignalReference: Boolean
+        get() = signalsEnabled && modelAdmittedCount > 0 &&
+            strategyDecision.equals("PASS", ignoreCase = true) && admitted > 0
+
     val isAdmitted: Boolean get() = admitted > 0 && signalsEnabled
 
     /**
@@ -218,7 +231,12 @@ private fun Double?.isUsableProbability(): Boolean =
  * whole research page to "unavailable" with no diagnostic at all.
  */
 sealed interface ResearchBundleLoadResult {
-    data class Loaded(val bundle: ResearchBundle) : ResearchBundleLoadResult
+    /** App 2.2: carries the byte-level SHA-256 and size of the asset that was parsed. */
+    data class Loaded(
+        val bundle: ResearchBundle,
+        val sha256: String = "",
+        val byteSize: Int = 0,
+    ) : ResearchBundleLoadResult
 
     data class AssetMissing(val assetName: String) : ResearchBundleLoadResult
 
@@ -261,8 +279,14 @@ object ResearchBundleLoader {
         (load(context) as? ResearchBundleLoadResult.Loaded)?.bundle
 
     private fun readAndParse(context: Context): ResearchBundleLoadResult = try {
-        val raw = context.assets.open(ASSET_NAME).bufferedReader().use { it.readText() }
-        ResearchBundleLoadResult.Loaded(parse(JSONObject(raw)))
+        val bytes = context.assets.open(ASSET_NAME).use { it.readBytes() }
+        val raw = String(bytes, Charsets.UTF_8)
+        val bundle = parse(JSONObject(raw))
+        ResearchBundleLoadResult.Loaded(
+            bundle = bundle,
+            sha256 = ResearchBundleIntegrityChecker.sha256Hex(bytes),
+            byteSize = bytes.size,
+        )
     } catch (e: FileNotFoundException) {
         ResearchBundleLoadResult.AssetMissing(ASSET_NAME)
     } catch (e: JSONException) {
@@ -365,6 +389,20 @@ object ResearchBundleLoader {
         }
         val frozen = root.optJSONObject("frozen_decision_layer") ?: JSONObject()
         val versions = root.optJSONObject("versions") ?: JSONObject()
+        val parsedTasks = admission.optJSONArray("tasks").mapObjects { obj ->
+            ResearchTask(
+                task = obj.optString("task"),
+                model = obj.optString("model"),
+                decision = obj.optString("decision"),
+                oosBrier = obj.optDoubleOrNull("oos_brier"),
+                m0Brier = obj.optDoubleOrNull("m0_brier"),
+                m1Brier = obj.optDoubleOrNull("m1_brier"),
+                oosEce = obj.optDoubleOrNull("oos_ece"),
+                calibration = obj.optString("calibration"),
+                neffOos = obj.optDoubleOrNull("neff_oos"),
+                sampleGate = obj.optBoolean("sample_gate"),
+            )
+        }
         return ResearchBundle(
             generatedAtUtc = meta.optString("generated_at_utc"),
             researchStatus = meta.optString("research_status"),
@@ -377,20 +415,7 @@ object ResearchBundleLoader {
             failed = admission.optInt("failed"),
             insufficientEvidence = admission.optInt("insufficient_evidence"),
             strategyDecision = admission.optString("strategy_decision"),
-            tasks = admission.optJSONArray("tasks").mapObjects { obj ->
-                ResearchTask(
-                    task = obj.optString("task"),
-                    model = obj.optString("model"),
-                    decision = obj.optString("decision"),
-                    oosBrier = obj.optDoubleOrNull("oos_brier"),
-                    m0Brier = obj.optDoubleOrNull("m0_brier"),
-                    m1Brier = obj.optDoubleOrNull("m1_brier"),
-                    oosEce = obj.optDoubleOrNull("oos_ece"),
-                    calibration = obj.optString("calibration"),
-                    neffOos = obj.optDoubleOrNull("neff_oos"),
-                    sampleGate = obj.optBoolean("sample_gate"),
-                )
-            },
+            tasks = parsedTasks,
             symbols = symbols,
             history = history,
             conflicts = conflicts,
@@ -450,6 +475,14 @@ object ResearchBundleLoader {
                     )
                 }
                 ?: emptyList(),
+            bundleVersion = meta.optString("bundle_version"),
+            modelAdmittedCount = admission.optJSONObject("strategy_gates")
+                ?.optInt("models_admitted", 0) ?: 0,
+            taskRawPassCount = parsedTasks.count { it.decision.equals("PASS", ignoreCase = true) },
+            taskFailCount = parsedTasks.count { it.decision.equals("FAIL", ignoreCase = true) },
+            taskInsufficientEvidenceCount = parsedTasks.count {
+                it.decision.equals("INSUFFICIENT_EVIDENCE", ignoreCase = true)
+            },
         )
     }
 }

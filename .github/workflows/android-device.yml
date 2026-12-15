@@ -1,0 +1,38 @@
+name: Android Device Checks
+
+# Nightly / manual device checks. These are intentionally separate from PR checks:
+# JVM CI never claims instrumented tests passed when no device/emulator was used.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 18 * * *'
+
+jobs:
+  connected:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run instrumented tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          script: ./gradlew connectedDebugAndroidTest --stacktrace
+      - name: Upload instrumented results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-instrumented-results
+          path: app/build/outputs/androidTest-results
+          if-no-files-found: ignore

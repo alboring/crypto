@@ -28,6 +28,8 @@ import kotlin.math.abs
 data class FearGreedReading(
     val value: Int,
     val classification: String?,
+    /** Alternative.me published data timestamp in millis (App 2.2 quality disclosure). */
+    val timestampMillis: Long? = null,
 )
 
 data class FundingRateReading(
@@ -402,9 +404,14 @@ class CryptoRadarRepository(
             // A malformed upstream reading must not leak into the score ring or the
             // AI snapshot; only the documented 0..100 range is meaningful.
             if (parsedValue !in 0..100) return null
+            val rawTimestamp = first.timestamp?.trim()?.toLongOrNull()
+            val timestampMillis = rawTimestamp?.let { raw ->
+                if (raw in 1_000_000_000L..9_999_999_999L) raw * 1_000L else raw
+            }?.takeIf { it > 0L }
             FearGreedReading(
                 value = parsedValue,
                 classification = first.valueClassification,
+                timestampMillis = timestampMillis,
             )
         } catch (e: CancellationException) {
             throw e

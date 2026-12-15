@@ -242,7 +242,37 @@ fun RadarHomeScreen(
                         roundTripFrictionBps = worstFrictionBps,
                     )
                 }
-                PortfolioRiskCard(summary = summary, advice = advice)
+                val dataQualityBySymbol = uiState.markets.mapNotNull { market ->
+                    market.dataQuality?.let { market.symbol to it }
+                }.toMap()
+                val assetPlan = remember(
+                    summary,
+                    uiState.settings.assetPositionUsdt,
+                    uiState.settings.totalBudgetUsdt,
+                    uiState.settings.positionUsdt,
+                    worstFrictionBps,
+                    dataQualityBySymbol,
+                    uiState.staleSymbols,
+                ) {
+                    PortfolioRiskPlanner.buildAssetRebalancePlan(
+                        summary = summary,
+                        assetPositionsUsdt = uiState.settings.assetPositionUsdt,
+                        totalBudgetUsdt = uiState.settings.totalBudgetUsdt,
+                        fallbackTotalPositionUsdt = uiState.settings.positionUsdt,
+                        roundTripFrictionBps = worstFrictionBps,
+                        dataQualityBySymbol = dataQualityBySymbol,
+                        marketDataHoldSymbols = uiState.staleSymbols,
+                    )
+                }
+                PortfolioRiskCard(summary = summary, advice = advice, assetPlan = assetPlan)
+            }
+
+            item(key = "data_quality") {
+                DataQualityCard(
+                    markets = uiState.markets,
+                    staleSymbols = uiState.staleSymbols,
+                    connectionState = uiState.connectionState,
+                )
             }
 
             uiState.errorMessage?.let { error ->

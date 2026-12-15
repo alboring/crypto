@@ -6,6 +6,24 @@ package com.cryptoradar.app.domain.model
  * tilt). The admission gate therefore reports observation facts and a fail-hold safety
  * mode; it NEVER produces an executable signal or a liquidation instruction.
  */
+/** App 2.2: finer freshness tiers that never change local S1+ or auto-liquidate. */
+enum class ResearchFreshness(val label: String) {
+    FRESH("时效正常（0–7天）"),
+    WARNING("时效警告（8–30天，非最新）"),
+    EXPIRED("已过期（>30天，研究参考停用）"),
+    UNKNOWN("时间戳不可用"),
+}
+
+/** App 2.2: unified research admission state vocabulary. */
+enum class ResearchAdmissionState(val label: String) {
+    RESEARCH_OBSERVATION("研究观察状态"),
+    TASK_RAW_PASS("单任务原始门禁通过（不代表整体准入）"),
+    STRATEGY_REJECTED("整体策略门禁未通过"),
+    MODEL_ADMITTED("模型经整体准入通过"),
+    SIGNALS_DISABLED("产品信号权限关闭"),
+    BUNDLE_INVALID("研究快照无效（BUNDLE_INVALID）"),
+}
+
 enum class ResearchObservationStatus(val label: String) {
     /** Raw research decision is PASS + sample gate true, still observation-only. */
     RAW_PASS_OBSERVATION("原始门禁通过 · 仅观察"),
@@ -31,6 +49,8 @@ data class BundleHealthAssessment(
     val ageDays: Long?,
     val isStale: Boolean,
     val statusText: String,
+    val freshness: ResearchFreshness = ResearchFreshness.FRESH,
+    val integrityValid: Boolean = true,
 )
 
 data class TaskAdmissionAssessment(

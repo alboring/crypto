@@ -39,6 +39,12 @@ data class CryptoRadarSettings(
     val executionFillMode: ExecutionFillMode = ExecutionFillMode.MAKER_LIMIT,
     /** Persisted S1+ hysteresis / 48h tail-brake memory per symbol. */
     val s1States: Map<String, S1PlusPersistedState> = emptyMap(),
+    /** App 2.2: optional local per-symbol position amounts in USDT (never fetched from an exchange). */
+    val assetPositionUsdt: Map<String, Double> = emptyMap(),
+    /** Explicit opt-in for local position exceeding total budget (default rejects). */
+    val allowOverBudgetPosition: Boolean = false,
+    /** Epoch millis of the last local holding/budget edit (local storage only). */
+    val localPositionUpdatedAtMillis: Long? = null,
 ) {
     /**
      * Retrofit requires base URLs to end with a trailing slash.
@@ -304,7 +310,7 @@ object SettingsSanitizer {
         raw?.takeIf { it.isFinite() }?.coerceIn(0.0, CryptoRadarSettings.MAX_POSITION_PERCENT)
 
     fun normalizeAverageCostUsdt(raw: Double?): Double? =
-        raw?.takeIf { it.isFinite() && it >= 0.0 }
+        raw?.takeIf { it.isFinite() && it > 0.0 }
 
     /** Local trading budget in USDT; must be positive. */
     fun normalizeBudgetUsdt(raw: Double?): Double? =
@@ -313,6 +319,32 @@ object SettingsSanitizer {
     /** Current position amount in USDT; must not be negative. */
     fun normalizePositionUsdt(raw: Double?): Double? =
         raw?.takeIf { it.isFinite() && it >= 0.0 }
+
+    /** App 2.2: local per-symbol holdings map, zero/negative/non-finite entries dropped. */
+    fun normalizeAssetPositions(raw: Map<String, Double>?): Map<String, Double> {
+        if (raw == null) return emptyMap()
+        return buildMap {
+            raw.forEach { (key, value) ->
+                val symbol = normalizeSymbol(key)
+                if (symbol.isNotEmpty() && value.isFinite() && value > 0.0) put(symbol, value)
+            }
+        }
+    }
+
+    /** Numeric guard used at the storage boundary when opt-in is off. */
+    fun isPositionWithinBudget(
+        totalBudgetUsdt: Double?,
+        positionUsdt: Double?,
+        assetPositionsUsdt: Map<String, Double>,
+        allowOverBudget: Boolean,
+    ): Boolean {
+        if (allowOverBudget) return true
+        val budget = totalBudgetUsdt?.takeIf { it.isFinite() && it > 0.0 } ?: return true
+        val position = positionUsdt?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+        if (position > budget + 1e-9) return false
+        val sumAssets = assetPositionsUsdt.values.filter { it.isFinite() && it > 0.0 }.sum()
+        return sumAssets <= budget + 1e-9
+    }
 
     fun clampBatchFirstOrderDiscountPercent(percent: Int): Int = percent.coerceIn(
         CryptoRadarSettings.MIN_BATCH_FIRST_ORDER_DISCOUNT_PERCENT,
@@ -344,7 +376,14 @@ object SettingsSanitizer {
                 val trend = state.lastTrendUp
                 val until = state.tailBrakeUntilMillis?.takeIf { it > 0L }
                 if (trend != null || until != null) {
-                    put(symbol, S1PlusPersistedState(lastTrendUp = trend, tailBrakeUntilMillis = until))
+                    put(
+                        symbol,
+                        S1PlusPersistedState(
+                            lastTrendUp = trend,
+                            tailBrakeUntilMillis = until,
+                            engineVersion = state.engineVersion.take(32),
+                        ),
+                    )
                 }
             }
         }

@@ -4,6 +4,7 @@ import com.cryptoradar.app.domain.model.CandlePoint
 import com.cryptoradar.app.domain.model.CapBindReason
 import com.cryptoradar.app.domain.model.S1PlusCalculationOutput
 import com.cryptoradar.app.domain.model.S1PlusPersistedState
+import com.cryptoradar.app.domain.model.SigmaEffBasis
 import com.cryptoradar.app.domain.model.TrendVolPositionCap
 import kotlin.math.abs
 import kotlin.math.ln
@@ -37,7 +38,9 @@ import kotlin.math.sqrt
  */
 object UnifiedTrendVolEngine {
 
-    const val ENGINE_VERSION = "S1_PLUS_V2_1"
+    const val ENGINE_VERSION = "S1_PLUS_V2_2"
+    /** 2.1 state is compatible because the formulas are unchanged; unknown states are ignored. */
+    val COMPATIBLE_STATE_VERSIONS = setOf("", "S1_PLUS_V2_1", ENGINE_VERSION)
     const val DEFAULT_TARGET_VOL = 0.40
     val SUPPORTED_TARGET_VOLS: List<Double> = listOf(0.10, 0.30, 0.40, 0.60)
     const val MIN_CLOSED_CANDLES = 60
@@ -77,8 +80,17 @@ object UnifiedTrendVolEngine {
         targetVol: Double = DEFAULT_TARGET_VOL,
         nowMillis: Long = System.currentTimeMillis(),
     ): S1PlusCalculationOutput? {
+        // App 2.2 strict input validation: non-finite/non-positive prices, non-positive
+        // timestamps or out-of-order/duplicate bars never produce a valid reference cap.
+        if (candles.any { !it.close.isFinite() || it.close <= 0.0 || it.timestampMillis <= 0L }) return null
+        for (i in 1 until candles.size) {
+            if (candles[i].timestampMillis <= candles[i - 1].timestampMillis) return null
+        }
         val closed = PitMarketNormalizer.filterClosedDailyBars(candles, nowMillis)
         if (closed.size < MIN_CLOSED_CANDLES) return null
+        val compatibleState = persistedState.takeIf {
+            it.engineVersion in COMPATIBLE_STATE_VERSIONS
+        } ?: S1PlusPersistedState()
 
         val closes = closed.map { it.close }
         val ema20 = ema(closes, EMA_FAST_PERIOD) ?: return null
@@ -91,12 +103,24 @@ object UnifiedTrendVolEngine {
 
         val ewma14 = annualizedEwmaVolatility(logReturns, EWMA_PERIOD)
         val rs20 = annualizedRogersSatchellVolatility(closed.takeLast(RS_WINDOW))
+        val sigmaBasis: SigmaEffBasis
         val sigmaEff = when {
-            rs20 != null && rs20 > 0.0 && ewma14 != null && ewma14 > 0.0 ->
+            rs20 != null && rs20 > 0.0 && ewma14 != null && ewma14 > 0.0 -> {
+                sigmaBasis = SigmaEffBasis.HYBRID_RS20_EWMA14
                 max(rv30, 0.5 * ewma14 + 0.5 * rs20)
-            rs20 != null && rs20 > 0.0 -> max(rv30, rs20)
-            ewma14 != null && ewma14 > 0.0 -> max(rv30, ewma14)
-            else -> rv30
+            }
+            rs20 != null && rs20 > 0.0 -> {
+                sigmaBasis = SigmaEffBasis.RV30_WITH_RS20
+                max(rv30, rs20)
+            }
+            ewma14 != null && ewma14 > 0.0 -> {
+                sigmaBasis = SigmaEffBasis.RV30_WITH_EWMA14
+                max(rv30, ewma14)
+            }
+            else -> {
+                sigmaBasis = SigmaEffBasis.RV30_ONLY
+                rv30
+            }
         }
         if (!sigmaEff.isFinite() || sigmaEff <= 0.0) return null
 
@@ -105,7 +129,7 @@ object UnifiedTrendVolEngine {
         val trendUp = when {
             emaDiffRatio > HYSTERESIS_BAND -> true
             emaDiffRatio < -HYSTERESIS_BAND -> false
-            else -> persistedState.lastTrendUp ?: (emaDiffRatio > 0.0)
+            else -> compatibleState.lastTrendUp ?: (emaDiffRatio > 0.0)
         }
 
         val macroSma200 = if (closes.size >= MACRO_SMA_PERIOD) {
@@ -121,7 +145,7 @@ object UnifiedTrendVolEngine {
         }
 
         val brakeUntil = detectLatestLaggedTailBrakeUntil(closed, logReturns)
-        val persistedBrakeUntil = persistedState.tailBrakeUntilMillis?.takeIf { it > nowMillis }
+        val persistedBrakeUntil = compatibleState.tailBrakeUntilMillis?.takeIf { it > nowMillis }
         val activeBrakeUntil = listOfNotNull(brakeUntil, persistedBrakeUntil)
             .filter { it > nowMillis }
             .maxOrNull()
@@ -151,6 +175,8 @@ object UnifiedTrendVolEngine {
             sigmaEwma14 = ewma14,
             sigmaRs20 = rs20,
             sigmaEff = sigmaEff,
+            sigmaBasis = sigmaBasis,
+            stateEngineVersion = ENGINE_VERSION,
             emaDiffRatio = emaDiffRatio,
             inHysteresisBand = inHysteresis,
             macroSma200 = macroSma200,
@@ -169,6 +195,7 @@ object UnifiedTrendVolEngine {
             updatedState = S1PlusPersistedState(
                 lastTrendUp = trendUp,
                 tailBrakeUntilMillis = activeBrakeUntil,
+                engineVersion = ENGINE_VERSION,
             ),
         )
     }

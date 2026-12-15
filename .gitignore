@@ -21,6 +21,7 @@ keystore.properties
 # ---- large binaries: keep the signed release APK, drop debug builds ----------------
 *.apk
 !/CryptoRadar_2.1/RELEASE/apk/app-release.apk
+!/CryptoRadar_2.2/RELEASE/apk/app-release.apk
 *.zip
 *.jar
 !gradle/wrapper/gradle-wrapper.jar

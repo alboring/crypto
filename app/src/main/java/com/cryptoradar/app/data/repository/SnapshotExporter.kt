@@ -21,18 +21,24 @@ object SnapshotExporter {
     data class ExportResult(val csvPath: String, val jsonPath: String, val chooser: Intent)
     private data class ExportFiles(val csvFile: File, val jsonFile: File)
 
-    fun writeAndShare(context: Context, csv: String, json: String): ExportResult {
+    fun writeAndShare(
+        context: Context,
+        csv: String,
+        json: String,
+        prefix: String = "snapshots",
+        chooserTitle: String = "导出实盘信号快照",
+    ): ExportResult {
         val internalDir = File(context.filesDir, EXPORT_DIR)
         val externalDir = context.getExternalFilesDir(null)?.let { File(it, EXPORT_DIR) }
             ?.takeIf { directory -> try { ensureDirectory(directory) } catch (_: Exception) { false } }
         val suffix = "${System.currentTimeMillis()}_${UUID.randomUUID()}"
         val files = if (externalDir == null) {
-            writeFiles(internalDir, suffix, csv, json)
+            writeFiles(internalDir, suffix, csv, json, prefix)
         } else {
             try {
-                writeFiles(externalDir, suffix, csv, json)
+                writeFiles(externalDir, suffix, csv, json, prefix)
             } catch (_: Exception) {
-                writeFiles(internalDir, suffix, csv, json)
+                writeFiles(internalDir, suffix, csv, json, prefix)
             }
         }
         val csvFile = files.csvFile
@@ -47,7 +53,7 @@ object SnapshotExporter {
             putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(send, "导出实盘信号快照").apply {
+        val chooser = Intent.createChooser(send, chooserTitle).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         return ExportResult(csvFile.absolutePath, jsonFile.absolutePath, chooser)
@@ -56,10 +62,17 @@ object SnapshotExporter {
     private fun ensureDirectory(directory: File): Boolean =
         (directory.isDirectory || directory.mkdirs()) && directory.canWrite()
 
-    private fun writeFiles(directory: File, suffix: String, csv: String, json: String): ExportFiles {
+    private fun writeFiles(
+        directory: File,
+        suffix: String,
+        csv: String,
+        json: String,
+        prefix: String = "snapshots",
+    ): ExportFiles {
         if (!ensureDirectory(directory)) throw IOException("无法创建快照导出目录")
-        val csvFile = File(directory, "crypto_radar_snapshots_$suffix.csv")
-        val jsonFile = File(directory, "crypto_radar_snapshots_$suffix.json")
+        val safePrefix = prefix.filter { it.isLetterOrDigit() || it == '_' }.ifBlank { "snapshots" }
+        val csvFile = File(directory, "crypto_radar_${safePrefix}_$suffix.csv")
+        val jsonFile = File(directory, "crypto_radar_${safePrefix}_$suffix.json")
         writePairAtomically(directory, csvFile, csv, jsonFile, json)
         return ExportFiles(csvFile, jsonFile)
     }

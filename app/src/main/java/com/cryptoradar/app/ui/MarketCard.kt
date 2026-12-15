@@ -616,6 +616,17 @@ private fun ExpandedMarketDetails(
                 .fillMaxWidth()
                 .height(220.dp),
         )
+        val quality = market.dataQuality
+        if (quality != null && !quality.isUsableForSizing) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "数据质量受限：" + quality.summaryText +
+                    " · S1+ 暂停更新并保留上次有效参考（不自动清零、不清仓）",
+                style = MaterialTheme.typography.labelSmall,
+                color = RadarAmber,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
         market.trendVolPositionCap?.let { cap ->
             Spacer(Modifier.height(10.dp))
             TrendVolPositionRow(cap = cap)

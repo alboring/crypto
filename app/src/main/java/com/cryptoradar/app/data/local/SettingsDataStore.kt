@@ -79,6 +79,12 @@ interface SettingsRepository {
     /** Merges per-symbol S1+ hysteresis / tail-brake memory into local preferences. */
     suspend fun updateS1States(states: Map<String, S1PlusPersistedState>)
 
+    /** App 2.2: optional local per-symbol position amounts (USDT), never fetched from an exchange. */
+    suspend fun updateAssetPositions(positions: Map<String, Double>)
+
+    /** Explicit local opt-in allowing a position above the entered total budget. */
+    suspend fun updateAllowOverBudgetPosition(allow: Boolean)
+
     suspend fun lastBottomAlertTimestamp(symbol: String): Long?
 
     suspend fun recordBottomAlertTimestamp(symbol: String, timestampMillis: Long)
@@ -168,6 +174,11 @@ class DataStoreSettingsRepository(
             val accountRegion = OkxAccountRegion.fromWire(preferences[Keys.OKX_ACCOUNT_REGION])
             val fillMode = ExecutionFillMode.fromWire(preferences[Keys.EXECUTION_FILL_MODE])
             val s1States = decodeS1States(preferences[Keys.S1_STATES])
+            val assetPositions = SettingsSanitizer.normalizeAssetPositions(
+                decodeAssetPositions(preferences[Keys.ASSET_POSITIONS_JSON]),
+            )
+            val allowOverBudget = preferences[Keys.ALLOW_OVER_BUDGET_POSITION] ?: false
+            val positionUpdatedAt = preferences[Keys.LOCAL_POSITION_UPDATED_AT]?.takeIf { it > 0L }
 
             CryptoRadarSettings(
                 monitoredSymbols = symbols,
@@ -192,6 +203,9 @@ class DataStoreSettingsRepository(
                 okxAccountRegion = accountRegion,
                 executionFillMode = fillMode,
                 s1States = s1States,
+                assetPositionUsdt = assetPositions,
+                allowOverBudgetPosition = allowOverBudget,
+                localPositionUpdatedAtMillis = positionUpdatedAt,
             )
         }
 
@@ -289,12 +303,25 @@ class DataStoreSettingsRepository(
         dataStore.edit {
             if (pct == null) it.remove(Keys.POSITION_PERCENT) else it[Keys.POSITION_PERCENT] = pct
             if (cost == null) it.remove(Keys.AVERAGE_COST_USDT) else it[Keys.AVERAGE_COST_USDT] = cost
+            it[Keys.LOCAL_POSITION_UPDATED_AT] = System.currentTimeMillis()
         }
     }
 
     override suspend fun updatePositionBudget(totalBudgetUsdt: Double?, positionUsdt: Double?) {
         val budget = SettingsSanitizer.normalizeBudgetUsdt(totalBudgetUsdt)
         val position = SettingsSanitizer.normalizePositionUsdt(positionUsdt)
+        val current = dataStore.data.catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }.first()
+        val allowOver = current[Keys.ALLOW_OVER_BUDGET_POSITION] ?: false
+        val existingAssets = SettingsSanitizer.normalizeAssetPositions(
+            decodeAssetPositions(current[Keys.ASSET_POSITIONS_JSON]),
+        )
+        if (!SettingsSanitizer.isPositionWithinBudget(budget, position, existingAssets, allowOver)) {
+            // Invalid local input is rejected at the storage boundary; the UI already
+            // shows an explicit validation error before calling here.
+            return
+        }
         val derivedPercent = if (budget != null && position != null) {
             (position / budget * 100.0).coerceIn(0.0, CryptoRadarSettings.MAX_POSITION_PERCENT)
         } else {
@@ -309,6 +336,40 @@ class DataStoreSettingsRepository(
             if (derivedPercent != null) {
                 it[Keys.POSITION_PERCENT] = derivedPercent
             }
+            it[Keys.LOCAL_POSITION_UPDATED_AT] = System.currentTimeMillis()
+        }
+    }
+
+    override suspend fun updateAssetPositions(positions: Map<String, Double>) {
+        val normalized = SettingsSanitizer.normalizeAssetPositions(positions)
+        val current = dataStore.data.catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }.first()
+        val budget = SettingsSanitizer.normalizeBudgetUsdt(current[Keys.TOTAL_BUDGET_USDT])
+        val allowOver = current[Keys.ALLOW_OVER_BUDGET_POSITION] ?: false
+        if (!SettingsSanitizer.isPositionWithinBudget(budget, null, normalized, allowOver)) return
+        val sum = normalized.values.sum()
+        dataStore.edit { prefs ->
+            if (normalized.isEmpty()) {
+                prefs.remove(Keys.ASSET_POSITIONS_JSON)
+            } else {
+                prefs[Keys.ASSET_POSITIONS_JSON] = JSONObject().apply {
+                    normalized.forEach { (symbol, value) -> put(symbol, value) }
+                }.toString()
+            }
+            if (sum > 0.0) {
+                prefs[Keys.POSITION_USDT] = sum
+                val derived = budget?.let { (sum / it * 100.0).coerceIn(0.0, CryptoRadarSettings.MAX_POSITION_PERCENT) }
+                if (derived != null) prefs[Keys.POSITION_PERCENT] = derived
+            }
+            prefs[Keys.LOCAL_POSITION_UPDATED_AT] = System.currentTimeMillis()
+        }
+    }
+
+    override suspend fun updateAllowOverBudgetPosition(allow: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.ALLOW_OVER_BUDGET_POSITION] = allow
+            prefs[Keys.LOCAL_POSITION_UPDATED_AT] = System.currentTimeMillis()
         }
     }
 
@@ -512,11 +573,35 @@ class DataStoreSettingsRepository(
                 } else {
                     null
                 }
+                val engine = if (item.has("engine") && !item.isNull("engine")) {
+                    item.optString("engine").takeIf { it.isNotBlank() }
+                } else {
+                    "S1_PLUS_V2_1"
+                }
                 if (trend != null || until != null) {
-                    decoded[rawKey] = S1PlusPersistedState(lastTrendUp = trend, tailBrakeUntilMillis = until)
+                    decoded[rawKey] = S1PlusPersistedState(
+                        lastTrendUp = trend,
+                        tailBrakeUntilMillis = until,
+                        engineVersion = engine.orEmpty(),
+                    )
                 }
             }
             SettingsSanitizer.normalizeS1States(decoded)
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun decodeAssetPositions(rawJson: String?): Map<String, Double> {
+        if (rawJson.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val root = JSONObject(rawJson)
+            val out = mutableMapOf<String, Double>()
+            val keys = root.keys()
+            while (keys.hasNext()) {
+                val rawKey = keys.next()
+                val value = root.optDouble(rawKey, Double.NaN)
+                if (value.isFinite() && value > 0.0) out[rawKey] = value
+            }
+            SettingsSanitizer.normalizeAssetPositions(out)
         }.getOrDefault(emptyMap())
     }
 
@@ -526,7 +611,8 @@ class DataStoreSettingsRepository(
                 symbol,
                 JSONObject()
                     .put("trend", state.lastTrendUp ?: JSONObject.NULL)
-                    .put("until", state.tailBrakeUntilMillis ?: JSONObject.NULL),
+                    .put("until", state.tailBrakeUntilMillis ?: JSONObject.NULL)
+                    .put("engine", state.engineVersion),
             )
         }
     }.toString()
@@ -568,6 +654,9 @@ class DataStoreSettingsRepository(
         val OKX_ACCOUNT_REGION = stringPreferencesKey("okx_account_region")
         val EXECUTION_FILL_MODE = stringPreferencesKey("execution_fill_mode")
         val S1_STATES = stringPreferencesKey("s1_states_json")
+        val ASSET_POSITIONS_JSON = stringPreferencesKey("asset_positions_json")
+        val ALLOW_OVER_BUDGET_POSITION = androidx.datastore.preferences.core.booleanPreferencesKey("allow_over_budget_position")
+        val LOCAL_POSITION_UPDATED_AT = longPreferencesKey("local_position_updated_at")
 
         fun bottomAlertKey(symbol: String) = longPreferencesKey("bottom_alert_at_$symbol")
 
