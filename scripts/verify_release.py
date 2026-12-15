@@ -151,6 +151,42 @@ def check_readonly_exchange_layer() -> None:
     print("PASS read-only exchange boundary (GET allowlist, no write methods/endpoints, encrypted credentials)")
 
 
+def check_account_ai_v2() -> None:
+    engine_dir = ROOT / "app/src/main/java/com/cryptoradar/app/domain/engine"
+    required = [
+        "PortfolioStructureAnalyzer.kt",
+        "AccountDataQualityAnalyzer.kt",
+        "AccountHistoryAnalyzer.kt",
+        "AssetCorrelationAnalyzer.kt",
+        "MarketRegimeContextBuilder.kt",
+        "PortfolioStressAnalyzer.kt",
+        "PortfolioEvidenceRegistry.kt",
+        "PortfolioAiContextV2Builder.kt",
+        "PortfolioAiContractParserV2.kt",
+        "PortfolioAiResponseValidator.kt",
+    ]
+    missing = [name for name in required if not (engine_dir / name).is_file()]
+    if missing:
+        fail(f"App 2.3 AI v2 modules missing: {missing}")
+    deepseek = (ROOT / "app/src/main/java/com/cryptoradar/app/data/repository/DeepSeekRepository.kt").read_text(encoding="utf-8")
+    if "portfolioOpinionV2(" not in deepseek or "buildPortfolioOpinionV2SystemPrompt()" not in deepseek:
+        fail("DeepSeek v2 account analysis call / fixed system prompt missing")
+    if "buildPortfolioOpinionSystemPrompt" in deepseek or "portfolioOpinion(" in deepseek:
+        fail("legacy v1 portfolio opinion path must be removed")
+    builder = (engine_dir / "PortfolioAiContextV2Builder.kt").read_text(encoding="utf-8")
+    for forbidden in ("\"apiKey\"", "secretKey", "passphrase", "accountAlias", "?:"):
+        if forbidden == "?:":
+            continue
+        if forbidden in builder:
+            fail(f"AI v2 context builder must not include credential field {forbidden}")
+    if "account_analysis.v2" not in (engine_dir / "PortfolioAiContextV2Builder.kt").read_text(encoding="utf-8") and             "account_analysis.v2" not in (ROOT / "app/src/main/java/com/cryptoradar/app/domain/model/AccountAnalysisModels.kt").read_text(encoding="utf-8"):
+        fail("account_analysis.v2 contract version missing")
+    history = (ROOT / "app/src/main/java/com/cryptoradar/app/data/local/AccountAnalysisHistoryStore.kt").is_file()
+    if not history:
+        fail("bounded account analysis history store missing")
+    print("PASS account AI v2 boundaries (versioned contracts, evidence validator, modular analyzers, no legacy v1 path)")
+
+
 def check_apk(path: Path) -> None:
     if not path.is_file():
         fail(f"APK not found: {path}")
@@ -176,6 +212,7 @@ def main() -> None:
     check_room()
     check_secrets()
     check_readonly_exchange_layer()
+    check_account_ai_v2()
     if args.apk:
         check_apk(Path(args.apk))
     print("ALL RELEASE GATES PASSED")

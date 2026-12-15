@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,13 +33,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cryptoradar.app.domain.engine.PortfolioAiContextBuilder
+import com.cryptoradar.app.domain.model.AccountAnalysisOverallStatus
+import com.cryptoradar.app.domain.model.AccountAnalysisPreview
+import com.cryptoradar.app.domain.model.AccountAnalysisResult
+import com.cryptoradar.app.domain.model.AccountAnalysisState
 import com.cryptoradar.app.domain.model.AccountConnectionState
-import com.cryptoradar.app.domain.model.AccountDataSource
+import com.cryptoradar.app.domain.model.AccountDataQualityStatus
 import com.cryptoradar.app.domain.model.AccountFreshness
 import com.cryptoradar.app.domain.model.AccountRiskReport
 import com.cryptoradar.app.domain.model.AccountRiskState
-import com.cryptoradar.app.domain.model.PortfolioAiContext
-import com.cryptoradar.app.domain.model.PortfolioOpinionState
+import com.cryptoradar.app.domain.model.AiKeyFindingV2
+import com.cryptoradar.app.domain.model.AnalysisConfidence
+import com.cryptoradar.app.domain.model.AnalysisEvidenceItem
+import com.cryptoradar.app.domain.model.AnalysisSeverity
+import com.cryptoradar.app.domain.model.EvidenceRegistry
 import com.cryptoradar.app.domain.model.RiskAction
 import com.cryptoradar.app.ui.components.RadarCardTitle
 import com.cryptoradar.app.ui.components.RadarIcon
@@ -66,9 +74,22 @@ private fun fmtQty(value: Double): String = when {
 }
 private fun fmtTime(millis: Long?): String =
     if (millis == null || millis <= 0L) "—"
-    else SimpleDateFormat("MM-dd HH:mm:ss", Locale.CHINA).format(Date(millis))
+    else SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(millis))
 
-/** App 2.3 overview: account equity, portfolio risk, allocation, AI opinion, exceptions only. */
+private fun statusTone(status: AccountAnalysisOverallStatus) = when (status) {
+    AccountAnalysisOverallStatus.NORMAL -> RadarEmerald
+    AccountAnalysisOverallStatus.ATTENTION -> RadarAmber
+    AccountAnalysisOverallStatus.HIGH_RISK -> RadarCrash
+    AccountAnalysisOverallStatus.DATA_HOLD -> RadarAmber
+}
+
+private fun severityTone(severity: AnalysisSeverity) = when (severity) {
+    AnalysisSeverity.CRITICAL, AnalysisSeverity.HIGH -> RadarCrash
+    AnalysisSeverity.MEDIUM -> RadarAmber
+    AnalysisSeverity.LOW -> RadarTextSecondary
+}
+
+/** App 2.3 AI v2 overview: equity, risk summary, allocation, validated account analysis, exceptions only. */
 @Composable
 fun OverviewScreen(
     uiState: RadarUiState,
@@ -76,7 +97,9 @@ fun OverviewScreen(
     onRefreshAccount: () -> Unit,
     onConnectAccountEntry: () -> Unit,
     onOpenAiSettings: () -> Unit,
-    onRequestPortfolioOpinion: (PortfolioAiContext) -> Unit,
+    onPrepareAccountAnalysis: ((AccountAnalysisPreview?, String?) -> Unit) -> Unit = { ready -> ready(null, "分析入口不可用") },
+    onConfirmAccountAnalysis: (String) -> Unit = {},
+    onCancelAccountAnalysisPreview: () -> Unit = {},
     onOpenSymbol: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -84,8 +107,8 @@ fun OverviewScreen(
     val snapshot = uiState.accountSnapshot
     val connected = uiState.accountHasCredentials
     val freshness = uiState.accountFreshness
-    var previewContext by remember { mutableStateOf<PortfolioAiContext?>(null) }
-    var showEvidence by rememberSaveable { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<AccountAnalysisPreview?>(null) }
+    var previewError by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -101,9 +124,7 @@ fun OverviewScreen(
                     color = RadarTextPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                if (connected) {
-                    TextButton(onClick = onRefreshAccount) { Text("刷新") }
-                }
+                if (connected) TextButton(onClick = onRefreshAccount) { Text("刷新") }
             }
         }
 
@@ -156,15 +177,6 @@ fun OverviewScreen(
                         fontWeight = FontWeight.Bold,
                         color = RadarTextPrimary,
                     )
-                    if (snapshot != null && snapshot.unpricedAssetCount == 0 && snapshot.completeness ==
-                        com.cryptoradar.app.domain.model.ValuationCompleteness.COMPLETE && !snapshot.hasExcludedParts
-                    ) {
-                        Text(
-                            "24h 变化：—（需累计 24 小时快照）",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = RadarTextSecondary,
-                        )
-                    }
                     snapshot?.notice?.let { notice ->
                         Text(
                             notice + " · 未估值资产不按 0 计，已估值合计不代表完整净值",
@@ -177,9 +189,7 @@ fun OverviewScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = onConnectAccountEntry) { Text("账户连接") }
-                        if (!connected) {
-                            Button(onClick = onRefreshAccount) { Text("刷新行情") }
-                        }
+                        if (!connected) Button(onClick = onRefreshAccount) { Text("刷新行情") }
                     }
                 } else {
                     Text(
@@ -207,10 +217,7 @@ fun OverviewScreen(
             RadarSurface {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadarCardTitle("组合风险", modifier = Modifier.weight(1f))
-                    RadarPill(
-                        text = state?.label ?: "暂无数据",
-                        tone = stateColor,
-                    )
+                    RadarPill(text = state?.label ?: "暂无数据", tone = stateColor)
                 }
                 Text(
                     "数据来源：${report?.dataSource?.label ?: uiState.accountDataSource.label}",
@@ -251,12 +258,7 @@ fun OverviewScreen(
 
         // C. Asset allocation list
         item(key = "allocation_header") {
-            Text(
-                "资产配置",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = RadarTextPrimary,
-            )
+            Text("资产配置", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = RadarTextPrimary)
         }
         if (report == null || report.assets.isEmpty()) {
             item(key = "allocation_empty") {
@@ -287,21 +289,12 @@ fun OverviewScreen(
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                row.symbol,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = RadarTextPrimary,
-                            )
+                            Text(row.symbol, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = RadarTextPrimary)
                             Spacer(Modifier.width(8.dp))
                             if (row.isCashReserve) {
                                 RadarPill("现金/稳定币", RadarTextSecondary)
                             } else if (asset != null) {
-                                Text(
-                                    fmtQty(asset.quantity),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = RadarTextSecondary,
-                                )
+                                Text(fmtQty(asset.quantity), style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
                             }
                         }
                         Text(
@@ -325,21 +318,28 @@ fun OverviewScreen(
             }
         }
 
-        // D. AI portfolio opinion
-        item(key = "portfolio_ai") {
-            PortfolioOpinionCard(
-                opinionState = uiState.portfolioOpinion,
+        // D. AI v2 account analysis
+        item(key = "account_analysis") {
+            AccountAnalysisCard(
+                state = uiState.accountAnalysis,
+                currentSnapshotId = uiState.accountSnapshotId,
                 report = report,
+                connected = connected,
                 consent = uiState.settings.accountAiConsent,
                 hasApiKey = uiState.settings.deepseekApiKey.isNotBlank(),
-                stale = report?.stale == true,
+                stale = freshness == AccountFreshness.STALE || report?.stale == true,
+                externalError = previewError,
                 onOpenAiSettings = onOpenAiSettings,
                 onAnalyze = {
-                    val context = PortfolioAiContextBuilder.build(snapshot, report, System.currentTimeMillis())
-                    if (context != null) previewContext = context
+                    previewError = null
+                    onPrepareAccountAnalysis { prepared, error ->
+                        if (prepared != null) {
+                            preview = prepared
+                        } else {
+                            previewError = error
+                        }
+                    }
                 },
-                showEvidence = showEvidence,
-                onToggleEvidence = { showEvidence = !showEvidence },
             )
         }
 
@@ -363,23 +363,27 @@ fun OverviewScreen(
         }
     }
 
-    previewContext?.let { context ->
-        val incomplete = context.unpricedAssetCount > 0 || report?.riskState == AccountRiskState.DATA_HOLD
+    preview?.let { prepared ->
         AlertDialog(
-            onDismissRequest = { previewContext = null },
-            title = { Text("确认发送组合摘要") },
+            onDismissRequest = {
+                preview = null
+                onCancelAccountAnalysisPreview()
+            },
+            title = { Text(if (prepared.dataQualityStatus == AccountDataQualityStatus.HOLD) "确认发送受限摘要" else "确认发送账户摘要") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        "以下摘要将发送给你配置的 AI 服务商；不含 API Key、账户 UID、Secret、Passphrase 或订单 ID。",
+                        "以下摘要将发送给你配置的 AI 服务商；不含 API Key、账户 UID、Secret、Passphrase、别名或订单号。",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    context.previewLines.forEach { line ->
+                    prepared.previewLines.forEach { line ->
                         Text(line, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp))
                     }
-                    if (incomplete) {
+                    if (prepared.requiresPartialConfirm) {
                         Text(
-                            "数据不完整（存在未估值资产或数据暂停），AI 结论只作限制说明，不构成加仓方向。",
+                            if (prepared.dataQualityStatus == AccountDataQualityStatus.HOLD)
+                                "数据质量暂停：AI 只能说明数据限制与盲区，不得给出确定性组合结论。"
+                            else "数据不完整（含未估值资产/历史或联动样本不足）：AI 结论将受限，不构成确定性方向。",
                             style = MaterialTheme.typography.labelSmall,
                             color = RadarAmber,
                         )
@@ -388,11 +392,16 @@ fun OverviewScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    previewContext = null
-                    onRequestPortfolioOpinion(context)
-                }) { Text(if (incomplete) "仍要发送（部分数据）" else "确认发送") }
+                    preview = null
+                    onConfirmAccountAnalysis(prepared.previewId)
+                }) { Text(if (prepared.requiresPartialConfirm) "仍要发送（受限数据）" else "确认发送") }
             },
-            dismissButton = { TextButton(onClick = { previewContext = null }) { Text("取消") } },
+            dismissButton = {
+                TextButton(onClick = {
+                    preview = null
+                    onCancelAccountAnalysisPreview()
+                }) { Text("取消") }
+            },
         )
     }
 }
@@ -401,38 +410,39 @@ fun OverviewScreen(
 private fun RiskMetric(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
-        Text(
-            value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = RadarTextPrimary,
-        )
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = RadarTextPrimary)
     }
 }
 
 @Composable
-private fun PortfolioOpinionCard(
-    opinionState: PortfolioOpinionState,
+private fun AccountAnalysisCard(
+    state: AccountAnalysisState,
+    currentSnapshotId: String?,
     report: AccountRiskReport?,
+    connected: Boolean,
     consent: Boolean,
     hasApiKey: Boolean,
     stale: Boolean,
+    externalError: String?,
     onOpenAiSettings: () -> Unit,
     onAnalyze: () -> Unit,
-    showEvidence: Boolean,
-    onToggleEvidence: () -> Unit,
 ) {
+    var expandedFindingId by remember { mutableStateOf<String?>(null) }
+    var showFullDetail by remember { mutableStateOf(false) }
+    val result = state.result
     RadarSurface {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RadarIcon(kind = RadarIconKind.Spark, tint = RadarClayAccent, plate = true)
             Spacer(Modifier.width(8.dp))
-            RadarCardTitle("AI 组合意见", modifier = Modifier.weight(1f))
+            RadarCardTitle("账户分析", modifier = Modifier.weight(1f))
+            result?.let { RadarPill(it.overallStatus.label, statusTone(it.overallStatus)) }
         }
         Text(
-            "只解释组合风险，不修改模型、不控制账户、不执行交易。",
+            "只解释结构、变化、联动、压力与盲区；不修改模型、不控制账户、不执行交易。",
             style = MaterialTheme.typography.labelSmall,
             color = RadarTextSecondary,
         )
+        val errorText = externalError ?: state.error
         when {
             !consent -> {
                 Text("未开启账户分析授权，默认不上传任何账户数据。", style = MaterialTheme.typography.bodySmall, color = RadarTextSecondary)
@@ -442,86 +452,222 @@ private fun PortfolioOpinionCard(
                 Text("尚未配置 AI 服务 API Key。", style = MaterialTheme.typography.bodySmall, color = RadarTextSecondary)
                 OutlinedButton(onClick = onOpenAiSettings, modifier = Modifier.fillMaxWidth()) { Text("去配置 AI 服务") }
             }
-            opinionState.isAnalyzing -> {
+            state.isAnalyzing -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.height(16.dp).width(16.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
-                    Text("正在分析组合…", style = MaterialTheme.typography.bodySmall, color = RadarTextSecondary)
+                    Text("正在分析账户…", style = MaterialTheme.typography.bodySmall, color = RadarTextSecondary)
                 }
+                errorText?.let { Text("分析失败：$it", style = MaterialTheme.typography.bodySmall, color = RadarCrash) }
             }
-            opinionState.opinion != null -> {
-                val opinion = opinionState.opinion
-                val outdated = report != null && opinionState.inputSnapshotAtMillis != report.snapshotAtMillis
+            result != null -> {
+                val outdated = currentSnapshotId != null && result.inputSnapshotId != currentSnapshotId
                 if (outdated) {
                     Text(
-                        "旧结论：输入快照时间 ${fmtTime(opinionState.inputSnapshotAtMillis)} 早于当前账户快照 ${fmtTime(report?.snapshotAtMillis)}，不代表当前状态。",
+                        "旧结论：分析绑定快照 ${fmtTime(result.snapshotAtMillis)} 早于当前账户快照，不代表当前状态。",
                         style = MaterialTheme.typography.labelSmall,
                         color = RadarAmber,
                     )
                 }
                 Text(
-                    opinion.overallAssessment,
+                    result.executiveSummary,
                     style = MaterialTheme.typography.bodyMedium,
                     color = RadarTextPrimary,
                     fontWeight = FontWeight.SemiBold,
                 )
-                opinion.topRisks.take(3).forEach { risk ->
+                result.keyFindings.take(3).forEach { finding ->
+                    val expanded = expandedFindingId == finding.findingId
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            "· ${risk.claim}（${risk.severity}）",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = RadarAmber,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        if (showEvidence) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadarPill("${finding.severity.label} · ${finding.confidence.label}置信", severityTone(finding.severity))
+                            Spacer(Modifier.width(6.dp))
                             Text(
-                                "依据：${risk.reasoning} · 证据字段：${risk.evidenceFields.joinToString("、")} · 改变条件：${risk.whatWouldChangeThisView}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = RadarTextSecondary,
+                                finding.title,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = RadarTextPrimary,
+                                modifier = Modifier.weight(1f),
                             )
+                            TextButton(onClick = { expandedFindingId = if (expanded) null else finding.findingId }) {
+                                Text(if (expanded) "收起依据" else "查看依据", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Text(finding.claim, style = MaterialTheme.typography.bodySmall, color = RadarTextPrimary)
+                        if (expanded) {
+                            EvidenceDetailBlock(finding, result.evidenceRegistry)
                         }
                     }
                 }
-                if (showEvidence) {
-                    (opinion.allocationObservations + opinion.counterEvidence + opinion.dataLimitations).forEach { line ->
-                        Text("· $line", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
-                    }
+                result.correctionNotes.firstOrNull()?.let { note ->
+                    Text("置信度校正：$note", style = MaterialTheme.typography.labelSmall, color = RadarAmber)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                val limitationsLine = result.dataLimitations.take(2)
+                if (limitationsLine.isNotEmpty()) {
                     Text(
-                        "模型 ${opinionState.model.ifBlank { "AI" }} · 生成 ${fmtTime(opinionState.generatedAtMillis)} · 输入快照 ${fmtTime(opinionState.inputSnapshotAtMillis)} · 置信度 ${opinion.confidence}",
+                        "数据限制：" + limitationsLine.joinToString("；") +
+                            if (result.dataLimitations.size > 2) " 等 ${result.dataLimitations.size} 项" else "",
                         style = MaterialTheme.typography.labelSmall,
                         color = RadarTextSecondary,
-                        modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onToggleEvidence) { Text(if (showEvidence) "收起证据" else "查看证据") }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onAnalyze, enabled = !stale) { Text("重新分析") }
-                }
+                errorText?.let { Text("分析失败：$it", style = MaterialTheme.typography.bodySmall, color = RadarCrash) }
                 if (stale) {
                     Text("账户数据陈旧，暂停账户 AI 分析。", style = MaterialTheme.typography.labelSmall, color = RadarAmber)
                 }
+                Text(
+                    "数据状态 ${result.dataQualityStatus.label} · 快照 ${fmtTime(result.snapshotAtMillis)} · 分析 ${fmtTime(result.generatedAtMillis)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarTextSecondary,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { showFullDetail = true }, modifier = Modifier.weight(1f)) { Text("查看完整分析") }
+                    OutlinedButton(onClick = onAnalyze, enabled = !stale, modifier = Modifier.weight(1f)) { Text("重新分析") }
+                }
             }
             else -> {
-                opinionState.error?.let { error ->
-                    Text("分析失败：$error", style = MaterialTheme.typography.bodySmall, color = RadarCrash)
-                }
-                if (report == null || stale) {
+                errorText?.let { Text("分析失败：$it", style = MaterialTheme.typography.bodySmall, color = RadarCrash) }
+                if (!connected || report == null || stale) {
                     Text(
-                        if (stale) "账户数据陈旧，暂停账户 AI 分析。" else "暂无可分析的组合快照。",
+                        when {
+                            stale -> "账户数据陈旧，暂停账户 AI 分析。"
+                            !connected -> "连接 OKX 只读账户后可分析真实账户快照。"
+                            else -> "暂无可分析的账户快照。"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = RadarAmber,
                     )
                 } else {
-                    Text("点击后先展示将发送的摘要，经你确认才会调用 AI。", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
-                    Button(onClick = onAnalyze, modifier = Modifier.fillMaxWidth(), enabled = !stale) {
-                        Text("分析组合")
-                    }
+                    Text("先展示将发送的摘要，经你确认后才调用 AI；输出会经本地契约与证据校验。", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+                    Button(onClick = onAnalyze, modifier = Modifier.fillMaxWidth(), enabled = !stale) { Text("分析账户") }
                 }
             }
         }
     }
+    if (showFullDetail && result != null) {
+        AccountAnalysisDetailDialog(result = result, onDismiss = { showFullDetail = false })
+    }
 }
+
+@Composable
+private fun EvidenceDetailBlock(finding: AiKeyFindingV2, registry: EvidenceRegistry) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("风险路径：${finding.riskPath}", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+        finding.evidenceIds.forEach { id ->
+            val item = registry.find(id)
+            if (item != null) EvidenceLine(item)
+        }
+        finding.counterEvidenceIds.forEach { id ->
+            val item = registry.find(id)
+            if (item != null) {
+                Text(
+                    "反证：${item.label} ${item.valueDisplay} · ${fmtTime(item.asOfMillis)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarEmerald,
+                )
+            }
+        }
+        Text("观察条件：${finding.whatToWatch}", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+        Text("失效条件：${finding.invalidatedIf}", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+    }
+}
+
+@Composable
+private fun EvidenceLine(item: AnalysisEvidenceItem) {
+    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+            "证据：${item.label} · ${item.valueDisplay}" +
+                (if (item.unit.isNotBlank() && item.unit !in setOf("ratio", "USDT", "count")) " · ${item.unit}" else "") +
+                " · ${fmtTime(item.asOfMillis)} · ${item.source}",
+            style = MaterialTheme.typography.labelSmall,
+            color = RadarTextPrimary,
+        )
+        if (item.method.isNotBlank()) {
+            Text("口径：${item.method}", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+        }
+    }
+}
+
+@Composable
+private fun AccountAnalysisDetailDialog(result: AccountAnalysisResult, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("账户完整分析") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadarPill(result.overallStatus.label, statusTone(result.overallStatus))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "数据状态 ${result.dataQualityStatus.label} · 快照 ${fmtTime(result.snapshotAtMillis)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = RadarTextSecondary,
+                    )
+                }
+                Text(result.executiveSummary, style = MaterialTheme.typography.bodyMedium, color = RadarTextPrimary, fontWeight = FontWeight.SemiBold)
+                if (result.correctionNotes.isNotEmpty()) {
+                    DetailSectionTitle("本地校正")
+                    result.correctionNotes.forEach { Text("· $it", style = MaterialTheme.typography.labelSmall, color = RadarAmber) }
+                }
+                DetailSectionTitle("关键风险")
+                result.keyFindings.forEach { finding ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            "${finding.title}（${finding.severity.label} · ${finding.confidence.label}置信）",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = RadarTextPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(finding.claim, style = MaterialTheme.typography.bodySmall, color = RadarTextPrimary)
+                        EvidenceDetailBlock(finding, result.evidenceRegistry)
+                    }
+                }
+                DetailSectionTitle("账户结构")
+                Text(result.readthrough.structure, style = MaterialTheme.typography.bodySmall, color = RadarTextPrimary)
+                DetailSectionTitle("历史变化")
+                Text(result.readthrough.history, style = MaterialTheme.typography.bodySmall, color = RadarTextPrimary)
+                result.comparison?.let { cmp ->
+                    Text(cmp.note, style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+                    if (cmp.comparable) {
+                        if (cmp.newFindingTitles.isNotEmpty()) Text("新增发现：${cmp.newFindingTitles.joinToString("、")}", style = MaterialTheme.typography.labelSmall, color = RadarAmber)
+                        if (cmp.resolvedFindingTitles.isNotEmpty()) Text("已缓解/移除：${cmp.resolvedFindingTitles.joinToString("、")}", style = MaterialTheme.typography.labelSmall, color = RadarEmerald)
+                        if (cmp.severityChanges.isNotEmpty()) Text("等级变化：${cmp.severityChanges.joinToString("；")}", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+                    }
+                } ?: Text("暂无更早分析可比较", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary)
+                DetailSectionTitle("资产联动")
+                Text(result.readthrough.correlation, style = MaterialTheme.typography.bodySmall, color = RadarTextPrimary)
+                DetailSectionTitle("市场环境")
+                Text(result.readthrough.market, style = MaterialTheme.typography.bodySmall, color = RadarTextPrimary)
+                DetailSectionTitle("压力情景")
+                Text(result.readthrough.stress, style = MaterialTheme.typography.bodySmall, color = RadarTextPrimary)
+                if (result.counterEvidenceIds(registry = result.evidenceRegistry).isNotEmpty()) {
+                    DetailSectionTitle("反面证据")
+                    result.counterEvidenceIds(result.evidenceRegistry).forEach { item ->
+                        Text("· ${item.label}：${item.valueDisplay} · ${fmtTime(item.asOfMillis)}", style = MaterialTheme.typography.labelSmall, color = RadarEmerald)
+                    }
+                }
+                DetailSectionTitle("数据限制与盲区")
+                result.blindSpots.forEach { Text("· 盲区：$it", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary) }
+                result.dataLimitations.forEach { Text("· 限制：$it", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary) }
+                Text(
+                    "分析时间 ${fmtTime(result.generatedAtMillis)}；本结果只读，不修改评分、权重、预算或刹车状态。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarTextSecondary,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+    )
+}
+
+@Composable
+private fun DetailSectionTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = RadarTextPrimary)
+}
+
+private fun AccountAnalysisResult.counterEvidenceIds(registry: EvidenceRegistry): List<AnalysisEvidenceItem> =
+    keyFindings.flatMap { it.counterEvidenceIds }.distinct().mapNotNull { registry.find(it) }
 
 private val RadarClayAccent = com.cryptoradar.app.ui.theme.RadarClay

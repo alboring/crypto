@@ -626,3 +626,63 @@ AI 只读约束全部保持不变。完整交付记录见 `docs/2.3-实施方案
 
 - `Settings23Screen` 交易所账户页文案澄清：三项输入属于同一把只读 API Key（API Key 标识、Secret Key 签名密钥、Passphrase 创建时自设口令），不是三个 Key；移除账户别名输入框；仅填入 API Key 时提示缺少 Secret Key / Passphrase；提示旧 Key 若只剩 API Key 需在 OKX 重新创建仅勾选「读取」的 Key。
 - 无逻辑/存储/安全边界变更；补丁 APK SHA-256 `aa2c46228a6e4d3bf2ae12fd7e333058d6512413175dc4f56571c3bbf80a16e0`。
+
+### 6.10 App 2.3 AI v2 账户分析专项重构（versionCode 20 不变）
+
+本节为 App 2.3 不升版本的专项重构，取代 §6.9 中旧 `portfolioOpinion` 账户 AI 路径。四维权重/阈值、S1+ 公式、目标权重/风险预算/刹车阈值、只读/无写操作与凭据边界保持不变。详见 `docs/2.3-AI-v2-重构.md`。
+
+**已移除的旧 v1 路径**
+
+- 删除 `PortfolioAiContractParser.kt`、旧 `PortfolioAiContextBuilder.build`、`DeepSeekRepository.portfolioOpinion`、
+  `buildPortfolioOpinionSystemPrompt`、`PortfolioOpinionState` / 旧 `PortfolioAiOpinion` 等模型与旧
+  `RadarViewModel.requestPortfolioOpinion`。`PortfolioAiContextBuilder` 仅保留 `uiActionLabel` 供风险动作展示。
+
+**v2 数据能力与字段语义**
+
+- 所有数值 nullable + 状态：`AnalysisValueStatus = KNOWN / UNKNOWN / UNPRICED / STALE / EXCLUDED /
+  INSUFFICIENT_SAMPLE`；模块状态 `AnalysisModuleStatus = PASS / PARTIAL / INSUFFICIENT_SAMPLE / UNAVAILABLE / HOLD`；
+  数据质量 `AccountDataQualityStatus = PASS / PARTIAL / HOLD`；禁止缺失 `?: 0.0`。
+- `AccountSnapshotId`：`snap-<sha256前16hex>`，绑定接收时间/权益/未估值数/资产数量估值状态价格时间。
+- 结构 `PortfolioStructureAnalyzer`：最大单一资产权重、Top2/Top3、HHI、现金/稳定币权重、估值覆盖率（按项数）、
+  `CASH_LIKE/UNCLASSIFIED`；集中度只覆盖已估值资产并披露覆盖率；无已估值资产指标为 null。
+- 数据质量 `AccountDataQualityAnalyzer`：快照年龄≤120s/非未来、余额接口完整、源时间差≤300s、数量有限非负、
+  已估值资产价格时间≤45s/非未来、估值覆盖、排除部分、历史快照、相关性与市场检查；HOLD 优先于 PARTIAL。
+- 历史 `AccountHistoryAnalyzer`：最近/24h(±3h)/7d(±18h) 窗口；样本不足 `INSUFFICIENT_SAMPLE`；
+  分解 `(q1-q0)p0 + q0(p1-p0) + (q1-q0)(p1-p0)`，方法 `discrete_qty_price_cross_decomposition_v1`。
+- 相关性 `AssetCorrelationAnalyzer`：UTC 日线对数收益率 `log_return_close_to_close_1d_utc`、30 日窗口、
+  最少 20 对齐样本；缺失/错位资产列 `missingSymbols` 与覆盖率；ρ∈[-1,1]；明确历史/非因果。
+- 市场 `MarketRegimeContextBuilder`：逐资产价格/24h/四维分/趋势/波动率上限/刹车/质量/时间；缺失 UNAVAILABLE，
+  不用 BTC 替代；陈旧时评分/趋势置空。
+- 压力 `PortfolioStressAnalyzer`：风险资产 -10%/-20%、BTC -10%+其他 -5%、ρ≥0.70 高相关组 -15%
+  （相关性样本不足不估算金额）、稳定币脱锚 -5%、未估值资产单独未知敞口；声明非预测/非最大损失/非 VaR。
+- 证据 `PortfolioEvidenceRegistry`：唯一白名单 `E001...`，每条含字段路径/中文标签/展示值/数值/单位/状态/时间/来源/口径/模块。
+- 输入契约 `account_analysis.v2` 字段：`account, portfolio_structure, history, correlation, market_context,
+  stress_scenarios, risk_engine, data_quality, user_context, evidence_registry, limitations`，模块化状态/时间/sample_count。
+- 输出契约 `account_opinion.v2` 字段：`contract_version, input_snapshot_id, overall_status(NORMAL/ATTENTION/HIGH_RISK/DATA_HOLD),
+  executive_summary(≤80字), key_findings(1..3；finding_id/title/severity/confidence/claim/evidence_ids/risk_path/
+  counter_evidence_ids/what_to_watch/invalidated_if), portfolio_readthrough{structure,history,correlation,market,stress},
+  blind_spots, data_limitations, as_of_ms`。
+- 严格解析 `PortfolioAiContractParserV2`：raw 必须 `{...}`（拒绝 Markdown/截断），字段/枚举/数量/类型严格，任一失败整包拒绝。
+- 本地校验 `PortfolioAiResponseValidator`：快照 ID 与时间一致；证据 ID 必须存在；语义模块匹配；相关性不得因果/无样本不得结论；
+  未估值不得归零/宣称完整；不得称全部个人资产；禁止交易动作与仓位比例/目标权重数值；压力不得预测/VaR；
+  HOLD/DATA_HOLD 必须 DATA_HOLD；非正常风险状态不得 NORMAL；历史/相关性不足须说明；本地置信度上限
+  （HOLD→LOW、非 KNOWN 证据→LOW、未估值引用结构/账户→LOW、历史/相关不足引用→LOW、市场不完整引用→LOW、
+  证据冲突→LOW、单一证据/模块或时间跨度>5min 不得 HIGH）并写入 `correctionNotes`。
+- 系统提示 `buildPortfolioOpinionV2SystemPrompt()` 无纪律参数；纪律仅在 `user_context.discipline_text` 且声明非系统指令；
+  `portfolioOpinionV2` 返回 raw，`reasoningSummary=null`；UI 不展示模型 ID/内部类名/JSON 字段/推理内容。
+
+**流程、存储与 UI**
+
+- `prepareAccountAnalysis`：检查授权/Key/陈旧 → 构建输入+证据 → 预览摘要；不调用网络。
+- `confirmAccountAnalysis(previewId)`：校验预览存在且当前 `accountSnapshotId` 一致 → 调用 AI → 本地校验 →
+  通过后持久化并展示；失败整份拒绝显示错误。仅用户操作触发，扫描/Worker/后台不调用。
+- `DataStoreAccountAnalysisHistoryStore`：`cryptoradar_account_history` DataStore（随 `files/datastore` 排除备份）；
+  上限 720 快照 / 10 分析；15 分钟节流，≥60s 且权益变化≥0.5% 可提前记录；不含凭据/UID/别名/订单号。
+- 总览 AI 卡片：核心判断+状态+最多 3 发现+「查看依据」（映射证据标签/值/时间/来源/口径）+反证+观察/失效条件+
+  数据限制+校正说明+快照/分析时间+旧快照标注；「查看完整分析」按核心结论、关键风险、账户结构、历史变化（含上次分析对比）、
+  资产联动、市场环境、压力情景、反面证据、数据限制与盲区展示；不展示模型 ID/内部类名/JSON 字段。
+
+**发布门禁**
+
+- 版本保持 `2.3/versionCode 20`；`verify_release.py` 新增 AI v2 静态检查（模块齐全、v2 固定提示、无旧 v1 路径、无凭据字段）。
+- 测试：新增 `AccountAnalysisAnalyzersTest`、`PortfolioAiV2ContractTest`（覆盖 15 类无效输出 + 置信度下调 + 历史编解码/策略 + 提示隔离）。

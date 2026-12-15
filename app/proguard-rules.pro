@@ -186,3 +186,37 @@
 -keep class com.cryptoradar.app.data.exchange.** { *; }
 -keep class com.cryptoradar.app.data.secure.** { *; }
 -keep class com.cryptoradar.app.data.repository.AccountRepository* { *; }
+
+# -----------------------------------------------------------------------------
+# App 2.3 AI v2 account analysis boundaries (version unchanged)
+# -----------------------------------------------------------------------------
+-keep class com.cryptoradar.app.domain.model.AccountAnalysis* { *; }
+-keep class com.cryptoradar.app.domain.model.Analysis* { *; }
+-keep class com.cryptoradar.app.domain.model.AiKeyFindingV2 { *; }
+-keep class com.cryptoradar.app.domain.model.PortfolioAnalysisInputV2 { *; }
+-keep class com.cryptoradar.app.domain.model.PortfolioAnalysisComparison { *; }
+-keep class com.cryptoradar.app.domain.model.PortfolioAiOpinionV2 { *; }
+-keep class com.cryptoradar.app.domain.model.PortfolioReadthroughV2 { *; }
+-keep class com.cryptoradar.app.domain.model.PortfolioStructureMetrics { *; }
+-keep class com.cryptoradar.app.domain.model.AccountHistoryContext { *; }
+-keep class com.cryptoradar.app.domain.model.AssetCorrelationContext { *; }
+-keep class com.cryptoradar.app.domain.model.MarketRegimeContext { *; }
+-keep class com.cryptoradar.app.domain.model.PortfolioStressContext { *; }
+-keep class com.cryptoradar.app.domain.model.AccountDataQualityContext { *; }
+-keep class com.cryptoradar.app.domain.model.PortfolioRiskEngineContext { *; }
+-keep class com.cryptoradar.app.domain.model.EvidenceRegistry { *; }
+-keep class com.cryptoradar.app.domain.model.StoredAccountAnalysis { *; }
+-keep class com.cryptoradar.app.domain.model.AccountHistoryData { *; }
+-keep class com.cryptoradar.app.domain.engine.PortfolioStructureAnalyzer { *; }
+-keep class com.cryptoradar.app.domain.engine.AccountDataQualityAnalyzer { *; }
+-keep class com.cryptoradar.app.domain.engine.AccountHistoryAnalyzer { *; }
+-keep class com.cryptoradar.app.domain.engine.AssetCorrelationAnalyzer { *; }
+-keep class com.cryptoradar.app.domain.engine.MarketRegimeContextBuilder { *; }
+-keep class com.cryptoradar.app.domain.engine.PortfolioStressAnalyzer { *; }
+-keep class com.cryptoradar.app.domain.engine.PortfolioEvidenceRegistry { *; }
+-keep class com.cryptoradar.app.domain.engine.PortfolioAiContextV2Builder { *; }
+-keep class com.cryptoradar.app.domain.engine.PortfolioAiContractParserV2 { *; }
+-keep class com.cryptoradar.app.domain.engine.PortfolioAiResponseValidator { *; }
+-keep class com.cryptoradar.app.domain.engine.AccountSnapshotId { *; }
+-keep class com.cryptoradar.app.data.local.AccountAnalysisHistoryCodec { *; }
+-keep class com.cryptoradar.app.data.local.AccountAnalysisHistoryStore { *; }

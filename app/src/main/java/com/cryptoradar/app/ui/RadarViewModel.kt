@@ -11,6 +11,8 @@ import com.cryptoradar.app.data.local.SettingsRepository
 import com.cryptoradar.app.data.local.SettingsSanitizer
 import com.cryptoradar.app.data.local.room.RoomSignalSnapshotRepository
 import com.cryptoradar.app.data.local.room.SignalHistorySummary
+import com.cryptoradar.app.data.local.AccountAnalysisHistoryStore
+import com.cryptoradar.app.data.local.AccountHistoryPolicy
 import com.cryptoradar.app.data.local.ResearchBundle
 import com.cryptoradar.app.data.local.ResearchBundleIntegrityReport
 import com.cryptoradar.app.data.local.room.RiskAuditEventEntity
@@ -36,14 +38,19 @@ import com.cryptoradar.app.domain.engine.FlashCrashDetector
 import com.cryptoradar.app.domain.engine.TopScoreCalculator
 import com.cryptoradar.app.domain.engine.MarketDataHealthEngine
 import com.cryptoradar.app.domain.engine.UnifiedTrendVolEngine
+import com.cryptoradar.app.domain.model.AccountAnalysisPreview
+import com.cryptoradar.app.domain.model.AccountAnalysisState
 import com.cryptoradar.app.domain.model.AccountConnectionState
+import com.cryptoradar.app.domain.model.AccountDataQualityStatus
+import com.cryptoradar.app.domain.model.AccountHistoryData
 import com.cryptoradar.app.domain.model.AccountDataSource
 import com.cryptoradar.app.domain.model.AccountFreshness
 import com.cryptoradar.app.domain.model.AccountRiskReport
 import com.cryptoradar.app.domain.model.AccountSnapshot
 import com.cryptoradar.app.domain.model.ExecutionFillMode
-import com.cryptoradar.app.domain.model.PortfolioAiContext
-import com.cryptoradar.app.domain.model.PortfolioOpinionState
+import com.cryptoradar.app.domain.model.PortfolioAnalysisComparison
+import com.cryptoradar.app.domain.model.StoredAccountAnalysis
+import com.cryptoradar.app.domain.model.toResult
 import com.cryptoradar.app.domain.model.RawAccountSnapshot
 import com.cryptoradar.app.domain.model.SpotPriceQuote
 import com.cryptoradar.app.domain.model.OkxAccountRegion
@@ -53,10 +60,14 @@ import com.cryptoradar.app.domain.model.AiAuditRequestContext
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.AiSuggestedTier
 import com.cryptoradar.app.domain.engine.AiTierSetValidator
+import com.cryptoradar.app.domain.engine.AccountDataQualityAnalyzer
 import com.cryptoradar.app.domain.engine.AccountRiskBridge
+import com.cryptoradar.app.domain.engine.AccountSnapshotId
+import com.cryptoradar.app.domain.engine.AnalysisValidationResult
+import com.cryptoradar.app.domain.engine.PortfolioAiContextV2Builder
+import com.cryptoradar.app.domain.engine.PortfolioAiResponseValidator
 import com.cryptoradar.app.domain.engine.AccountValuationEngine
 import com.cryptoradar.app.domain.engine.PitMarketNormalizer
-import com.cryptoradar.app.domain.engine.PortfolioAiContextBuilder
 import com.cryptoradar.app.domain.engine.PortfolioRiskPlanner
 import com.cryptoradar.app.domain.model.BatchCalculatorMode
 import com.cryptoradar.app.domain.model.FlashCrashAlert
@@ -132,7 +143,9 @@ data class RadarUiState(
     val accountSnapshot: AccountSnapshot? = null,
     val accountRiskReport: AccountRiskReport? = null,
     val accountDataSource: AccountDataSource = AccountDataSource.NONE,
-    val portfolioOpinion: PortfolioOpinionState = PortfolioOpinionState(),
+    /** App 2.3 AI v2: current/restored validated analysis and state. */
+    val accountAnalysis: AccountAnalysisState = AccountAnalysisState(),
+    val accountSnapshotId: String? = null,
 )
 
 class RadarViewModel(
@@ -143,6 +156,7 @@ class RadarViewModel(
     private val messages: MessageProvider,
     private val signalSnapshotRepository: RoomSignalSnapshotRepository,
     private val accountRepository: AccountRepository,
+    private val accountAnalysisHistoryStore: AccountAnalysisHistoryStore,
 ) : ViewModel() {
 
     private data class SymbolRuntime(
@@ -417,7 +431,8 @@ class RadarViewModel(
     fun disconnectAccount() {
         viewModelScope.launch {
             accountRepository.disconnectAndDelete()
-            portfolioOpinionFlow.value = PortfolioOpinionState()
+            accountAnalysisStateFlow.value = AccountAnalysisState()
+            pendingAccountAnalysis = null
         }
     }
 
@@ -430,78 +445,256 @@ class RadarViewModel(
         accountRepository.setForeground(active)
     }
 
+    // ------------------------------------------- App 2.3 AI v2 account analysis
+
     /**
-     * User-triggered AI portfolio explanation. Requires explicit account AI consent,
-     * a configured key and a ready context; never runs from scans/workers and never
-     * changes scores, weights, risk budgets or account state.
+     * Builds the exact versioned input snapshot + preview and waits for the user's
+     * explicit confirmation. Does not call any AI or network endpoint.
      */
-    fun requestPortfolioOpinion(context: PortfolioAiContext) {
-        if (portfolioOpinionFlow.value.isAnalyzing) return
+    fun prepareAccountAnalysis(onReady: (AccountAnalysisPreview?, String?) -> Unit) {
         viewModelScope.launch {
             val settings = try {
                 settingsRepository.currentSettings()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                portfolioOpinionFlow.value = portfolioOpinionFlow.value.copy(error = "读取本地设置失败，请重试")
+                onReady(null, "读取本地设置失败，请重试")
                 return@launch
             }
             if (!settings.accountAiConsent) {
-                portfolioOpinionFlow.value = portfolioOpinionFlow.value.copy(error = "请先在设置中开启「账户分析授权」")
+                onReady(null, "请先在设置中开启「账户分析授权」")
                 return@launch
             }
             if (settings.deepseekApiKey.isBlank()) {
-                portfolioOpinionFlow.value = portfolioOpinionFlow.value.copy(error = "请先配置 AI 服务 API Key")
+                onReady(null, "请先配置 AI 服务 API Key")
                 return@launch
             }
-            val startedAt = System.currentTimeMillis()
-            portfolioOpinionFlow.value = PortfolioOpinionState(
-                isAnalyzing = true,
-                model = settings.deepseekModel,
-                inputSnapshotAtMillis = context.snapshotAtMillis,
-                inputDataSource = context.dataSource,
+            val state = uiState.value
+            val snapshot = state.accountSnapshot
+            val report = state.accountRiskReport
+            if (!state.accountHasCredentials || snapshot == null || report == null) {
+                onReady(null, "暂无可分析的已连接 OKX 账户快照")
+                return@launch
+            }
+            if (state.accountFreshness == AccountFreshness.STALE || report.stale) {
+                onReady(null, "账户数据陈旧，暂停账户 AI 分析")
+                return@launch
+            }
+            val now = System.currentTimeMillis()
+            val input = PortfolioAiContextV2Builder.build(
+                snapshot = snapshot,
+                report = report,
+                markets = state.markets,
+                staleSymbols = state.staleSymbols,
+                storedHistory = accountHistoryFlow.value.snapshots,
+                disciplineText = settings.tradingDiscipline,
+                nowMillis = now,
             )
-            when (
-                val result = deepSeekRepository.portfolioOpinion(
-                    baseUrl = settings.deepseekBaseUrl,
-                    apiKey = settings.deepseekApiKey,
-                    model = settings.deepseekModel,
-                    discipline = settings.tradingDiscipline,
-                    snapshotJson = context.payloadJson,
+            if (input == null) {
+                onReady(null, "构建账户分析输入失败，请稍后重试")
+                return@launch
+            }
+            val preview = AccountAnalysisPreview(
+                previewId = "preview-$now-${input.inputSnapshotId}",
+                input = input,
+                previewLines = input.previewLines,
+                requiresPartialConfirm = input.dataQuality.status != AccountDataQualityStatus.PASS ||
+                    (input.account.unpricedAssetCount ?: 0) > 0 ||
+                    input.riskEngine.stale ||
+                    input.riskEngine.riskState == "DATA_HOLD",
+                dataQualityStatus = input.dataQuality.status,
+            )
+            pendingAccountAnalysis = preview
+            accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                pendingPreview = preview,
+                error = null,
+            )
+            onReady(preview, null)
+        }
+    }
+
+    fun cancelAccountAnalysisPreview() {
+        pendingAccountAnalysis = null
+        accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(pendingPreview = null)
+    }
+
+    /**
+     * Sends only the previewed input snapshot after explicit user confirmation,
+     * validates the response locally (contract + evidence + time + enums) and
+     * persists only a valid result. Invalid output is rejected as a whole.
+     */
+    fun confirmAccountAnalysis(previewId: String) {
+        if (accountAnalysisStateFlow.value.isAnalyzing) return
+        viewModelScope.launch {
+            val pending = pendingAccountAnalysis
+            if (pending == null || pending.previewId != previewId) {
+                accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                    error = "分析预览已失效，请重新发起分析",
+                    pendingPreview = null,
                 )
-            ) {
-                is DeepSeekCallResult.Success -> {
-                    val opinion = result.portfolioOpinion
-                    portfolioOpinionFlow.value = if (opinion != null) {
-                        PortfolioOpinionState(
+                return@launch
+            }
+            if (uiState.value.accountSnapshotId != pending.input.inputSnapshotId) {
+                pendingAccountAnalysis = null
+                accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                    error = "账户快照已更新，请重新发起分析",
+                    pendingPreview = null,
+                )
+                return@launch
+            }
+            val settings = try {
+                settingsRepository.currentSettings()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                    isAnalyzing = false, error = "读取本地设置失败，请重试", pendingPreview = null,
+                )
+                return@launch
+            }
+            if (!settings.accountAiConsent) {
+                pendingAccountAnalysis = null
+                accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                    error = "请先在设置中开启「账户分析授权」", pendingPreview = null,
+                )
+                return@launch
+            }
+            if (settings.deepseekApiKey.isBlank()) {
+                pendingAccountAnalysis = null
+                accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                    error = "请先配置 AI 服务 API Key", pendingPreview = null,
+                )
+                return@launch
+            }
+            pendingAccountAnalysis = null
+            accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                isAnalyzing = true,
+                error = null,
+                pendingPreview = null,
+            )
+            val startedAt = System.currentTimeMillis()
+            try {
+                when (
+                    val result = deepSeekRepository.portfolioOpinionV2(
+                        baseUrl = settings.deepseekBaseUrl,
+                        apiKey = settings.deepseekApiKey,
+                        model = settings.deepseekModel,
+                        snapshotJson = pending.input.payloadJson,
+                    )
+                ) {
+                    is DeepSeekCallResult.Success -> {
+                        when (
+                            val validation = PortfolioAiResponseValidator.validate(
+                                raw = result.text,
+                                input = pending.input,
+                                model = settings.deepseekModel,
+                                generatedAtMillis = startedAt,
+                            )
+                        ) {
+                            is AnalysisValidationResult.Valid -> {
+                                val previous = accountHistoryFlow.value.analyses.lastOrNull()
+                                val comparison = compareWithPrevious(previous, validation.validated)
+                                accountAnalysisStateFlow.value = AccountAnalysisState(
+                                    isAnalyzing = false,
+                                    result = validation.validated.toResult(comparison),
+                                    error = null,
+                                    pendingPreview = null,
+                                )
+                                val stored = StoredAccountAnalysis(
+                                    analysisId = "ana-$startedAt-${pending.input.inputSnapshotId.removePrefix("snap-")}",
+                                    inputSnapshotId = validation.validated.inputSnapshotId,
+                                    snapshotAtMillis = validation.validated.inputSnapshotAtMillis,
+                                    generatedAtMillis = validation.validated.generatedAtMillis,
+                                    model = validation.validated.model,
+                                    promptVersion = validation.validated.promptVersion,
+                                    contractVersion = validation.validated.contractVersion,
+                                    overallStatus = validation.validated.opinion.overallStatus,
+                                    executiveSummary = validation.validated.opinion.executiveSummary,
+                                    keyFindings = validation.validated.opinion.keyFindings,
+                                    readthrough = validation.validated.opinion.readthrough,
+                                    blindSpots = validation.validated.opinion.blindSpots,
+                                    dataLimitations = validation.validated.opinion.dataLimitations,
+                                    correctionNotes = validation.validated.correctionNotes,
+                                    dataQualityStatus = validation.validated.dataQualityStatus,
+                                    evidenceItems = validation.validated.evidenceRegistry.items,
+                                )
+                                runCatching { accountAnalysisHistoryStore.recordAnalysis(stored) }
+                                    .getOrNull()?.let { accountHistoryFlow.value = it }
+                            }
+                            is AnalysisValidationResult.Invalid -> {
+                                accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                                    isAnalyzing = false,
+                                    error = "分析结果未通过本地校验：${validation.reason}",
+                                    pendingPreview = null,
+                                )
+                            }
+                        }
+                    }
+                    is DeepSeekCallResult.Failure -> {
+                        accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
                             isAnalyzing = false,
-                            opinion = opinion,
-                            model = settings.deepseekModel,
-                            generatedAtMillis = startedAt,
-                            inputSnapshotAtMillis = context.snapshotAtMillis,
-                            inputDataSource = context.dataSource,
-                        )
-                    } else {
-                        PortfolioOpinionState(
-                            isAnalyzing = false,
-                            error = "AI 返回的组合意见格式无效，请重试",
-                            model = settings.deepseekModel,
-                            inputSnapshotAtMillis = context.snapshotAtMillis,
-                            inputDataSource = context.dataSource,
+                            error = result.message,
+                            pendingPreview = null,
                         )
                     }
                 }
-                is DeepSeekCallResult.Failure -> {
-                    portfolioOpinionFlow.value = PortfolioOpinionState(
-                        isAnalyzing = false,
-                        error = result.message,
-                        model = settings.deepseekModel,
-                        inputSnapshotAtMillis = context.snapshotAtMillis,
-                        inputDataSource = context.dataSource,
-                    )
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                    isAnalyzing = false,
+                    error = "账户分析失败，请重试",
+                    pendingPreview = null,
+                )
             }
         }
+    }
+
+    private fun compareWithPrevious(
+        previous: StoredAccountAnalysis?,
+        current: com.cryptoradar.app.domain.model.ValidatedAccountOpinionV2,
+    ): PortfolioAnalysisComparison? {
+        if (previous == null) return null
+        if (previous.inputSnapshotId == current.inputSnapshotId) {
+            return PortfolioAnalysisComparison(
+                comparable = false,
+                note = "输入快照未变化，不重复比较",
+                newFindingTitles = emptyList(),
+                resolvedFindingTitles = emptyList(),
+                severityChanges = emptyList(),
+                previousSummary = previous.executiveSummary,
+                previousGeneratedAtMillis = previous.generatedAtMillis,
+                currentGeneratedAtMillis = current.generatedAtMillis,
+            )
+        }
+        if (current.generatedAtMillis <= previous.generatedAtMillis) {
+            return PortfolioAnalysisComparison(
+                comparable = false,
+                note = "分析时间顺序异常，不做强行比较",
+                newFindingTitles = emptyList(),
+                resolvedFindingTitles = emptyList(),
+                severityChanges = emptyList(),
+                previousSummary = previous.executiveSummary,
+                previousGeneratedAtMillis = previous.generatedAtMillis,
+                currentGeneratedAtMillis = current.generatedAtMillis,
+            )
+        }
+        val prevByTitle = previous.keyFindings.associateBy { it.title }
+        val curByTitle = current.opinion.keyFindings.associateBy { it.title }
+        return PortfolioAnalysisComparison(
+            comparable = true,
+            note = "与上次分析对比（输入快照不同）",
+            newFindingTitles = curByTitle.keys.filter { it !in prevByTitle },
+            resolvedFindingTitles = prevByTitle.keys.filter { it !in curByTitle },
+            severityChanges = curByTitle.mapNotNull { (title, finding) ->
+                prevByTitle[title]?.takeIf { it.severity != finding.severity }?.let { old ->
+                    "$title：${old.severity.label} → ${finding.severity.label}"
+                }
+            },
+            previousSummary = previous.executiveSummary,
+            previousGeneratedAtMillis = previous.generatedAtMillis,
+            currentGeneratedAtMillis = current.generatedAtMillis,
+        )
     }
 
     /**
@@ -606,7 +799,10 @@ class RadarViewModel(
         val nowMillis: Long,
     )
 
-    private val portfolioOpinionFlow = MutableStateFlow(PortfolioOpinionState())
+    private val accountAnalysisStateFlow = MutableStateFlow(AccountAnalysisState())
+    private val accountHistoryFlow = MutableStateFlow(AccountHistoryData())
+    private var pendingAccountAnalysis: AccountAnalysisPreview? = null
+    private var lastRecordedSnapshotId: String? = null
 
     @OptIn(FlowPreview::class)
     private val accountBundleFlow = combine(
@@ -622,8 +818,8 @@ class RadarViewModel(
         signalSnapshotRepository.observeSummary(),
         signalSnapshotRepository.observeRecentRiskAudit(20),
         accountBundleFlow,
-        portfolioOpinionFlow,
-    ) { base, historySummary, auditEvents, account, opinion ->
+        accountAnalysisStateFlow,
+    ) { base, historySummary, auditEvents, account, accountAnalysisState ->
         val now = account.nowMillis
         val marketQuotes = base.markets.mapNotNull { market ->
             val price = market.latestPrice?.takeIf { it.isFinite() && it > 0.0 } ?: return@mapNotNull null
@@ -716,7 +912,8 @@ class RadarViewModel(
                 riskReport != null -> AccountDataSource.LOCAL_INPUT
                 else -> AccountDataSource.NONE
             },
-            portfolioOpinion = opinion,
+            accountAnalysis = accountAnalysisState,
+            accountSnapshotId = if (connected) AccountSnapshotId.of(snapshot) else null,
         )
     }
         .stateIn(
@@ -726,6 +923,40 @@ class RadarViewModel(
         )
 
     init {
+        viewModelScope.launch {
+            val loaded = runCatching { accountAnalysisHistoryStore.load() }.getOrDefault(AccountHistoryData())
+            accountHistoryFlow.value = loaded
+            if (accountAnalysisStateFlow.value.result == null) {
+                loaded.analyses.lastOrNull()?.let { last ->
+                    accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
+                        result = last.toResult(null),
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            uiState
+                .map { Triple(it.accountSnapshotId, it.accountSnapshot, it.accountRiskReport) }
+                .distinctUntilChanged()
+                .collect { (snapshotId, snapshot, report) ->
+                    if (snapshotId == null || snapshot == null || snapshotId == lastRecordedSnapshotId) {
+                        return@collect
+                    }
+                    lastRecordedSnapshotId = snapshotId
+                    val quality = AccountDataQualityAnalyzer.analyze(
+                        snapshot = snapshot,
+                        nowMillis = System.currentTimeMillis(),
+                        historySnapshotCount = accountHistoryFlow.value.snapshots.size,
+                    )
+                    val compact = PortfolioAiContextV2Builder.compactSnapshotOf(snapshot, report, quality.status)
+                        ?: return@collect
+                    if (!AccountHistoryPolicy.shouldRecordSnapshot(accountHistoryFlow.value.snapshots, compact)) {
+                        return@collect
+                    }
+                    runCatching { accountAnalysisHistoryStore.recordSnapshot(compact) }
+                        .getOrNull()?.let { accountHistoryFlow.value = it }
+                }
+        }
         viewModelScope.launch(Dispatchers.Default) {
             settingsRepository.settingsFlow.collect { settings ->
                 monitoredSymbols = settings.monitoredSymbols.toSet()
@@ -1693,6 +1924,7 @@ class RadarViewModel(
             messages: MessageProvider,
             signalSnapshotRepository: RoomSignalSnapshotRepository,
             accountRepository: AccountRepository,
+            accountAnalysisHistoryStore: AccountAnalysisHistoryStore,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -1704,6 +1936,7 @@ class RadarViewModel(
                     messages = messages,
                     signalSnapshotRepository = signalSnapshotRepository,
                     accountRepository = accountRepository,
+                    accountAnalysisHistoryStore = accountAnalysisHistoryStore,
                 ) as T
             }
         }

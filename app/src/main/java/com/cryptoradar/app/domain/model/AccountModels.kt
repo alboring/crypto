@@ -181,65 +181,6 @@ data class AccountRiskReport(
     val hasExcludedParts: Boolean = false,
 )
 
-/** One asset row in the AI portfolio context; explicitly excludes credentials/UID/order ids. */
-data class PortfolioAiAsset(
-    val symbol: String,
-    val quantity: Double,
-    val valueUsdt: Double?,
-    val weight: Double?,
-    val targetWeight: Double?,
-    val deltaWeight: Double?,
-    val actionLabel: String,
-    val valuationStatus: String,
-    val dataTimestampMillis: Long?,
-)
-
-data class PortfolioAiContext(
-    val dataSource: String,
-    val snapshotAtMillis: Long,
-    val totalPricedEquityUsdt: Double,
-    val unpricedAssetCount: Int,
-    val cashReserveWeight: Double?,
-    val actualInvestedWeight: Double?,
-    val targetInvestedWeight: Double,
-    val riskState: String,
-    val primaryReason: String,
-    val assets: List<PortfolioAiAsset>,
-    val dataLimitations: List<String>,
-    val payloadJson: String,
-    val previewLines: List<String>,
-)
-
-data class PortfolioAiRiskObservation(
-    val claim: String,
-    val evidenceFields: List<String>,
-    val severity: String,
-    val reasoning: String,
-    val whatWouldChangeThisView: String,
-)
-
-data class PortfolioAiOpinion(
-    val overallAssessment: String,
-    val topRisks: List<PortfolioAiRiskObservation>,
-    val allocationObservations: List<String>,
-    val systemConstraints: List<String>,
-    val counterEvidence: List<String>,
-    val dataLimitations: List<String>,
-    val confidence: String,
-    val asOf: String,
-)
-
-/** UI state for the user-triggered AI portfolio opinion. */
-data class PortfolioOpinionState(
-    val isAnalyzing: Boolean = false,
-    val opinion: PortfolioAiOpinion? = null,
-    val error: String? = null,
-    val model: String = "",
-    val generatedAtMillis: Long = 0L,
-    val inputSnapshotAtMillis: Long = 0L,
-    val inputDataSource: String = "",
-)
-
 /** Public market price quote used only to value account balances (never from exchange account API). */
 data class SpotPriceQuote(
     val symbol: String,

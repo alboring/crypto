@@ -1,1 +1,1 @@
-aa2c46228a6e4d3bf2ae12fd7e333058d6512413175dc4f56571c3bbf80a16e0 *apk/app-release.apk
+13be32ee298abf68b1506b99d6fd99a0013dba20b62457a2f1aca035362108fd *apk/app-release.apk

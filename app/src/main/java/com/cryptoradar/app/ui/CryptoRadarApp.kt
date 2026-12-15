@@ -286,7 +286,9 @@ fun CryptoRadarApp(
                         settingsInitialSection = "AI"
                         destination = RadarDestination.SETTINGS
                     },
-                    onRequestPortfolioOpinion = viewModel::requestPortfolioOpinion,
+                    onPrepareAccountAnalysis = { ready -> viewModel.prepareAccountAnalysis(ready) },
+                    onConfirmAccountAnalysis = viewModel::confirmAccountAnalysis,
+                    onCancelAccountAnalysisPreview = viewModel::cancelAccountAnalysisPreview,
                     onOpenSymbol = { symbol ->
                         if (uiState.markets.any { it.symbol.equals(symbol, ignoreCase = true) }) {
                             pendingMarketSymbol = symbol

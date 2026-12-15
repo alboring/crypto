@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
                         messages = container.messageProvider,
                         signalSnapshotRepository = container.signalSnapshotRepository,
                         accountRepository = container.accountRepository,
+                        accountAnalysisHistoryStore = container.accountAnalysisHistoryStore,
                     ),
                 )
                 val context = LocalContext.current

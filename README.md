@@ -3,7 +3,7 @@
 | 项目 | 位置 | 入口 |
 |---|---|---|
 | CryptoRadar Android 应用 | app/ + docs/SPEC.md | AGENTS.md（应用侧约束）、docs/SPEC.md（SSOT） |
-| 2.3 交付归档 | CryptoRadar_2.3/ | RELEASE/apk/app-release.apk、RELEASE/app_research_bundle.json、CHANGELOG.md |
+| 2.3 交付归档 | CryptoRadar_2.3/ | RELEASE/apk/app-release.apk、RELEASE/app_research_bundle.json、CHANGELOG.md、docs/2.3-AI-v2-重构.md |
 | 2.2 历史归档 | CryptoRadar_2.2/ | 2.2 Release APK 与文档 |
 | 2.1 历史归档 | CryptoRadar_2.1/ | 研究快照基准（与 App 内置资产字节一致的校验路径） |
 

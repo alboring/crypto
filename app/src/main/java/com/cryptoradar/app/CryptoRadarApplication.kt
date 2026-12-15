@@ -12,6 +12,8 @@ import com.cryptoradar.app.data.local.room.MIGRATION_3_4
 import com.cryptoradar.app.data.local.room.MIGRATION_4_5
 import com.cryptoradar.app.data.local.room.RoomSignalSnapshotRepository
 import com.cryptoradar.app.data.exchange.okx.OkxAccountApi
+import com.cryptoradar.app.data.local.AccountAnalysisHistoryStore
+import com.cryptoradar.app.data.local.DataStoreAccountAnalysisHistoryStore
 import com.cryptoradar.app.data.repository.AccountRepository
 import com.cryptoradar.app.data.secure.DataStoreExchangeCredentialStore
 import com.cryptoradar.app.data.remote.NetworkModule
@@ -103,6 +105,9 @@ class AppContainer(context: Context) {
 
     private val credentialStore: DataStoreExchangeCredentialStore =
         DataStoreExchangeCredentialStore(context)
+
+    val accountAnalysisHistoryStore: AccountAnalysisHistoryStore =
+        DataStoreAccountAnalysisHistoryStore(context)
 
     val accountRepository: AccountRepository = AccountRepository(
         credentialStore = credentialStore,
