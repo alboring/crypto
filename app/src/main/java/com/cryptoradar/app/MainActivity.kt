@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
                         webSocketClient = container.webSocketClient,
                         messages = container.messageProvider,
                         signalSnapshotRepository = container.signalSnapshotRepository,
+                        accountRepository = container.accountRepository,
                     ),
                 )
                 val context = LocalContext.current

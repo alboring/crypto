@@ -147,6 +147,9 @@ fun PortfolioRiskCard(
                 color = if (assetPlan.portfolioAddAllowed) RadarEmerald else RadarTextSecondary,
             )
         }
+        // App 2.3 fix: when per-asset advice exists, the old total-only advice is not
+        // shown next to it to avoid two conflicting recommendations.
+        if (assetPlan != null) return@RadarSurface
         val adviceText = if (advice.hasCurrentPosition && advice.deltaWeight != null) {
             stringResource(
                 R.string.portfolio_rebalance_current,

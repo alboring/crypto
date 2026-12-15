@@ -45,6 +45,8 @@ data class CryptoRadarSettings(
     val allowOverBudgetPosition: Boolean = false,
     /** Epoch millis of the last local holding/budget edit (local storage only). */
     val localPositionUpdatedAtMillis: Long? = null,
+    /** App 2.3: explicit user authorization to send a portfolio summary to the configured AI provider. */
+    val accountAiConsent: Boolean = false,
 ) {
     /**
      * Retrofit requires base URLs to end with a trailing slash.

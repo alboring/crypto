@@ -4,12 +4,14 @@
 
 ## Architecture boundaries
 
-- Keep the core app fully local and keyless: no self-hosted backend, private exchange key, wallet connection, or order placement endpoint. Core market data uses unauthenticated public OKX and Alternative.me endpoints.
+- Keep the core app local and read-only: no self-hosted backend, no wallet/private-key custody, and no order placement/cancel/transfer/withdrawal/leverage/account-write endpoint. Core market data uses unauthenticated public OKX and Alternative.me endpoints.
+- App 2.3 read-only account exception: one exchange (OKX) read-only API may be connected to display real spot balances. Credentials (API key/secret/passphrase) are encrypted with Android Keystore AES-GCM, stored only as ciphertext outside ordinary DataStore plaintext keys, excluded from backup/export/AI payloads/logs, and never leave the device except for signed requests to the static OKX host allowlist. The private client supports GET only on a static endpoint allowlist; permission validation must reject any key with trade/withdraw/transfer permission or missing `perm`. Never implement POST/PUT/DELETE trading or account-write operations.
+- Account holdings are the single source of truth only while connected; local manual positions are a temporary mode when disconnected and must be labeled `本地输入` vs `OKX 账户`. Account API failures are never zero balances; unpriced assets keep quantity and mark `UNPRICED`; stale (>2 min) or unpriced holdings force `DATA_HOLD` and no add direction. Reset live volatile account state on disconnect.
 - DeepSeek is an explicit optional direct-provider exception. It is disabled while its user-supplied API key is empty; only the detail-screen audit action and a real, cooldown-cleared high-priority alert may call it. Never send requests during ordinary scans, and never log the key or prompts.
 - Preserve safe fallbacks for network errors, missing perpetual contracts, and partial candle history. DeepSeek failures must not affect market scoring, notifications, or other local features.
 - Draw charts with native Jetpack Compose `Canvas`; do not add a third-party chart library.
 - Keep release minification and resource shrinking enabled. Preserve reflection/serialization, Retrofit, WorkManager, and newly added model boundaries in `app/proguard-rules.pro`.
-- Do not change existing bottom-score weights or its independent alert behavior when adding top-side features.
+- Do not change existing bottom-score weights or its independent alert behavior when adding top-side features. Never change four-factor weights, S1+ formula, alert cooldowns or notification logic for account integration or AI portfolio opinions; AI never modifies scores, weights, risk budgets, brake state or places orders.
 
 ## Optional DeepSeek audit
 
@@ -24,7 +26,7 @@
 ## UI and local preferences
 
 - Keep visual tokens in `app/src/main/java/com/cryptoradar/app/ui/theme/`: background `#0B0E14`, card `#131722`, modal `#1C2230`, and 1 dp white borders at 6% opacity with zero card elevation. Use tabular numerals (`tnum`) throughout Material typography.
-- Settings are layered: bottom/top alert thresholds, flash-crash threshold, and background scan interval first; the user's trading-discipline note second; OKX/DeepSeek endpoints and diagnostics in the advanced sheet. Persist settings with the existing DataStore Preferences flow; Room is limited to local alert-history copies and signal snapshots.
+- App 2.3 navigation: fixed bottom tabs `总览` (account equity, portfolio risk, asset allocation, AI portfolio opinion), `市场` (watchlist, four-factor scores, coin detail with calculator and single-coin AI audit), `设置` (level-1 entry rows only: exchange account, AI analysis, risk preference, notifications/scan, data & diagnostics, about). Historical performance and research are secondary entries. Settings level-1 has no sliders or long explanations; exchange credentials and DeepSeek key live on separate pages with separate storage policies. Copy is short, factual and free of internal enum/engine terms; necessary risk hints appear only where relevant.
 - Background scan interval is local DataStore state, defaults to 15 minutes, and ranges from 15 to 60 minutes in 5-minute steps. Reschedule the existing unique WorkManager job on updates while retaining `NetworkType.CONNECTED`.
 - The entry calculator defaults remain the existing four-tier 15/20/30/35 allocation at 0/5/10/15% discount. Its in-card settings may change first-order discount, step, and tier count; the distribution plan remains the existing 30/40/30 at P0/+8%/+15%.
 - Preserve the dashboard order: market radar overview, score ring, four-factor grid, native Canvas chart, optional AI diagnostic, then the embedded batch calculator. Add haptic ticks/tabs/copy feedback and animate ring values with `AnimatedContent`.

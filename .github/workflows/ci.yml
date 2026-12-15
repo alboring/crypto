@@ -34,16 +34,16 @@ jobs:
           cache-read-only: false
 
       - name: Release metadata / research bundle / Room schema / secret gate
-        run: python3 scripts/verify_release.py --version 2.2 --code 19
+        run: python3 scripts/verify_release.py --version 2.3 --code 20
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: bash ./gradlew testDebugUnitTest --stacktrace
 
       - name: Lint (release)
-        run: ./gradlew lintRelease --stacktrace
+        run: bash ./gradlew lintRelease --stacktrace
 
       - name: Assemble debug + instrumented test APK
-        run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
+        run: bash ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
 
       - name: Upload lint report
         if: always()

@@ -11,6 +11,9 @@ import com.cryptoradar.app.data.local.room.MIGRATION_2_3
 import com.cryptoradar.app.data.local.room.MIGRATION_3_4
 import com.cryptoradar.app.data.local.room.MIGRATION_4_5
 import com.cryptoradar.app.data.local.room.RoomSignalSnapshotRepository
+import com.cryptoradar.app.data.exchange.okx.OkxAccountApi
+import com.cryptoradar.app.data.repository.AccountRepository
+import com.cryptoradar.app.data.secure.DataStoreExchangeCredentialStore
 import com.cryptoradar.app.data.remote.NetworkModule
 import com.cryptoradar.app.data.remote.OkxApiProvider
 import com.cryptoradar.app.data.remote.OkxWebSocketClient
@@ -88,6 +91,23 @@ class AppContainer(context: Context) {
 
     val deepSeekRepository: DeepSeekRepository = DeepSeekRepository(
         okHttpClient = deepSeekHttpClient,
+    )
+
+    /**
+     * App 2.3: read-only OKX account client derives from the bare base client so
+     * it carries no debug BODY logger and no automatic retry interceptor.
+     */
+    private val okxAccountApi: OkxAccountApi = OkxAccountApi(
+        baseHttpClient = baseHttpClient,
+    )
+
+    private val credentialStore: DataStoreExchangeCredentialStore =
+        DataStoreExchangeCredentialStore(context)
+
+    val accountRepository: AccountRepository = AccountRepository(
+        credentialStore = credentialStore,
+        adapter = okxAccountApi,
+        quoteFetcher = { assets -> repository.fetchSpotQuotesForAssets(assets) },
     )
 
     val webSocketClient: OkxWebSocketClient = OkxWebSocketClient(

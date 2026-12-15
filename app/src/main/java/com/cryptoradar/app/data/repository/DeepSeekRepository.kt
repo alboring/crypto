@@ -3,7 +3,9 @@ package com.cryptoradar.app.data.repository
 import com.cryptoradar.app.data.local.SettingsSanitizer
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.AiSuggestedTier
+import com.cryptoradar.app.domain.model.PortfolioAiOpinion
 import com.cryptoradar.app.domain.model.StructuredRiskAudit
+import com.cryptoradar.app.domain.engine.PortfolioAiContractParser
 import com.cryptoradar.app.domain.engine.AiTierSetValidator
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -29,6 +31,8 @@ sealed interface DeepSeekCallResult {
         val audit: StructuredRiskAudit? = null,
         /** Optional R1 reasoning summary (read-only, truncated and sanitized). */
         val reasoningSummary: String? = null,
+        /** App 2.3: strictly parsed portfolio risk explanation (read-only, never modifies outputs). */
+        val portfolioOpinion: PortfolioAiOpinion? = null,
     ) : DeepSeekCallResult
 
     data class Failure(val message: String) : DeepSeekCallResult
@@ -115,6 +119,29 @@ class DeepSeekRepository(
         allowSuggestedTiers = false,
     )
 
+    /**
+     * App 2.3 user-triggered portfolio explanation. Only called after explicit
+     * consent and a confirmed summary preview; never called by scans or workers.
+     */
+    suspend fun portfolioOpinion(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        discipline: String,
+        snapshotJson: String,
+    ): DeepSeekCallResult = complete(
+        baseUrl = baseUrl,
+        apiKey = apiKey,
+        model = model,
+        systemPrompt = buildPortfolioOpinionSystemPrompt(discipline),
+        userPrompt = snapshotJson,
+        maxTokens = if (isReasonerModel(model)) REASONER_MAX_TOKENS else CHAT_MAX_TOKENS,
+        requireContent = true,
+        structuredAudit = true,
+        allowSuggestedTiers = false,
+        portfolioOpinion = true,
+    )
+
     private suspend fun complete(
         baseUrl: String,
         apiKey: String,
@@ -125,6 +152,7 @@ class DeepSeekRepository(
         requireContent: Boolean,
         structuredAudit: Boolean,
         allowSuggestedTiers: Boolean = true,
+        portfolioOpinion: Boolean = false,
     ): DeepSeekCallResult = withContext(Dispatchers.IO) {
         val normalizedKey = SettingsSanitizer.normalizeDeepSeekApiKey(apiKey)
         if (normalizedKey.isBlank()) return@withContext DeepSeekCallResult.Failure("请先填写 API Key")
@@ -209,6 +237,15 @@ class DeepSeekRepository(
                     return@withContext DeepSeekCallResult.Success(content, reasoningSummary = reasoningSummary)
                 }
 
+                if (portfolioOpinion) {
+                    val opinion = PortfolioAiContractParser.parse(content)
+                        ?: return@withContext DeepSeekCallResult.Failure("AI 返回的组合意见格式无效，请重试")
+                    return@withContext DeepSeekCallResult.Success(
+                        text = opinion.overallAssessment,
+                        portfolioOpinion = opinion,
+                        reasoningSummary = reasoningSummary,
+                    )
+                }
                 val audit = parseStructuredAudit(content, allowSuggestedTiers)
                     ?: return@withContext DeepSeekCallResult.Failure("AI 返回的 JSON 格式异常，请重新诊断")
                 DeepSeekCallResult.Success(
@@ -493,6 +530,33 @@ class DeepSeekRepository(
         appendLine()
         appendLine("请严格输出 JSON：")
         appendLine("{\"discipline_check\":\"...\",\"counter_evidence\":\"...\"}")
+    }
+
+    /** App 2.3 read-only portfolio explanation contract. */
+    internal fun buildPortfolioOpinionSystemPrompt(discipline: String): String = buildString {
+        appendLine("【最高优先级：用户个人交易纪律】")
+        appendLine(discipline.trim().ifBlank { "用户未填写交易纪律，按保守原则解释。" })
+        appendLine()
+        appendLine("【角色：只读组合风险解释器】")
+        appendLine("你收到的是用户主动授权发送的组合资产摘要：币种、数量、估值金额、权重、参考权重、风险动作、数据时间。")
+        appendLine("允许：总结集中度、解释实际仓位与参考仓位的差异、指出风险与反证、说明数据限制、给出观察性意见与置信度。")
+        appendLine("禁止：修改评分、S1+ 参数、目标权重、风险预算或刹车状态；禁止编造余额、价格或证据字段；")
+        appendLine("禁止把未知/未估值资产当作零；禁止输出自动交易动作、下单指令、杠杆/合约/借贷/做空建议；")
+        appendLine("数据陈旧(stale=true)、未估值(unpriced_asset_count>0)或风险状态为 DATA_HOLD 时，不得给出确定性加仓意见，只能说明数据限制与观察项。")
+        appendLine("所有意见必须绑定快照时间 snapshot_time_ms，不得把旧数据描述为实时。")
+        appendLine("snapshot 中没有任何账户 UID、API Key、Secret、Passphrase 或订单 ID；不要索要这些信息，也不要臆造。")
+        appendLine()
+        appendLine("请严格输出一个 JSON 对象，不要 Markdown 或代码围栏，字段必须全部存在：")
+        appendLine("{\"overall_assessment\":\"不超过120字的总体判断\",")
+        appendLine(" \"top_risks\":[{\"claim\":\"风险点\",\"evidence_fields\":[\"snapshot字段名或资产符号\"],\"severity\":\"高/中/低\",\"reasoning\":\"依据\",\"what_would_change_this_view\":\"什么变化会改变判断\"}],")
+        appendLine(" \"allocation_observations\":[\"配置观察\"],")
+        appendLine(" \"system_constraints\":[\"系统约束，如仅现货、只读、不自动调仓\"],")
+        appendLine(" \"counter_evidence\":[\"反证\"],")
+        appendLine(" \"data_limitations\":[\"数据限制\"],")
+        appendLine(" \"confidence\":\"高/中/低\",")
+        appendLine(" \"as_of\":\"快照时间或 ISO 时间\"}")
+        appendLine("top_risks 最多 3 条；每条必须同时包含 claim、evidence_fields（非空数组）、severity、reasoning、what_would_change_this_view。")
+        appendLine("数组字段不能缺失，不能为 null；没有反证时也要写出一条基于数据的说明。")
     }
 
     companion object {

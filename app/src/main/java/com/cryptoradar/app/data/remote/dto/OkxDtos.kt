@@ -26,6 +26,14 @@ data class OkxFundingRateItemDto(
     val ts: String? = null,
 )
 
+/** Public spot ticker row used for account asset valuation (App 2.3). */
+@Serializable
+data class OkxTickerDto(
+    val instId: String = "",
+    val last: String? = null,
+    val ts: String? = null,
+)
+
 @Serializable
 data class OkxInstrumentDto(
     val instId: String = "",

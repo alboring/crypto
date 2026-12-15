@@ -167,3 +167,22 @@
 -keep class com.cryptoradar.app.data.local.ResearchStrategyRow { *; }
 -keep class com.cryptoradar.app.domain.model.ResearchContextPayload { *; }
 -keep class com.cryptoradar.app.domain.model.HoldRiskContext { *; }
+
+# -----------------------------------------------------------------------------
+# App 2.3 read-only account / credentials / portfolio AI boundaries
+# -----------------------------------------------------------------------------
+-keep class com.cryptoradar.app.domain.model.Account* { *; }
+-keep class com.cryptoradar.app.domain.model.RawAccountSnapshot { *; }
+-keep class com.cryptoradar.app.domain.model.BalanceEntry { *; }
+-keep class com.cryptoradar.app.domain.model.ExchangeCredentials { *; }
+-keep class com.cryptoradar.app.domain.model.SpotPriceQuote { *; }
+-keep class com.cryptoradar.app.domain.model.PortfolioAi* { *; }
+-keep class com.cryptoradar.app.domain.model.PortfolioOpinionState { *; }
+-keep class com.cryptoradar.app.domain.model.Valuation* { *; }
+-keep class com.cryptoradar.app.domain.engine.AccountValuationEngine { *; }
+-keep class com.cryptoradar.app.domain.engine.AccountRiskBridge { *; }
+-keep class com.cryptoradar.app.domain.engine.PortfolioAiContextBuilder { *; }
+-keep class com.cryptoradar.app.domain.engine.PortfolioAiContractParser { *; }
+-keep class com.cryptoradar.app.data.exchange.** { *; }
+-keep class com.cryptoradar.app.data.secure.** { *; }
+-keep class com.cryptoradar.app.data.repository.AccountRepository* { *; }

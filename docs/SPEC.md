@@ -514,3 +514,110 @@ When auditing this codebase, read every actual `.kt`, `.xml`, and `.gradle.kts` 
 
 **发版**：`versionName = 2.2`、`versionCode = 19`；签名沿用 `cryptoradar-release.jks`
 （SHA-256 `902dc47d…eaebc4dd`，v2+v3），可覆盖安装 2.1。
+
+### 6.9 App 2.3 只读账户资产终端 + 组合风险分析（versionCode 20）
+
+本节为 App 2.3 增量，SSOT。四维权重/阈值、S1+ 公式、12 小时独立告警冷却、通知逻辑与
+AI 只读约束全部保持不变。完整交付记录见 `docs/2.3-实施方案.md`。
+
+**边界更新（取代 2.2 的“禁止账户 API”）**
+
+- 仅 OKX 一家；只读账户 API 是唯一新增例外。`ExchangeAdapter` 只含
+  `validateReadOnlyCredentials / fetchAccountBalances / fetchFundingBalances /
+  connectBalanceStream / disconnect / syncServerTime`，无写方法。
+- 私有 REST 客户端 `OkxPrivateRestClient`：仅 `GET`；静态 host 白名单 `www.okx.com`；静态路径白名单
+  `/api/v5/account/config`、`/api/v5/account/balance`、`/api/v5/asset/balances`；
+  公共时间 `/api/v5/public/time` 仅用于时钟校准且仅 GET；不使用 BODY 日志拦截器与自动重试拦截器；
+  不实现 POST/PUT/DELETE/RequestBody；错误消息脱敏（替换凭据、截断 160 字）。
+- 权限验证严格只读：`OkxAccountParser.parsePermission` 仅接受 `read` / `read_only` 标记；
+  `perm` 缺失、空、含 trade/withdraw/transfer/unknown 一律拒绝连接，且不保存凭据。
+- 签名：`Base64(HMAC_SHA256(timestamp + METHOD + requestPath + body, secret))`，UTC ISO-8601 毫秒；
+  query 纳入 requestPath；连接前调用 `public/time` 计算设备时间偏移，不自动重放认证请求；
+  WS 登录 sign = `GET /users/self/verify`。
+- 凭据：`AndroidKeystoreCredentialCipher` 使用 AndroidKeyStore AES-256-GCM（别名
+  `cryptoradar_exchange_credentials_v1`）；`DataStoreExchangeCredentialStore` 仅写入独立 DataStore
+  `cryptoradar_credentials` 的密文 JSON（version/alias/id + 三个 `cipher.encrypt` 密文）；
+  `files/datastore` 整体排除云备份与设备迁移；断开并删除凭据清除条目、内存凭据、余额快照、报价与推送。
+- 只读边界静态检查由单测 `ReadOnlyBoundaryTest` 与 `scripts/verify_release.py` 双重执行。
+
+**账户同步 `AccountRepository`**
+
+- 状态：`AccountConnectionState = CONNECTED_LIVE / CONNECTED_REST / STALE / AUTH_ERROR /
+  RATE_LIMITED / DISCONNECTED / NOT_CONFIGURED`；`AccountFreshness = LIVE / DELAYED(>30s) /
+  STALE(>2min) / OFFLINE`；有效状态在 2 分钟无成功快照时显示 `STALE`。
+- 首次连接：验证只读权限成功 → 保存密文 → 交易账户余额 + 资金账户余额 REST → 公共 tickers 估值报价 →
+  建立 WS（仅前台）。WS 登录后订阅 `account`；收到账户变更事件 1.5s 去抖后执行 REST 全量校准。
+- WS 断开 → `CONNECTED_REST` 并退避重连（5s 起倍增，上限 60s）；重连前先 REST 全量快照再恢复 WS。
+- 前台轮询 30s 刷新；`LifecycleResumeEffect` 前台 `setForeground(true)`、暂停/销毁
+  `setForeground(false)` 关闭轮询与 WS，但保留最近 REST 快照与状态。
+- 失败语义：交易账户失败不覆盖旧快照；`AUTH/PERMISSION` → `AUTH_ERROR` 停用自动重试；
+  `RATE_LIMITED` → `RATE_LIMITED`；`NETWORK/PROTOCOL` 无成功历史时 `DISCONNECTED`，否则保留旧快照并在超时后
+  `STALE`；资金账户失败仍采用交易账户快照但 `balancesComplete=false` 且记录“资金账户同步失败”。
+- 内存仅保存原始快照与报价；账户快照/凭据不写 Room。
+
+**估值 `AccountValuationEngine`**
+
+- 输入：`RawAccountSnapshot`（entries 含分区、数量、可用、冻结、负债）+ 公开行情 `SpotPriceQuote`。
+- 同一币种交易账户与资金账户合并为一项，`sections` 记录来源分区；`quantity/available/frozen/liability` 合计。
+- 价格要求：有限 >0、时间戳非未来（容差 60s）、`|now - ts| <= 45s`；不满足即 `UNPRICED`，
+  `valueUsdt=null`，保留数量与备注；缺失/陈旧不按 0 或稳定币 1 美元处理。
+- `AccountSnapshot{pricedEquityUsdt, unpricedAssetCount, completeness=COMPLETE/PARTIAL_UNPRICED/EMPTY,
+  hasExcludedParts/excludedNote, balancesComplete}`；UI 只展示“已估值合计 + 未估值项数”，不冒充完整净值。
+
+**组合风险桥 `AccountRiskBridge`**
+
+- `buildFromAccount` 输入账户快照 + `PortfolioRiskPlanner.summarize` 目标 + 摩擦 bps；死区
+  `max(5%, 往返摩擦率×5)`；`actualWeight = value / totalPricedEquity`（不截断），
+  `deltaWeight = target - actual`，`deltaValue = delta × totalPricedEquity`。
+- 稳定币在有真实报价时归为现金储备（`isCashReserve=true`, `HOLD`, 原因 `CASH_RESERVE`），不计入风险资产
+  `actualInvestedWeight`；金库/未监控报价资产（非稳定币、无 S1+ 目标）展示 `HOLD` 且不生成加仓。
+- 账户陈旧（`receivedAt` 缺失/未来/超过 2 分钟）、任一未估值资产、`balancesComplete=false` →
+  组合 `DATA_HOLD`，所有风险资产 `DATA_HOLD`、无 `ADD_REFERENCE`。
+- 缺失持仓：完整快照 + 未陈旧时，缺失目标资产按明确零处理（可 `ADD_REFERENCE`，刹车时 `ADD_BLOCKED`）；
+  不完整或陈旧时缺失目标资产 `DATA_HOLD` + `MISSING_HOLDING`，不伪造零。
+- 逐资产动作沿用 `RiskAction` 并翻译 UI：`ADD_REFERENCE`=低于参考区间、`HOLD`=已达到参考区间、
+  `REDUCE_ONLY`=高于参考区间、`ADD_BLOCKED`=风险刹车 · 暂不增加、`DATA_HOLD`=数据不足 · 暂不判断；
+  `RiskReason` 新增 `UNPRICED_ASSET / ACCOUNT_STALE / BALANCE_SNAPSHOT_INCOMPLETE / CASH_RESERVE /
+  MISSING_HOLDING / EXCLUDED_ACCOUNT_PARTS`。
+- `AccountRiskState = NORMAL / ATTENTION / REDUCE_ONLY / DATA_HOLD`，只输出一条 `primaryReason`。
+- `buildFromLocal` 仅未连接时临时使用：预算/逐资产输入；无逐资产持仓 → `DATA_HOLD` 无逐币方向；
+  超预算权重不截断；本地数据源标记 `LOCAL_INPUT`，连接后自动切换 `OKX_ACCOUNT`。
+- 修复 2.2：`PortfolioRiskPlanner.assessRebalance` 与 `buildAssetRebalancePlan` 的当前权重/总暴露不再
+  `coerceIn(0,1)` 截断；`PortfolioRiskCard` 存在逐资产方案时不再并列显示旧总建议。
+
+**AI 组合意见**
+
+- 独立设置键 `account_ai_consent`（DataStore，默认 false）；设置 → AI 分析页首次开启弹确认说明。
+- `PortfolioAiContextBuilder` 生成 `payloadJson` 与 `previewLines`：仅数据来源、快照时间、已估值合计、
+  未估值数、现金/投资/目标权重、风险状态/原因、资产行（symbol/quantity/value/actual/target/delta/动作/
+  估值状态/数据时间）与数据限制；不包含别名/UID/API Key/Secret/Passphrase/订单号。
+- 用户点击「分析组合」先弹出摘要确认；数据不完整（未估值/DATA_HOLD）要求确认“仍要发送（部分数据）”；
+  `stale` 时禁用按钮并提示暂停分析；任何扫描/Worker 不调用该能力。
+- `DeepSeekRepository.portfolioOpinion` 复用直连、无自动重试、45s 超时、不记录 prompt/key；
+  `buildPortfolioOpinionSystemPrompt` 明确只读、禁止修改模型/自动交易、`DATA_HOLD` 不得给确定性加仓、
+  必须引用快照时间；`PortfolioAiContractParser` 严格校验全部契约字段与每条 `top_risks` 的
+  `claim / evidence_fields(非空) / severity / reasoning / what_would_change_this_view`，
+  任一缺失/类型错误整体拒绝并显示错误，不展示半截结果。
+- `PortfolioOpinionState{isAnalyzing, opinion, error, model, generatedAtMillis, inputSnapshotAtMillis,
+  inputDataSource}`；总览显示最多 3 条重点，证据可展开；输入快照与当前账户快照不同则标注“旧结论”。
+
+**UI / 文案**
+
+- 底部导航固定 3 项：总览（账户净值/组合风险/资产配置/AI 意见/仅异常时异常区）、市场（观察列表 +
+  币种详情内四维/图表/S1+/计算器/单币 AI）、设置（一级仅 6 个入口：交易所账户、AI 分析、风险偏好、
+  通知与巡检、数据与诊断、关于）。研究快照与历史表现从设置 → 数据与诊断进入二级页面。
+- 设置一级无滑块/长说明；交易所凭据页与 DeepSeek 页分离且存储策略不同。
+- 关键文案采用短提示（如“参考仓位，不是订单”“数据不足 · 暂不判断”“行情数据不足 · 暂停更新”），
+  全局安全边界仅在关于页统一说明一次。
+- 市场列表每行：币种、价格、24h 涨跌、当前模式评分、趋势状态；异常才突出显示。
+
+**发布与验证**
+
+- `versionName=2.3` / `versionCode=20`；`gradlew` Git 模式 `100755`，CI 统一 `bash ./gradlew`。
+- CI/Release/Device workflows 版本参数更新为 2.3/20；发布门禁脚本新增只读边界与凭据存储检查。
+- 新增单测：`OkxRequestSignerTest / OkxReadOnlyGuardTest / OkxAccountParserTest /
+  OkxPrivateRestClientTest / OkxPrivateWebSocketTest / CredentialEnvelopeTest / AccountValuationEngineTest /
+  AccountRiskBridgeTest / PortfolioAiTest / AccountRepositoryTest / ReadOnlyBoundaryTest`；
+  androidTest 新增 `KeystoreCredentialCipherInstrumentedTest`。
+- 251 单测全绿，`lintRelease` 0 error，`assembleRelease`/`assembleDebugAndroidTest` 成功；
+  APK 2,481,124 字节 SHA-256 `6a4f48ce3ab1078d01020b7b7750b5c07cf7208e57983eca14d491af6bc6d18e`。

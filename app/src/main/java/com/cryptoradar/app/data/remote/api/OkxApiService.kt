@@ -3,6 +3,7 @@ package com.cryptoradar.app.data.remote.api
 import com.cryptoradar.app.data.remote.dto.OkxEnvelopeDto
 import com.cryptoradar.app.data.remote.dto.OkxFundingRateItemDto
 import com.cryptoradar.app.data.remote.dto.OkxInstrumentDto
+import com.cryptoradar.app.data.remote.dto.OkxTickerDto
 import retrofit2.http.GET
 import retrofit2.http.Query
 
@@ -40,6 +41,12 @@ interface OkxApiService {
     suspend fun getFundingRate(
         @Query("instId") instId: String,
     ): OkxEnvelopeDto<OkxFundingRateItemDto>
+
+    /** Public spot tickers: used only to value account holdings, never for signals. */
+    @GET("api/v5/market/tickers")
+    suspend fun getTickers(
+        @Query("instType") instType: String = "SPOT",
+    ): OkxEnvelopeDto<OkxTickerDto>
 
     @GET("api/v5/public/instruments")
     suspend fun getInstruments(

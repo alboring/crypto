@@ -114,7 +114,8 @@ object PortfolioRiskPlanner {
         val budget = summary.totalBudgetUsdt?.takeIf { it.isFinite() && it > 0.0 }
         val position = currentPositionUsdt?.takeIf { it.isFinite() && it >= 0.0 }
         val currentWeight = if (budget != null && position != null) {
-            (position / budget).coerceIn(0.0, 1.0)
+            // App 2.3 fix: over-budget ratios are shown as-is, never truncated to 100%.
+            (position / budget).coerceAtLeast(0.0)
         } else {
             null
         }
@@ -238,7 +239,8 @@ object PortfolioRiskPlanner {
             val currentWeight = if (invalidInput) {
                 null
             } else {
-                ((rawPosition ?: 0.0) / budget!!).coerceIn(0.0, 1.0)
+                // App 2.3 fix: no upper clamp; a position above budget stays visible.
+                ((rawPosition ?: 0.0) / budget!!).coerceAtLeast(0.0)
             }
             val noAdd = capItem?.noAddAllowed == true
             val qualityHold = symbol in marketDataHoldSymbols ||
@@ -321,7 +323,7 @@ object PortfolioRiskPlanner {
             }
         }
 
-        val currentGross = actions.sumOf { it.currentWeight ?: 0.0 }.coerceIn(0.0, 1.0)
+        val currentGross = actions.sumOf { it.currentWeight ?: 0.0 }.coerceAtLeast(0.0)
         val targetGross = summary.totalAllocatedWeight
         val portfolioDelta = targetGross - currentGross
         val positiveActions = actions.filter { (it.deltaWeight ?: 0.0) > deadband }

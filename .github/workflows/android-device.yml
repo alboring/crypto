@@ -28,7 +28,7 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_6
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: bash ./gradlew connectedDebugAndroidTest --stacktrace
       - name: Upload instrumented results
         if: always()
         uses: actions/upload-artifact@v4

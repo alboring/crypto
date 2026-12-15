@@ -14,8 +14,10 @@ import com.cryptoradar.app.domain.engine.TopScoreCalculator
 import com.cryptoradar.app.domain.model.BottomScoreResult
 import com.cryptoradar.app.domain.model.CandlePoint
 import com.cryptoradar.app.domain.model.InstrumentMeta
+import com.cryptoradar.app.domain.model.SpotPriceQuote
 import com.cryptoradar.app.domain.model.TopScoreResult
 import kotlinx.coroutines.CancellationException
+import java.util.Locale
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -149,6 +151,45 @@ class CryptoRadarRepository(
             ?.takeIf { abs(it.timestampMillis - targetTimestampMillis) <= HISTORY_LOOKUP_WINDOW_MILLIS }
             ?.close
             ?: throw IOException("OKX 未返回目标时点附近的日线收盘价")
+    }
+
+    /**
+     * App 2.3: public spot quotes used only to value read-only account balances.
+     * Stablecoins are valued from their own market pair, never assumed to be $1.
+     */
+    suspend fun fetchSpotQuotesForAssets(rawAssets: Collection<String>): Map<String, SpotPriceQuote> {
+        val wanted = rawAssets.map { it.trim().uppercase(Locale.US) }.filter { it.isNotBlank() }.toSet()
+        if (wanted.isEmpty()) return emptyMap()
+        return try {
+            val settings = settingsRepository.currentSettings()
+            val response = okxApiProvider.getService(settings.restBaseUrl).getTickers(instType = "SPOT")
+            if (response.code != OKX_SUCCESS_CODE) return emptyMap()
+            val now = clockMillis()
+            buildMap {
+                response.data.forEach { ticker ->
+                    val instId = ticker.instId.trim().uppercase(Locale.US)
+                    if (!instId.endsWith("-USDT")) return@forEach
+                    val symbol = instId.removeSuffix("-USDT")
+                    if (symbol !in wanted) return@forEach
+                    val price = ticker.last?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+                        ?: return@forEach
+                    val ts = ticker.ts?.trim()?.toLongOrNull()?.takeIf { it > 0L } ?: now
+                    put(
+                        symbol,
+                        SpotPriceQuote(
+                            symbol = symbol,
+                            priceUsdt = price,
+                            timestampMillis = ts,
+                            source = "OKX 公共现货行情",
+                        ),
+                    )
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyMap()
+        }
     }
 
     suspend fun validateSpotPair(rawSymbol: String): SpotPairValidation {

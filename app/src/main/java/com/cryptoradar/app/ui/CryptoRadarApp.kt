@@ -7,17 +7,20 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -42,24 +46,24 @@ import com.cryptoradar.app.data.local.ResearchBundleIntegrityChecker
 import com.cryptoradar.app.data.local.ResearchBundleLoader
 import com.cryptoradar.app.data.local.ResearchBundleLoadResult
 import com.cryptoradar.app.data.repository.SnapshotExporter
+import com.cryptoradar.app.domain.model.ResearchFreshness
 import com.cryptoradar.app.ui.components.RadarIcon
 import com.cryptoradar.app.ui.components.RadarIconKind
 import com.cryptoradar.app.ui.theme.RadarBackground
 import com.cryptoradar.app.ui.theme.RadarCard
 import com.cryptoradar.app.ui.theme.RadarEmerald
-import com.cryptoradar.app.ui.theme.RadarOutline
 import com.cryptoradar.app.ui.theme.RadarTextSecondary
 import com.cryptoradar.app.worker.BottomMonitorWorker
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 
-private enum class RadarDestination { DASHBOARD, SETTINGS, RESEARCH }
+private enum class RadarDestination { OVERVIEW, MARKET, SETTINGS, RESEARCH }
 
-/** Foreground REST refresh cadence while the dashboard is resumed. */
+/** Foreground REST refresh cadence while the app is resumed. */
 private const val FOREGROUND_REFRESH_INTERVAL_MILLIS = 5L * 60L * 1_000L
 
 @Composable
@@ -71,16 +75,12 @@ fun CryptoRadarApp(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // Resolved in composable scope so configuration changes (locale, font scale) are picked up.
     val testDoneMessage = stringResource(R.string.msg_test_done)
     val testFailedFallback = stringResource(
         R.string.msg_test_failed,
         stringResource(R.string.error_network_generic),
     )
     val testBlockedMessage = stringResource(R.string.msg_test_blocked)
-    // The loader keeps the failure reason (missing asset vs. malformed JSON) so
-    // the research page can tell the user what is actually broken. Parsing the
-    // ~260 KB frozen asset happens off the main thread and is memoized process-wide.
     val researchLoadResult by produceState<ResearchBundleLoadResult?>(initialValue = null) {
         value = withContext(Dispatchers.IO) { ResearchBundleLoader.load(context) }
     }
@@ -89,18 +89,15 @@ fun CryptoRadarApp(
         ResearchBundleIntegrityChecker.assess(researchLoadResult)
     }
     val researchLoadError = researchLoadResult?.let(::describeResearchLoadFailure)
-    // The drift monitor (A-06.2) needs the read-only research bundle for the
-    // expectations and the app's own Room snapshots for the observation.
     LaunchedEffect(researchBundle) { viewModel.setResearchBundle(researchBundle) }
     LaunchedEffect(researchIntegrity) { viewModel.setResearchIntegrity(researchIntegrity) }
     val driftAssessments by viewModel.driftAssessments.collectAsStateWithLifecycle()
     val driftReviewText by viewModel.driftReviewText.collectAsStateWithLifecycle()
     val admissionFacts = remember(researchBundle) { buildAdmissionFacts(researchBundle) }
-    // App 1.1: the research odds card matches the live bottom score band.
     val liveBottomScores = remember(uiState.markets) {
         uiState.markets.mapNotNull { market ->
             market.score?.totalScore?.let { market.symbol to it }
-        }.toMap()
+        }.map { (symbol, score) -> symbol to score }.toMap()
     }
     val exportScope = rememberCoroutineScope()
     val exportLauncher = rememberLauncherForActivityResult(
@@ -140,7 +137,9 @@ fun CryptoRadarApp(
             }
         }
     }
-    var destination by rememberSaveable { mutableStateOf(RadarDestination.DASHBOARD) }
+    var destination by rememberSaveable { mutableStateOf(RadarDestination.OVERVIEW) }
+    var pendingMarketSymbol by rememberSaveable { mutableStateOf<String?>(null) }
+    var settingsInitialSection by rememberSaveable { mutableStateOf<String?>(null) }
     var notificationsEnabled by remember { mutableStateOf(hasNotificationAccess(context)) }
     var runTestAfterPermission by remember { mutableStateOf(false) }
     var testWorkId by remember { mutableStateOf<UUID?>(null) }
@@ -161,7 +160,7 @@ fun CryptoRadarApp(
         }
     }
     LaunchedEffect(requestedSymbol) {
-        if (requestedSymbol != null) destination = RadarDestination.DASHBOARD
+        if (requestedSymbol != null) destination = RadarDestination.MARKET
     }
     LaunchedEffect(testWorkId) {
         val id = testWorkId ?: return@LaunchedEffect
@@ -179,24 +178,24 @@ fun CryptoRadarApp(
                 }
                 else -> Unit
             }
-            // Clearing the key cancels this effect once the worker reaches a terminal state.
             if (info?.state?.isFinished == true) testWorkId = null
         }
     }
     val refreshScope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         notificationsEnabled = hasNotificationAccess(context)
-        // The WebSocket only refreshes the last price; the 200D SMA, the Wilder RSI and the
-        // trend/vol inputs all come from the REST daily candles. Without this the dashboard
-        // would keep scoring against a candle history that silently goes stale on a screen
-        // that stays open for hours.
+        // Read-only account stream is foreground-only; it pauses on pause/dispose.
+        viewModel.setAccountForeground(true)
         val refreshJob = refreshScope.launch {
             while (true) {
                 delay(FOREGROUND_REFRESH_INTERVAL_MILLIS)
                 viewModel.scanNow()
             }
         }
-        onPauseOrDispose { refreshJob.cancel() }
+        onPauseOrDispose {
+            refreshJob.cancel()
+            viewModel.setAccountForeground(false)
+        }
     }
 
     val runTest: () -> Unit = {
@@ -207,10 +206,17 @@ fun CryptoRadarApp(
                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             else -> {
-                // Permission granted but the user turned notifications off in system settings.
                 testStatusIsError = true
                 testStatusMessage = testBlockedMessage
             }
+        }
+    }
+    val researchIssue = remember(researchIntegrity) {
+        when {
+            researchIntegrity == null -> null
+            !researchIntegrity.isValid -> "快照校验失败，研究参考停用"
+            researchIntegrity.freshness == ResearchFreshness.EXPIRED -> "快照已过期，研究参考停用"
+            else -> null
         }
     }
 
@@ -221,42 +227,44 @@ fun CryptoRadarApp(
         bottomBar = {
             NavigationBar(containerColor = RadarCard) {
                 NavigationBarItem(
-                    selected = destination == RadarDestination.DASHBOARD,
-                    onClick = { destination = RadarDestination.DASHBOARD },
+                    selected = destination == RadarDestination.OVERVIEW,
+                    onClick = { destination = RadarDestination.OVERVIEW },
                     icon = {
                         RadarIcon(
                             kind = RadarIconKind.Target,
-                            tint = if (destination == RadarDestination.DASHBOARD) RadarEmerald else RadarTextSecondary,
+                            tint = if (destination == RadarDestination.OVERVIEW) RadarEmerald else RadarTextSecondary,
                             size = 22.dp,
                         )
                     },
-                    label = { Text(stringResource(R.string.nav_dashboard)) },
+                    label = { Text("总览") },
                     colors = navigationItemColors(),
                 )
                 NavigationBarItem(
-                    selected = destination == RadarDestination.SETTINGS,
+                    selected = destination == RadarDestination.MARKET,
+                    onClick = { destination = RadarDestination.MARKET },
+                    icon = {
+                        RadarIcon(
+                            kind = RadarIconKind.Chart,
+                            tint = if (destination == RadarDestination.MARKET) RadarEmerald else RadarTextSecondary,
+                            size = 22.dp,
+                        )
+                    },
+                    label = { Text("市场") },
+                    colors = navigationItemColors(),
+                )
+                val settingsSelected = destination == RadarDestination.SETTINGS ||
+                    destination == RadarDestination.RESEARCH
+                NavigationBarItem(
+                    selected = settingsSelected,
                     onClick = { destination = RadarDestination.SETTINGS },
                     icon = {
                         RadarIcon(
                             kind = RadarIconKind.Advanced,
-                            tint = if (destination == RadarDestination.SETTINGS) RadarEmerald else RadarTextSecondary,
+                            tint = if (settingsSelected) RadarEmerald else RadarTextSecondary,
                             size = 22.dp,
                         )
                     },
-                    label = { Text(stringResource(R.string.nav_settings)) },
-                    colors = navigationItemColors(),
-                )
-                NavigationBarItem(
-                    selected = destination == RadarDestination.RESEARCH,
-                    onClick = { destination = RadarDestination.RESEARCH },
-                    icon = {
-                        RadarIcon(
-                            kind = RadarIconKind.Ledger,
-                            tint = if (destination == RadarDestination.RESEARCH) RadarEmerald else RadarTextSecondary,
-                            size = 22.dp,
-                        )
-                    },
-                    label = { Text(stringResource(R.string.nav_research)) },
+                    label = { Text("设置") },
                     colors = navigationItemColors(),
                 )
             }
@@ -264,39 +272,46 @@ fun CryptoRadarApp(
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             when (destination) {
-                RadarDestination.DASHBOARD -> RadarHomeScreen(
+                RadarDestination.OVERVIEW -> OverviewScreen(
+                    uiState = uiState,
+                    researchIssue = researchIssue,
+                    onRefreshAccount = {
+                        if (uiState.accountHasCredentials) viewModel.refreshAccount() else viewModel.scanNow()
+                    },
+                    onConnectAccountEntry = {
+                        settingsInitialSection = "ACCOUNT"
+                        destination = RadarDestination.SETTINGS
+                    },
+                    onOpenAiSettings = {
+                        settingsInitialSection = "AI"
+                        destination = RadarDestination.SETTINGS
+                    },
+                    onRequestPortfolioOpinion = viewModel::requestPortfolioOpinion,
+                    onOpenSymbol = { symbol ->
+                        if (uiState.markets.any { it.symbol.equals(symbol, ignoreCase = true) }) {
+                            pendingMarketSymbol = symbol
+                        }
+                        destination = RadarDestination.MARKET
+                    },
+                    modifier = Modifier.padding(innerPadding),
+                )
+                RadarDestination.MARKET -> MarketScreen(
                     uiState = uiState,
                     onRefresh = { viewModel.scanNow() },
                     onAddSymbol = viewModel::addSymbol,
                     onClearAddError = viewModel::clearAddSymbolError,
                     onRemoveSymbol = viewModel::removeSymbol,
-                    onUpdateBatchStrategy = viewModel::updateBatchStrategy,
-                    onSwitchNode = { destination = RadarDestination.SETTINGS },
-                    requestedSymbol = requestedSymbol,
-                    onRequestedSymbolHandled = onRequestedSymbolHandled,
                     onDeepSeekAudit = viewModel::requestDeepSeekAudit,
                     onApplyAiSuggestedTiers = viewModel::applyAiSuggestedTiers,
+                    onUpdateBatchStrategy = viewModel::updateBatchStrategy,
+                    requestedSymbol = requestedSymbol ?: pendingMarketSymbol,
+                    onRequestedSymbolHandled = {
+                        if (requestedSymbol != null) onRequestedSymbolHandled()
+                        pendingMarketSymbol = null
+                    },
                     modifier = Modifier.padding(innerPadding),
                 )
-                RadarDestination.RESEARCH -> ResearchScreen(
-                    bundle = researchBundle,
-                    liveBottomScores = liveBottomScores,
-                    loadError = researchLoadError,
-                    driftAssessments = driftAssessments,
-                    onExportSnapshots = onExportSnapshots,
-                    driftReviewText = driftReviewText,
-                    onDriftReview = { symbol -> viewModel.requestDriftReview(symbol) },
-                    admissionFacts = admissionFacts,
-                    isAuditing = uiState.isResearchAuditing,
-                    auditText = uiState.researchAuditText,
-                    auditIsError = uiState.researchAuditIsError,
-                    onResearchAudit = { snapshot, facts, target ->
-                        viewModel.requestResearchAudit(snapshot, facts, target)
-                    },
-                    integrityReport = researchIntegrity,
-                    modifier = Modifier.padding(innerPadding).statusBarsPadding(),
-                )
-                RadarDestination.SETTINGS -> SettingsScreen(
+                RadarDestination.SETTINGS -> SettingsScreen23(
                     uiState = uiState,
                     notificationsEnabled = notificationsEnabled,
                     onAlertThresholdChange = viewModel::updateAlertScoreThreshold,
@@ -304,8 +319,6 @@ fun CryptoRadarApp(
                     onFlashCrashThresholdChange = viewModel::updateFlashCrashThreshold,
                     onBackgroundScanIntervalChange = viewModel::updateBackgroundScanInterval,
                     onTradingDisciplineChange = viewModel::updateTradingDiscipline,
-                    onHoldRiskChange = viewModel::updateHoldRisk,
-                    onSavePositionBudget = viewModel::updatePositionBudget,
                     onSaveLocalPositions = viewModel::updateLocalPositions,
                     onAllowOverBudgetChange = viewModel::updateAllowOverBudgetPosition,
                     onS1TargetVolChange = viewModel::updateS1TargetVolCeiling,
@@ -318,8 +331,46 @@ fun CryptoRadarApp(
                     testStatusIsError = testStatusIsError,
                     onTestStatusShown = { testStatusMessage = null },
                     onExportRiskAudit = onExportRiskAudit,
+                    onExportSnapshots = onExportSnapshots,
+                    onOpenResearch = { destination = RadarDestination.RESEARCH },
+                    onConnectAccount = { apiKey, secret, passphrase, alias, onResult ->
+                        viewModel.connectAccount(apiKey, secret, passphrase, alias, onResult)
+                    },
+                    onDisconnectAccount = viewModel::disconnectAccount,
+                    onRefreshAccount = viewModel::refreshAccount,
+                    onAccountAiConsentChange = viewModel::updateAccountAiConsent,
+                    initialSection = settingsInitialSection,
+                    onInitialSectionHandled = { settingsInitialSection = null },
                     modifier = Modifier.padding(innerPadding).statusBarsPadding(),
                 )
+                RadarDestination.RESEARCH -> {
+                    ResearchScreen(
+                        bundle = researchBundle,
+                        liveBottomScores = liveBottomScores,
+                        loadError = researchLoadError,
+                        driftAssessments = driftAssessments,
+                        onExportSnapshots = onExportSnapshots,
+                        driftReviewText = driftReviewText,
+                        onDriftReview = { symbol -> viewModel.requestDriftReview(symbol) },
+                        admissionFacts = admissionFacts,
+                        isAuditing = uiState.isResearchAuditing,
+                        auditText = uiState.researchAuditText,
+                        auditIsError = uiState.researchAuditIsError,
+                        onResearchAudit = { snapshot, facts, target ->
+                            viewModel.requestResearchAudit(snapshot, facts, target)
+                        },
+                        integrityReport = researchIntegrity,
+                        modifier = Modifier.padding(innerPadding).statusBarsPadding(),
+                    )
+                    TextButton(
+                        onClick = { destination = RadarDestination.SETTINGS },
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .statusBarsPadding()
+                            .padding(8.dp)
+                            .background(RadarCard, RoundedCornerShape(10.dp)),
+                    ) { Text("‹ 返回设置", color = RadarEmerald) }
+                }
             }
         }
     }

@@ -22,6 +22,12 @@ enum class RiskReason(val label: String) {
     VOL_CEILING_APPLIED("组合波动率上界超过 ceiling 已缩放"),
     PORTFOLIO_ADD_BLOCKED("组合净增仓被资产级许可或约束阻止"),
     PORTFOLIO_REDUCE_ONLY("组合整体可减仓"),
+    UNPRICED_ASSET("资产未估值，未计入权重"),
+    ACCOUNT_STALE("账户数据陈旧"),
+    BALANCE_SNAPSHOT_INCOMPLETE("账户余额快照不完整"),
+    CASH_RESERVE("现金/稳定币储备"),
+    MISSING_HOLDING("缺失持仓，无法判定差额"),
+    EXCLUDED_ACCOUNT_PARTS("账户含未纳入模型的衍生品或借贷部分"),
 }
 
 data class AssetRiskAction(

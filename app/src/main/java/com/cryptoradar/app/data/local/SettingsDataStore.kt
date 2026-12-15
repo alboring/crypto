@@ -79,6 +79,9 @@ interface SettingsRepository {
     /** Merges per-symbol S1+ hysteresis / tail-brake memory into local preferences. */
     suspend fun updateS1States(states: Map<String, S1PlusPersistedState>)
 
+    /** App 2.3: independent user consent for sending an account summary to the AI provider. */
+    suspend fun updateAccountAiConsent(consent: Boolean)
+
     /** App 2.2: optional local per-symbol position amounts (USDT), never fetched from an exchange. */
     suspend fun updateAssetPositions(positions: Map<String, Double>)
 
@@ -179,6 +182,7 @@ class DataStoreSettingsRepository(
             )
             val allowOverBudget = preferences[Keys.ALLOW_OVER_BUDGET_POSITION] ?: false
             val positionUpdatedAt = preferences[Keys.LOCAL_POSITION_UPDATED_AT]?.takeIf { it > 0L }
+            val accountAiConsent = preferences[Keys.ACCOUNT_AI_CONSENT] ?: false
 
             CryptoRadarSettings(
                 monitoredSymbols = symbols,
@@ -206,6 +210,7 @@ class DataStoreSettingsRepository(
                 assetPositionUsdt = assetPositions,
                 allowOverBudgetPosition = allowOverBudget,
                 localPositionUpdatedAtMillis = positionUpdatedAt,
+                accountAiConsent = accountAiConsent,
             )
         }
 
@@ -364,6 +369,10 @@ class DataStoreSettingsRepository(
             }
             prefs[Keys.LOCAL_POSITION_UPDATED_AT] = System.currentTimeMillis()
         }
+    }
+
+    override suspend fun updateAccountAiConsent(consent: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.ACCOUNT_AI_CONSENT] = consent }
     }
 
     override suspend fun updateAllowOverBudgetPosition(allow: Boolean) {
@@ -657,6 +666,7 @@ class DataStoreSettingsRepository(
         val ASSET_POSITIONS_JSON = stringPreferencesKey("asset_positions_json")
         val ALLOW_OVER_BUDGET_POSITION = androidx.datastore.preferences.core.booleanPreferencesKey("allow_over_budget_position")
         val LOCAL_POSITION_UPDATED_AT = longPreferencesKey("local_position_updated_at")
+        val ACCOUNT_AI_CONSENT = androidx.datastore.preferences.core.booleanPreferencesKey("account_ai_consent")
 
         fun bottomAlertKey(symbol: String) = longPreferencesKey("bottom_alert_at_$symbol")
 

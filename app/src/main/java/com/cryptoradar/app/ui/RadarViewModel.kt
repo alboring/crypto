@@ -21,6 +21,9 @@ import com.cryptoradar.app.domain.model.DriftAssessment
 import com.cryptoradar.app.data.remote.OkxStreamEvent
 import com.cryptoradar.app.data.remote.OkxWebSocketClient
 import com.cryptoradar.app.data.repository.AiContextBuilder
+import com.cryptoradar.app.data.repository.AccountConnectOutcome
+import com.cryptoradar.app.data.repository.AccountRepository
+import com.cryptoradar.app.data.repository.AccountRepositoryState
 import com.cryptoradar.app.data.repository.CryptoRadarRepository
 import com.cryptoradar.app.data.repository.DeepSeekCallResult
 import com.cryptoradar.app.data.repository.DeepSeekRepository
@@ -33,7 +36,16 @@ import com.cryptoradar.app.domain.engine.FlashCrashDetector
 import com.cryptoradar.app.domain.engine.TopScoreCalculator
 import com.cryptoradar.app.domain.engine.MarketDataHealthEngine
 import com.cryptoradar.app.domain.engine.UnifiedTrendVolEngine
+import com.cryptoradar.app.domain.model.AccountConnectionState
+import com.cryptoradar.app.domain.model.AccountDataSource
+import com.cryptoradar.app.domain.model.AccountFreshness
+import com.cryptoradar.app.domain.model.AccountRiskReport
+import com.cryptoradar.app.domain.model.AccountSnapshot
 import com.cryptoradar.app.domain.model.ExecutionFillMode
+import com.cryptoradar.app.domain.model.PortfolioAiContext
+import com.cryptoradar.app.domain.model.PortfolioOpinionState
+import com.cryptoradar.app.domain.model.RawAccountSnapshot
+import com.cryptoradar.app.domain.model.SpotPriceQuote
 import com.cryptoradar.app.domain.model.OkxAccountRegion
 import com.cryptoradar.app.domain.model.S1PlusPersistedState
 import com.cryptoradar.app.domain.model.CandlePoint
@@ -41,6 +53,11 @@ import com.cryptoradar.app.domain.model.AiAuditRequestContext
 import com.cryptoradar.app.domain.model.AiScoreMode
 import com.cryptoradar.app.domain.model.AiSuggestedTier
 import com.cryptoradar.app.domain.engine.AiTierSetValidator
+import com.cryptoradar.app.domain.engine.AccountRiskBridge
+import com.cryptoradar.app.domain.engine.AccountValuationEngine
+import com.cryptoradar.app.domain.engine.PitMarketNormalizer
+import com.cryptoradar.app.domain.engine.PortfolioAiContextBuilder
+import com.cryptoradar.app.domain.engine.PortfolioRiskPlanner
 import com.cryptoradar.app.domain.model.BatchCalculatorMode
 import com.cryptoradar.app.domain.model.FlashCrashAlert
 import com.cryptoradar.app.domain.model.SymbolMarketState
@@ -104,6 +121,18 @@ data class RadarUiState(
     val driftAssessments: List<DriftAssessment> = emptyList(),
     /** App 2.2: recent bounded local risk audit events (newest first). */
     val riskAuditEvents: List<RiskAuditEventEntity> = emptyList(),
+    /** App 2.3: read-only OKX account state + portfolio risk bridge. */
+    val accountConnectionState: AccountConnectionState = AccountConnectionState.NOT_CONFIGURED,
+    val accountFreshness: AccountFreshness = AccountFreshness.OFFLINE,
+    val accountAlias: String = "",
+    val accountHasCredentials: Boolean = false,
+    val accountLastSuccessAtMillis: Long? = null,
+    val accountError: String? = null,
+    val accountRefreshing: Boolean = false,
+    val accountSnapshot: AccountSnapshot? = null,
+    val accountRiskReport: AccountRiskReport? = null,
+    val accountDataSource: AccountDataSource = AccountDataSource.NONE,
+    val portfolioOpinion: PortfolioOpinionState = PortfolioOpinionState(),
 )
 
 class RadarViewModel(
@@ -113,6 +142,7 @@ class RadarViewModel(
     private val webSocketClient: OkxWebSocketClient,
     private val messages: MessageProvider,
     private val signalSnapshotRepository: RoomSignalSnapshotRepository,
+    private val accountRepository: AccountRepository,
 ) : ViewModel() {
 
     private data class SymbolRuntime(
@@ -359,6 +389,121 @@ class RadarViewModel(
         }
     }
 
+    // ------------------------------------------------------- App 2.3 account (read-only)
+
+    /** User consent toggle for sending a portfolio summary to the configured AI provider. */
+    fun updateAccountAiConsent(consent: Boolean) {
+        viewModelScope.launch { settingsRepository.updateAccountAiConsent(consent) }
+    }
+
+    fun connectAccount(
+        apiKey: String,
+        secretKey: String,
+        passphrase: String,
+        alias: String,
+        onResult: (String?) -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            val outcome = accountRepository.connect(apiKey, secretKey, passphrase, alias)
+            onResult(
+                when (outcome) {
+                    AccountConnectOutcome.Connected -> null
+                    is AccountConnectOutcome.Failure -> outcome.message
+                },
+            )
+        }
+    }
+
+    fun disconnectAccount() {
+        viewModelScope.launch {
+            accountRepository.disconnectAndDelete()
+            portfolioOpinionFlow.value = PortfolioOpinionState()
+        }
+    }
+
+    fun refreshAccount() {
+        viewModelScope.launch { accountRepository.refresh() }
+    }
+
+    /** Foreground-only account stream/poll lifecycle (paused when the app leaves foreground). */
+    fun setAccountForeground(active: Boolean) {
+        accountRepository.setForeground(active)
+    }
+
+    /**
+     * User-triggered AI portfolio explanation. Requires explicit account AI consent,
+     * a configured key and a ready context; never runs from scans/workers and never
+     * changes scores, weights, risk budgets or account state.
+     */
+    fun requestPortfolioOpinion(context: PortfolioAiContext) {
+        if (portfolioOpinionFlow.value.isAnalyzing) return
+        viewModelScope.launch {
+            val settings = try {
+                settingsRepository.currentSettings()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                portfolioOpinionFlow.value = portfolioOpinionFlow.value.copy(error = "读取本地设置失败，请重试")
+                return@launch
+            }
+            if (!settings.accountAiConsent) {
+                portfolioOpinionFlow.value = portfolioOpinionFlow.value.copy(error = "请先在设置中开启「账户分析授权」")
+                return@launch
+            }
+            if (settings.deepseekApiKey.isBlank()) {
+                portfolioOpinionFlow.value = portfolioOpinionFlow.value.copy(error = "请先配置 AI 服务 API Key")
+                return@launch
+            }
+            val startedAt = System.currentTimeMillis()
+            portfolioOpinionFlow.value = PortfolioOpinionState(
+                isAnalyzing = true,
+                model = settings.deepseekModel,
+                inputSnapshotAtMillis = context.snapshotAtMillis,
+                inputDataSource = context.dataSource,
+            )
+            when (
+                val result = deepSeekRepository.portfolioOpinion(
+                    baseUrl = settings.deepseekBaseUrl,
+                    apiKey = settings.deepseekApiKey,
+                    model = settings.deepseekModel,
+                    discipline = settings.tradingDiscipline,
+                    snapshotJson = context.payloadJson,
+                )
+            ) {
+                is DeepSeekCallResult.Success -> {
+                    val opinion = result.portfolioOpinion
+                    portfolioOpinionFlow.value = if (opinion != null) {
+                        PortfolioOpinionState(
+                            isAnalyzing = false,
+                            opinion = opinion,
+                            model = settings.deepseekModel,
+                            generatedAtMillis = startedAt,
+                            inputSnapshotAtMillis = context.snapshotAtMillis,
+                            inputDataSource = context.dataSource,
+                        )
+                    } else {
+                        PortfolioOpinionState(
+                            isAnalyzing = false,
+                            error = "AI 返回的组合意见格式无效，请重试",
+                            model = settings.deepseekModel,
+                            inputSnapshotAtMillis = context.snapshotAtMillis,
+                            inputDataSource = context.dataSource,
+                        )
+                    }
+                }
+                is DeepSeekCallResult.Failure -> {
+                    portfolioOpinionFlow.value = PortfolioOpinionState(
+                        isAnalyzing = false,
+                        error = result.message,
+                        model = settings.deepseekModel,
+                        inputSnapshotAtMillis = context.snapshotAtMillis,
+                        inputDataSource = context.dataSource,
+                    )
+                }
+            }
+        }
+    }
+
     /**
      * Read-only AI review of the recent live drift snapshots. It only runs when
      * the user taps the button and a DeepSeek key is configured; it never
@@ -454,13 +599,125 @@ class RadarViewModel(
 
     suspend fun exportRiskAuditCsv(): String = signalSnapshotRepository.exportRiskAuditCsv()
 
+    private data class AccountBundle(
+        val state: AccountRepositoryState,
+        val raw: RawAccountSnapshot?,
+        val quotes: Map<String, SpotPriceQuote>,
+        val nowMillis: Long,
+    )
+
+    private val portfolioOpinionFlow = MutableStateFlow(PortfolioOpinionState())
+
+    @OptIn(FlowPreview::class)
+    private val accountBundleFlow = combine(
+        accountRepository.state,
+        accountRepository.rawSnapshot,
+        accountRepository.quotes,
+        clockTicker,
+    ) { state, raw, quotes, now -> AccountBundle(state, raw, quotes, now) }
+
     @OptIn(FlowPreview::class)
     val uiState: StateFlow<RadarUiState> = combine(
         baseUiState.sample(UI_SAMPLE_MILLIS),
         signalSnapshotRepository.observeSummary(),
         signalSnapshotRepository.observeRecentRiskAudit(20),
-    ) { base, historySummary, auditEvents ->
-        base.copy(signalHistorySummary = historySummary, riskAuditEvents = auditEvents)
+        accountBundleFlow,
+        portfolioOpinionFlow,
+    ) { base, historySummary, auditEvents, account, opinion ->
+        val now = account.nowMillis
+        val marketQuotes = base.markets.mapNotNull { market ->
+            val price = market.latestPrice?.takeIf { it.isFinite() && it > 0.0 } ?: return@mapNotNull null
+            val quality = market.dataQuality?.status
+            if (quality == com.cryptoradar.app.domain.model.DataQualityStatus.STALE ||
+                quality == com.cryptoradar.app.domain.model.DataQualityStatus.INVALID ||
+                quality == com.cryptoradar.app.domain.model.DataQualityStatus.UNAVAILABLE
+            ) {
+                return@mapNotNull null
+            }
+            market.symbol to SpotPriceQuote(
+                symbol = market.symbol,
+                priceUsdt = price,
+                timestampMillis = market.lastTickReceivedAtMillis ?: market.lastTickerAtMillis ?: now,
+                source = "OKX 公共现货行情",
+            )
+        }.toMap()
+        val quotes = marketQuotes + account.quotes
+        val snapshot = AccountValuationEngine.valuate(account.raw, quotes, now)
+        val caps = base.markets.mapNotNull { market ->
+            market.trendVolPositionCap?.let { market.symbol to it }
+        }.toMap()
+        val summary = PortfolioRiskPlanner.summarize(
+            capsBySymbol = caps,
+            totalBudgetUsdt = snapshot?.pricedEquityUsdt ?: base.settings.totalBudgetUsdt,
+            targetVolCeiling = base.settings.s1TargetVolCeiling,
+        )
+        val frictionBps = caps.keys.maxOfOrNull { symbol ->
+            PortfolioRiskPlanner.estimateRoundTripFrictionBps(
+                region = base.settings.okxAccountRegion,
+                fillMode = base.settings.executionFillMode,
+                liquidityTier = PitMarketNormalizer.inferLiquidityTier(symbol),
+            )
+        }
+        val connected = account.state.hasCredentials
+        val riskReport = when {
+            connected && snapshot != null -> AccountRiskBridge.buildFromAccount(
+                snapshot = snapshot,
+                summary = summary,
+                nowMillis = now,
+                roundTripFrictionBps = frictionBps,
+                marketDataHoldSymbols = base.staleSymbols,
+            )
+            connected -> null
+            else -> AccountRiskBridge.buildFromLocal(
+                summary = summary,
+                totalBudgetUsdt = base.settings.totalBudgetUsdt,
+                totalPositionUsdt = base.settings.positionUsdt,
+                assetPositionsUsdt = base.settings.assetPositionUsdt,
+                nowMillis = now,
+                roundTripFrictionBps = frictionBps,
+                marketDataHoldSymbols = base.staleSymbols,
+            )
+        }
+        val freshness = run {
+            val st = account.state
+            when {
+                !st.hasCredentials || st.connectionState == AccountConnectionState.NOT_CONFIGURED ||
+                    st.connectionState == AccountConnectionState.DISCONNECTED -> AccountFreshness.OFFLINE
+                st.connectionState == AccountConnectionState.STALE ||
+                    st.connectionState == AccountConnectionState.AUTH_ERROR -> AccountFreshness.STALE
+                st.lastSuccessAtMillis == null -> AccountFreshness.STALE
+                now - st.lastSuccessAtMillis!! > AccountRepository.STALE_AFTER_MILLIS -> AccountFreshness.STALE
+                now - st.lastSuccessAtMillis!! > AccountRepository.DELAYED_AFTER_MILLIS -> AccountFreshness.DELAYED
+                else -> AccountFreshness.LIVE
+            }
+        }
+        val effectiveState = if (freshness == AccountFreshness.STALE &&
+            (account.state.connectionState == AccountConnectionState.CONNECTED_LIVE ||
+                account.state.connectionState == AccountConnectionState.CONNECTED_REST)
+        ) {
+            AccountConnectionState.STALE
+        } else {
+            account.state.connectionState
+        }
+        base.copy(
+            signalHistorySummary = historySummary,
+            riskAuditEvents = auditEvents,
+            accountConnectionState = effectiveState,
+            accountFreshness = freshness,
+            accountAlias = account.state.alias,
+            accountHasCredentials = connected,
+            accountLastSuccessAtMillis = account.state.lastSuccessAtMillis,
+            accountError = account.state.lastError,
+            accountRefreshing = account.state.refreshing,
+            accountSnapshot = if (connected) snapshot else null,
+            accountRiskReport = riskReport,
+            accountDataSource = when {
+                connected -> AccountDataSource.OKX_ACCOUNT
+                riskReport != null -> AccountDataSource.LOCAL_INPUT
+                else -> AccountDataSource.NONE
+            },
+            portfolioOpinion = opinion,
+        )
     }
         .stateIn(
             scope = viewModelScope,
@@ -1435,6 +1692,7 @@ class RadarViewModel(
             webSocketClient: OkxWebSocketClient,
             messages: MessageProvider,
             signalSnapshotRepository: RoomSignalSnapshotRepository,
+            accountRepository: AccountRepository,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -1445,6 +1703,7 @@ class RadarViewModel(
                     webSocketClient = webSocketClient,
                     messages = messages,
                     signalSnapshotRepository = signalSnapshotRepository,
+                    accountRepository = accountRepository,
                 ) as T
             }
         }
