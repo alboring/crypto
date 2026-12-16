@@ -120,12 +120,19 @@ object AccountHistoryAnalyzer {
         }
         val equityBefore = before.pricedEquityUsdt
         val equityAfter = current.pricedEquityUsdt
-        val equityDelta = if (equityBefore != null && equityAfter != null) equityAfter - equityBefore else null
+        // App 2.31: a valuation-coverage change is not an equity change. Only state a
+        // delta when both endpoints have zero unpriced assets and neither is on HOLD.
+        val endpointsComplete = before.isCompleteForComparison() && current.isCompleteForComparison()
+        val equityDelta = if (endpointsComplete && equityBefore != null && equityAfter != null) {
+            equityAfter - equityBefore
+        } else null
         val equityPct = if (equityDelta != null && equityBefore != null && equityBefore > 0.0) {
             equityDelta / equityBefore
         } else null
         val changes = compareAssets(before, current)
-        val pointStatus = if (equityBefore != null && equityAfter != null && changes.none { it.status == AnalysisValueStatus.INSUFFICIENT_SAMPLE }) {
+        val pointStatus = if (endpointsComplete && equityBefore != null && equityAfter != null &&
+            changes.none { it.status == AnalysisValueStatus.INSUFFICIENT_SAMPLE }
+        ) {
             AnalysisModuleStatus.PASS
         } else {
             AnalysisModuleStatus.PARTIAL
@@ -156,10 +163,17 @@ object AccountHistoryAnalyzer {
             riskStateBefore = before.riskState,
             riskStateAfter = current.riskState,
             topChanges = changes,
-            note = if (pointStatus == AnalysisModuleStatus.PASS) "$title 可比较"
-            else "$title 可比较，但部分资产变化分解数据不足",
+            note = when {
+                !endpointsComplete -> "$title 端点含未估值或暂停数据，不输出金额变化"
+                pointStatus == AnalysisModuleStatus.PASS -> "$title 可比较"
+                else -> "$title 可比较，但部分资产变化分解数据不足"
+            },
         )
     }
+
+    /** Complete means unpriced count known to be zero and not a data-quality HOLD snapshot. */
+    private fun CompactAccountSnapshot.isCompleteForComparison(): Boolean =
+        unpricedAssetCount == 0 && dataQualityStatus != "HOLD"
 
     private fun compareAssets(
         before: CompactAccountSnapshot,
@@ -167,6 +181,7 @@ object AccountHistoryAnalyzer {
     ): List<AssetChangeAttribution> {
         val beforeBy = before.assets.associateBy { it.symbol }
         val afterBy = after.assets.associateBy { it.symbol }
+        val bothComplete = before.isCompleteForComparison() && after.isCompleteForComparison()
         val symbols = (beforeBy.keys + afterBy.keys).sorted()
         return symbols.map { symbol ->
             val b = beforeBy[symbol]
@@ -179,7 +194,13 @@ object AccountHistoryAnalyzer {
             val v1 = a?.valueUsdt?.takeIf { it.isFinite() && it >= 0.0 }
             val bothPriced = b?.status == AnalysisValueStatus.KNOWN && a?.status == AnalysisValueStatus.KNOWN &&
                 q0 != null && q1 != null && p0 != null && p1 != null && v0 != null && v1 != null
-            if (!bothPriced) {
+            // A full exit/new position is absent on one side. When both snapshots are
+            // complete, absence is an explicit zero, so the change belongs in topChanges.
+            val newPosition = bothComplete && b == null && a?.status == AnalysisValueStatus.KNOWN &&
+                q1 != null && p1 != null && v1 != null
+            val fullExit = bothComplete && a == null && b?.status == AnalysisValueStatus.KNOWN &&
+                q0 != null && p0 != null && v0 != null
+            if (!bothPriced && !newPosition && !fullExit) {
                 AssetChangeAttribution(
                     symbol = symbol,
                     valueBeforeUsdt = v0,
@@ -193,6 +214,36 @@ object AccountHistoryAnalyzer {
                     priceBeforeUsdt = p0,
                     priceAfterUsdt = p1,
                     status = AnalysisValueStatus.INSUFFICIENT_SAMPLE,
+                )
+            } else if (newPosition && v1 != null) {
+                AssetChangeAttribution(
+                    symbol = symbol,
+                    valueBeforeUsdt = 0.0,
+                    valueAfterUsdt = v1,
+                    deltaValueUsdt = v1,
+                    quantityEffectUsdt = v1,
+                    priceEffectUsdt = 0.0,
+                    crossTermUsdt = 0.0,
+                    quantityBefore = 0.0,
+                    quantityAfter = q1,
+                    priceBeforeUsdt = null,
+                    priceAfterUsdt = p1,
+                    status = AnalysisValueStatus.KNOWN,
+                )
+            } else if (fullExit && v0 != null) {
+                AssetChangeAttribution(
+                    symbol = symbol,
+                    valueBeforeUsdt = v0,
+                    valueAfterUsdt = 0.0,
+                    deltaValueUsdt = -v0,
+                    quantityEffectUsdt = -v0,
+                    priceEffectUsdt = 0.0,
+                    crossTermUsdt = 0.0,
+                    quantityBefore = q0,
+                    quantityAfter = 0.0,
+                    priceBeforeUsdt = p0,
+                    priceAfterUsdt = null,
+                    status = AnalysisValueStatus.KNOWN,
                 )
             } else {
                 val quantityEffect = (q1!! - q0!!) * p0!!

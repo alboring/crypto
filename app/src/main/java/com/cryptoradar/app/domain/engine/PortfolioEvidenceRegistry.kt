@@ -86,7 +86,8 @@ object PortfolioEvidenceRegistry {
         history.points.forEach { point ->
             val status = when {
                 point.status == AnalysisModuleStatus.INSUFFICIENT_SAMPLE -> AnalysisValueStatus.INSUFFICIENT_SAMPLE
-                point.equityDeltaPct == null -> AnalysisValueStatus.UNKNOWN
+                // App 2.31: null may mean unpriced/HOLD endpoints, not a zero delta.
+                point.equityDeltaPct == null -> AnalysisValueStatus.INSUFFICIENT_SAMPLE
                 else -> AnalysisValueStatus.KNOWN
             }
             c.add(

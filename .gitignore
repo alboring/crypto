@@ -23,6 +23,7 @@ keystore.properties
 !/CryptoRadar_2.1/RELEASE/apk/app-release.apk
 !/CryptoRadar_2.2/RELEASE/apk/app-release.apk
 !/CryptoRadar_2.3/RELEASE/apk/app-release.apk
+!/CryptoRadar_2.31/RELEASE/apk/app-release.apk
 *.zip
 *.jar
 !gradle/wrapper/gradle-wrapper.jar

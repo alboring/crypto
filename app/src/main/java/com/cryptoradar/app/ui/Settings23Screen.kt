@@ -208,9 +208,11 @@ fun SettingsScreen23(
 }
 
 private fun accountSubtitle(uiState: RadarUiState): String = when {
+    // AUTH_ERROR keeps the encrypted credentials on disk but blocks auto-retry, so it
+    // must win over the generic "has credentials" branch.
+    uiState.accountConnectionState == AccountConnectionState.AUTH_ERROR -> "认证或权限错误 · 需重新连接"
     uiState.accountHasCredentials ->
         "OKX 只读 · ${uiState.accountAlias.ifBlank { "账户" }} · ${uiState.accountFreshness.label}"
-    uiState.accountConnectionState == AccountConnectionState.AUTH_ERROR -> "认证或权限错误"
     else -> "未连接 · 本地输入模式"
 }
 
@@ -254,6 +256,7 @@ private fun AccountSection(
     onRefreshAccount: () -> Unit,
 ) {
     val connected = uiState.accountHasCredentials
+    val authBlocked = uiState.accountConnectionState == AccountConnectionState.AUTH_ERROR
     if (connected) {
         S23Card("OKX 只读账户") {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -279,14 +282,31 @@ private fun AccountSection(
                 color = RadarTextSecondary,
             )
             uiState.accountError?.let { Text("同步错误：$it", style = MaterialTheme.typography.labelSmall, color = RadarCrash) }
+            if (authBlocked) {
+                Text(
+                    "认证或权限已失效，自动同步已停止：请先「断开并删除凭据」，再重新连接仅勾选「读取」的 Key。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarAmber,
+                )
+            }
             Text(
                 "持仓数据仅用于本机组合风险计算；凭据经系统 Keystore 加密，不进入日志、导出或 AI。",
                 style = MaterialTheme.typography.labelSmall,
                 color = RadarTextSecondary,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onRefreshAccount, modifier = Modifier.weight(1f), enabled = !uiState.accountRefreshing) {
-                    Text(if (uiState.accountRefreshing) "同步中…" else "立即同步")
+                Button(
+                    onClick = onRefreshAccount,
+                    modifier = Modifier.weight(1f),
+                    enabled = !uiState.accountRefreshing && !authBlocked,
+                ) {
+                    Text(
+                        when {
+                            authBlocked -> "需重新连接"
+                            uiState.accountRefreshing -> "同步中…"
+                            else -> "立即同步"
+                        },
+                    )
                 }
                 OutlinedButton(onClick = onDisconnectAccount, modifier = Modifier.weight(1f)) { Text("断开并删除凭据") }
             }
@@ -323,7 +343,9 @@ private fun AccountSection(
         var apiKey by remember { mutableStateOf("") }
         var secretKey by remember { mutableStateOf("") }
         var passphrase by remember { mutableStateOf("") }
-        val alias = "OKX 账户"
+        // The account type is rendered by the surrounding UI; a blank alias avoids
+        // "OKX 账户 · OKX 账户" duplication. No UID/alias is needed for the read-only API.
+        val alias = ""
         var status by remember { mutableStateOf<String?>(null) }
         var statusError by remember { mutableStateOf(false) }
         var connecting by remember { mutableStateOf(false) }

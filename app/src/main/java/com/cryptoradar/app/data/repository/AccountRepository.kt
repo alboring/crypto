@@ -66,8 +66,12 @@ class AccountRepository(
     private var credentials: ExchangeCredentials? = null
     @Volatile
     private var foreground = false
+    /** Generation whose refresh currently holds the single in-flight slot (-1 = none). */
     @Volatile
-    private var refreshInFlight = false
+    private var refreshInFlightGeneration = -1L
+    /** Bumped on every connect/disconnect; stale in-flight snapshots must not commit. */
+    @Volatile
+    private var sessionGeneration = 0L
     @Volatile
     private var authBlocked = false
     private var pollJob: Job? = null
@@ -153,32 +157,62 @@ class AccountRepository(
     }
 
     private suspend fun connectInternal(creds: ExchangeCredentials, persist: Boolean) {
+        val generation = ++sessionGeneration
         _state.update { it.copy(refreshing = true, lastError = null) }
         try {
             // Calibrate device clock skew before any signed request.
             runCatching { adapter.syncServerTime() }
             when (val validation = adapter.validateReadOnlyCredentials(creds)) {
                 is CredentialValidation.Rejected -> {
-                    authBlocked = true
-                    if (persist) {
-                        runCatching { credentialStore.clear() }
-                        credentials = null
-                        _rawSnapshot.value = null
-                        _quotes.value = emptyMap()
-                    }
-                    _state.update {
-                        it.copy(
-                            connectionState = AccountConnectionState.AUTH_ERROR,
-                            hasCredentials = !persist && it.hasCredentials,
-                            lastError = validation.reason,
-                            refreshing = false,
-                            wsConnected = false,
-                        )
+                    if (generation != sessionGeneration) return
+                    when (validation.kind) {
+                        AccountErrorKind.AUTH, AccountErrorKind.PERMISSION -> {
+                            // Permanent rejection: stop auto-retry and discard a failed new key.
+                            authBlocked = true
+                            if (persist) {
+                                runCatching { credentialStore.clear() }
+                                credentials = null
+                                _rawSnapshot.value = null
+                                _quotes.value = emptyMap()
+                            }
+                            _state.update {
+                                it.copy(
+                                    connectionState = AccountConnectionState.AUTH_ERROR,
+                                    hasCredentials = !persist && it.hasCredentials,
+                                    lastError = validation.reason,
+                                    refreshing = false,
+                                    wsConnected = false,
+                                )
+                            }
+                        }
+                        AccountErrorKind.RATE_LIMITED, AccountErrorKind.NETWORK, AccountErrorKind.PROTOCOL -> {
+                            // Transient failure (offline launch, rate limit, malformed reply):
+                            // keep any stored credentials/last valid snapshot, do not lock auth,
+                            // and allow the next refresh/poll to validate again.
+                            authBlocked = false
+                            _state.update {
+                                val last = it.lastSuccessAtMillis
+                                it.copy(
+                                    connectionState = when (validation.kind) {
+                                        AccountErrorKind.RATE_LIMITED -> AccountConnectionState.RATE_LIMITED
+                                        else -> if (last != null) AccountConnectionState.STALE
+                                        else AccountConnectionState.DISCONNECTED
+                                    },
+                                    hasCredentials = !persist && it.hasCredentials,
+                                    lastError = validation.reason,
+                                    refreshing = false,
+                                    wsConnected = false,
+                                )
+                            }
+                        }
                     }
                     return
                 }
                 is CredentialValidation.Valid -> {
+                    if (generation != sessionGeneration) return
                     if (persist) runCatching { credentialStore.save(creds) }
+                    if (generation != sessionGeneration) return
+                    authBlocked = false
                     credentials = creds
                     _state.update {
                         it.copy(
@@ -194,17 +228,41 @@ class AccountRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            _state.update {
-                it.copy(
-                    connectionState = if (it.lastSuccessAtMillis != null) AccountConnectionState.STALE
-                    else AccountConnectionState.DISCONNECTED,
-                    lastError = "账户同步初始化失败",
-                    refreshing = false,
-                )
+            if (generation == sessionGeneration) {
+                _state.update {
+                    it.copy(
+                        connectionState = if (it.lastSuccessAtMillis != null) AccountConnectionState.STALE
+                        else AccountConnectionState.DISCONNECTED,
+                        lastError = "账户同步初始化失败",
+                        refreshing = false,
+                    )
+                }
             }
         } finally {
-            _state.update { it.copy(refreshing = false) }
+            if (generation == sessionGeneration) {
+                _state.update { it.copy(refreshing = false) }
+            }
         }
+    }
+
+    /**
+     * Re-validate first when the previous validation failed transiently (offline launch,
+     * rate limit, protocol error); otherwise do a normal snapshot refresh.
+     */
+    private suspend fun refreshOrRevalidate(creds: ExchangeCredentials): Boolean {
+        val connection = _state.value.connectionState
+        if (connection == AccountConnectionState.DISCONNECTED ||
+            connection == AccountConnectionState.RATE_LIMITED ||
+            connection == AccountConnectionState.NOT_CONFIGURED
+        ) {
+            connectInternal(creds, persist = false)
+            val result = _state.value
+            return result.lastSuccessAtMillis != null && (
+                result.connectionState == AccountConnectionState.CONNECTED_REST ||
+                    result.connectionState == AccountConnectionState.CONNECTED_LIVE
+                )
+        }
+        return refreshSnapshot(creds)
     }
 
     fun setForeground(active: Boolean) {
@@ -213,8 +271,13 @@ class AccountRepository(
             startPolling()
             if (credentials != null && !authBlocked) {
                 scope.launch {
-                    refreshSnapshot(credentials)
-                    startStream()
+                    val creds = credentials ?: return@launch
+                    val wasDisconnected = _state.value.connectionState == AccountConnectionState.DISCONNECTED ||
+                        _state.value.connectionState == AccountConnectionState.RATE_LIMITED ||
+                        _state.value.connectionState == AccountConnectionState.NOT_CONFIGURED
+                    val ok = refreshOrRevalidate(creds)
+                    // connectInternal already starts the stream after a successful validation.
+                    if (ok && !wasDisconnected && foreground && !authBlocked) startStream()
                 }
             }
         } else {
@@ -231,7 +294,7 @@ class AccountRepository(
     suspend fun refresh(): Boolean {
         val creds = credentials ?: return false
         if (authBlocked) return false
-        return refreshSnapshot(creds)
+        return refreshOrRevalidate(creds)
     }
 
     private fun startPolling() {
@@ -240,24 +303,29 @@ class AccountRepository(
             while (isActive && foreground) {
                 delay(POLL_INTERVAL_MILLIS)
                 val creds = credentials ?: continue
-                if (!authBlocked && foreground) refreshSnapshot(creds)
+                if (!authBlocked && foreground) refreshOrRevalidate(creds)
             }
         }
     }
 
     private suspend fun refreshSnapshot(creds: ExchangeCredentials?): Boolean {
         val active = creds ?: return false
-        if (refreshInFlight) return false
-        refreshInFlight = true
+        val generation = sessionGeneration
+        // One in-flight refresh per connection generation. A stale in-flight request
+        // from before a disconnect/connect must not block or overwrite the new session.
+        if (refreshInFlightGeneration == generation) return false
+        refreshInFlightGeneration = generation
         _state.update { it.copy(refreshing = true) }
         try {
             val trading = adapter.fetchAccountBalances(active)
+            if (generation != sessionGeneration || credentials !== active) return false
             if (trading is AccountFetchResult.Failure) {
-                handleFetchFailure(trading)
+                handleFetchFailure(trading, generation)
                 return false
             }
             val tradingSnapshot = (trading as AccountFetchResult.Success).snapshot
             val funding = adapter.fetchFundingBalances(active)
+            if (generation != sessionGeneration || credentials !== active) return false
             val fundingOk = funding is AccountFetchResult.Success
             val entries = buildList {
                 addAll(tradingSnapshot.entries)
@@ -281,6 +349,9 @@ class AccountRepository(
             )
             val quotes = runCatching { quoteFetcher(entries.map { it.asset }.distinct()) }
                 .getOrDefault(emptyMap())
+            // Final commit guard: if the user disconnected (or a new connect started)
+            // while REST/quotes were in flight, this result must be discarded.
+            if (generation != sessionGeneration || credentials !== active) return false
             _rawSnapshot.value = merged
             _quotes.update { previous -> previous + quotes }
             _state.update {
@@ -298,22 +369,27 @@ class AccountRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            _state.update {
-                it.copy(
-                    connectionState = if (it.connectionState == AccountConnectionState.CONNECTED_LIVE)
-                        AccountConnectionState.CONNECTED_LIVE else AccountConnectionState.CONNECTED_REST,
-                    lastError = "账户同步失败，保留上次有效快照",
-                    refreshing = false,
-                )
+            if (generation == sessionGeneration) {
+                _state.update {
+                    it.copy(
+                        connectionState = if (it.connectionState == AccountConnectionState.CONNECTED_LIVE)
+                            AccountConnectionState.CONNECTED_LIVE else AccountConnectionState.CONNECTED_REST,
+                        lastError = "账户同步失败，保留上次有效快照",
+                        refreshing = false,
+                    )
+                }
             }
             return false
         } finally {
-            refreshInFlight = false
-            _state.update { it.copy(refreshing = false) }
+            if (refreshInFlightGeneration == generation) refreshInFlightGeneration = -1L
+            if (generation == sessionGeneration) {
+                _state.update { it.copy(refreshing = false) }
+            }
         }
     }
 
-    private fun handleFetchFailure(failure: AccountFetchResult.Failure) {
+    private fun handleFetchFailure(failure: AccountFetchResult.Failure, generation: Long) {
+        if (generation != sessionGeneration) return
         when (failure.kind) {
             AccountErrorKind.AUTH, AccountErrorKind.PERMISSION -> {
                 authBlocked = true
@@ -396,9 +472,11 @@ class AccountRepository(
             while (isActive && foreground && credentials != null && !authBlocked) {
                 delay(backoff)
                 if (!foreground || authBlocked || credentials == null) break
-                // Reconnect rule: full REST snapshot first, then resume the private stream.
-                refreshSnapshot(credentials)
-                if (!authBlocked && foreground) {
+                // Reconnect rule: full REST snapshot first (re-validating if needed),
+                // then resume the private stream.
+                val sentinel = credentials ?: break
+                val ok = refreshOrRevalidate(sentinel)
+                if (ok && !authBlocked && foreground) {
                     startStream()
                     break
                 }
@@ -409,6 +487,10 @@ class AccountRepository(
 
     /** Disconnect and delete encrypted credentials; clears all live account state. */
     suspend fun disconnectAndDelete() {
+        // Invalidate every in-flight operation before clearing: a refresh that finishes
+        // after this point must not resurrect live state or hasCredentials.
+        sessionGeneration++
+        refreshInFlightGeneration = -1L
         pollJob?.cancel(); pollJob = null
         reconnectJob?.cancel(); reconnectJob = null
         debounceJob?.cancel(); debounceJob = null

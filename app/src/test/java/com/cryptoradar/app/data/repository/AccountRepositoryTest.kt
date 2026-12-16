@@ -14,16 +14,20 @@ import com.cryptoradar.app.domain.model.ExchangeCredentials
 import com.cryptoradar.app.domain.model.RawAccountSnapshot
 import com.cryptoradar.app.domain.model.SpotPriceQuote
 import java.util.Base64
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -85,10 +89,12 @@ class AccountRepositoryTest {
         var wsConnections = 0
         var disconnects = 0
         var calls = 0
+        var tradingGate: CompletableDeferred<Unit>? = null
 
         override suspend fun validateReadOnlyCredentials(credentials: ExchangeCredentials): CredentialValidation = validation
         override suspend fun fetchAccountBalances(credentials: ExchangeCredentials): AccountFetchResult {
             calls++
+            tradingGate?.await()
             return trading
         }
         override suspend fun fetchFundingBalances(credentials: ExchangeCredentials): AccountFetchResult = funding
@@ -115,10 +121,14 @@ class AccountRepositoryTest {
         val quotes: MutableMap<String, SpotPriceQuote>,
     )
 
-    private fun harness(now: Long = 1_000_000L): Harness {
+    private fun harness(
+        now: Long = 1_000_000L,
+        stored: ExchangeCredentials? = null,
+        configure: FakeAdapter.() -> Unit = {},
+    ): Harness {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val store = FakeStore()
-        val adapter = FakeAdapter()
+        val store = FakeStore().apply { credentials = stored }
+        val adapter = FakeAdapter().apply(configure)
         val quotes = mutableMapOf<String, SpotPriceQuote>()
         val repo = AccountRepository(
             credentialStore = store,
@@ -276,5 +286,76 @@ class AccountRepositoryTest {
         repo.setForeground(false)
         runCurrent()
         assertTrue(callsAfterConnect > 0)
+    }
+
+    @Test
+    fun transientValidationFailureOnStoredCredentialsDoesNotLockAuthAndCanRetry() = runBlocking {
+        val stored = ExchangeCredentials("key", "secret", "pass", "alias")
+        val h = harness(
+            stored = stored,
+            configure = {
+                validation = CredentialValidation.Rejected("网络请求失败，无法验证只读权限", AccountErrorKind.NETWORK)
+            },
+        )
+        try {
+            // Offline launch: stored credentials stay, auth is NOT permanently blocked.
+            assertTrue(h.repo.state.value.hasCredentials)
+            assertEquals(AccountConnectionState.DISCONNECTED, h.repo.state.value.connectionState)
+            assertTrue(h.repo.state.value.lastError!!.contains("网络"))
+            assertEquals(0, h.store.clearCount)
+            assertNotNull(h.store.credentials)
+
+            // Once the network recovers, a manual refresh re-validates and connects.
+            h.adapter.validation = CredentialValidation.Valid("1", "read_only")
+            assertTrue(h.repo.refresh())
+            assertEquals(AccountConnectionState.CONNECTED_REST, h.repo.state.value.connectionState)
+            assertTrue(h.repo.state.value.hasCredentials)
+            assertNotNull(h.repo.rawSnapshot.value)
+        } finally {
+            h.scope.cancel()
+        }
+    }
+
+    @Test
+    fun transientFailureWhileAddingKeyIsNotLabeledAuthErrorAndSavesNothing() = runBlocking {
+        val h = harness(
+            configure = {
+                validation = CredentialValidation.Rejected("请求过于频繁，请稍后再试", AccountErrorKind.RATE_LIMITED)
+            },
+        )
+        try {
+            val outcome = h.repo.connect("key", "secret", "pass", "alias")
+            assertTrue(outcome is AccountConnectOutcome.Failure)
+            assertEquals(0, h.store.saveCount)
+            assertNull(h.store.credentials)
+            assertEquals(AccountConnectionState.RATE_LIMITED, h.repo.state.value.connectionState)
+            assertFalse(h.repo.state.value.hasCredentials)
+        } finally {
+            h.scope.cancel()
+        }
+    }
+
+    @Test
+    fun inFlightRefreshCannotResurrectStateAfterDisconnect() = runBlocking {
+        val h = harness()
+        try {
+            assertTrue(h.repo.connect("key", "secret", "pass", "alias") is AccountConnectOutcome.Connected)
+            val gate = CompletableDeferred<Unit>()
+            h.adapter.tradingGate = gate
+            val callsBefore = h.adapter.calls
+            val pending = launch(Dispatchers.Default) { h.repo.refresh() }
+            withTimeout(3_000L) {
+                while (h.adapter.calls == callsBefore) delay(5L)
+            }
+            h.repo.disconnectAndDelete()
+            gate.complete(Unit)
+            pending.join()
+            assertNull(h.repo.rawSnapshot.value)
+            assertNull(h.store.credentials)
+            assertFalse(h.repo.state.value.hasCredentials)
+            assertEquals(AccountConnectionState.NOT_CONFIGURED, h.repo.state.value.connectionState)
+        } finally {
+            h.scope.cancel()
+        }
     }
 }

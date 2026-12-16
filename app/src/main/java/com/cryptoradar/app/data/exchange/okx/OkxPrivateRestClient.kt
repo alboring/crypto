@@ -42,10 +42,17 @@ class OkxPrivateRestClient(
     private val allowedHosts: Set<String> = OkxReadOnlyGuard.ALLOWED_HOSTS,
     private val requireHttps: Boolean = true,
 ) {
-    // Derive from the shared pool, strip application interceptors that could log or replay.
-    private val client: OkHttpClient = baseHttpClient.newBuilder()
+    // Reuse only the shared connection pool/dispatcher. Building a fresh client
+    // (rather than newBuilder) guarantees no inherited BODY logger or retry
+    // interceptor can ever see the signed headers, and disables redirects so
+    // credentials can only reach the static allowlisted host.
+    private val client: OkHttpClient = OkHttpClient.Builder()
+        .connectionPool(baseHttpClient.connectionPool)
+        .dispatcher(baseHttpClient.dispatcher)
         .readTimeout(15, TimeUnit.SECONDS)
         .connectTimeout(10, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
 
     suspend fun get(
@@ -128,15 +135,22 @@ class OkxPrivateRestClient(
                 if (root == null) return OkxPrivateResponse.Failure(AccountErrorKind.PROTOCOL, "响应格式无效")
                 val code = root.optString("code")
                 val msg = root.optString("msg")
-                if (code.isNotBlank() && code != "0") {
+                // A blank/missing code is NOT a successful empty account. Treating it
+                // as success used to turn malformed payloads into zero balances.
+                if (code != "0") {
                     val kind = when (code) {
                         "50011", "50061", "50004" -> AccountErrorKind.RATE_LIMITED
                         "50111", "50112", "50113", "50114", "50115", "50101", "50102", "50103" -> AccountErrorKind.AUTH
                         else -> AccountErrorKind.PROTOCOL
                     }
-                    return failure(kind, safeMessage(code, msg), credentials, code)
+                    val message = if (code.isBlank()) "OKX 响应缺少成功码" else safeMessage(code, msg)
+                    return failure(kind, message, credentials, code.ifBlank { null })
                 }
-                OkxPrivateResponse.Success(root.optJSONArray("data") ?: JSONArray())
+                // Missing data must not be defaulted to an empty array (which looks like
+                // an empty account). An explicit empty array remains valid for funding.
+                val data = root.optJSONArray("data")
+                    ?: return OkxPrivateResponse.Failure(AccountErrorKind.PROTOCOL, "OKX 响应缺少 data")
+                OkxPrivateResponse.Success(data)
             }
         } catch (e: CancellationException) {
             throw e

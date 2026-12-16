@@ -266,9 +266,51 @@ class AccountRiskBridgeTest {
             nowMillis = now,
         )!!
         val doge = report.assets.first { it.symbol == "DOGE" }
-        assertEquals(RiskAction.HOLD, doge.action)
+        // App 2.31: an uncovered holding is not a 0% target; the whole report holds.
+        assertEquals(RiskAction.DATA_HOLD, doge.action)
+        assertTrue(doge.reasonCodes.contains(RiskReason.REFERENCE_WEIGHT_UNAVAILABLE))
         assertNull(doge.targetWeight)
         assertNotNull(doge.valueUsdt)
-        assertFalse(report.assets.any { it.symbol == "DOGE" && it.action == RiskAction.ADD_REFERENCE })
+        assertEquals(AccountRiskState.DATA_HOLD, report.riskState)
+        assertNull(report.targetInvestedWeight)
+        assertFalse(report.assets.any { it.action == RiskAction.ADD_REFERENCE || it.action == RiskAction.REDUCE_ONLY })
+    }
+
+    @Test
+    fun missingReferenceSummaryNeverProducesFalseReduceOnly() {
+        val snap = snapshot(
+            entries = listOf(BalanceEntry("BTC", AccountSection.TRADING, 1.0)),
+            prices = mapOf("BTC" to 50_000.0, "USDT" to 1.0),
+        )!!
+        // Cold start / failed S1+ scan: caps are empty. Previously this compared 100%
+        // actual invested against a 0% "target" and emitted REDUCE_ONLY.
+        val report = AccountRiskBridge.buildFromAccount(
+            snapshot = snap,
+            summary = summary(emptyList()),
+            nowMillis = now,
+        )!!
+        assertEquals(AccountRiskState.DATA_HOLD, report.riskState)
+        assertNull(report.targetInvestedWeight)
+        assertNull(report.portfolioDelta)
+        assertTrue(report.primaryReason.contains("参考权重不可用"))
+        val btc = report.assets.first { it.symbol == "BTC" }
+        assertEquals(RiskAction.DATA_HOLD, btc.action)
+        assertFalse(report.assets.any { it.action == RiskAction.REDUCE_ONLY || it.action == RiskAction.ADD_REFERENCE })
+    }
+
+    @Test
+    fun localModeMissingReferenceSummaryNeverProducesFalseReduceOnly() {
+        val report = AccountRiskBridge.buildFromLocal(
+            summary = summary(emptyList()),
+            totalBudgetUsdt = 1_000.0,
+            totalPositionUsdt = 1_000.0,
+            assetPositionsUsdt = mapOf("BTC" to 1_000.0),
+            nowMillis = now,
+        )!!
+        assertEquals(AccountRiskState.DATA_HOLD, report.riskState)
+        assertNull(report.targetInvestedWeight)
+        assertNull(report.portfolioDelta)
+        assertTrue(report.assets.all { it.action == RiskAction.DATA_HOLD })
+        assertTrue(report.assets.first { it.symbol == "BTC" }.reasonCodes.contains(RiskReason.REFERENCE_WEIGHT_UNAVAILABLE))
     }
 }

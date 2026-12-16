@@ -105,10 +105,17 @@ class AccountAnalysisAnalyzersTest {
         val future = AccountAnalysisFixtures.snapshot(receivedAtMillis = now + 120_000L)
         assertEquals(AccountDataQualityStatus.HOLD, AccountDataQualityAnalyzer.analyze(future, now).status)
 
-        val misaligned = AccountAnalysisFixtures.snapshot(sourceTimeMillis = now - 10 * 60_000L)
-        val aligned = AccountDataQualityAnalyzer.analyze(misaligned, now)
-        assertEquals(AccountDataQualityStatus.HOLD, aligned.status)
-        assertTrue(aligned.reasons.any { it.contains("相差") })
+        // App 2.31: uTime is the last balance CHANGE, not snapshot generation time.
+        // An idle account with an old uTime stays usable instead of being forced on HOLD.
+        val idleSince = AccountAnalysisFixtures.snapshot(sourceTimeMillis = now - 10 * 60_000L)
+        val idle = AccountDataQualityAnalyzer.analyze(idleSince, now)
+        assertTrue(idle.status != AccountDataQualityStatus.HOLD)
+        val timeCheck = idle.checks.first { it.code == "TIME_ALIGNMENT" }
+        assertEquals(AccountDataQualityStatus.PASS, timeCheck.status)
+        assertTrue(timeCheck.detail.contains("仅作参考"))
+        // Only a future uTime is an anomaly.
+        val futureSource = AccountAnalysisFixtures.snapshot(sourceTimeMillis = now + 120_000L)
+        assertEquals(AccountDataQualityStatus.HOLD, AccountDataQualityAnalyzer.analyze(futureSource, now).status)
         assertTrue(AccountDataQualityAnalyzer.analyze(null, now).status == AccountDataQualityStatus.HOLD)
     }
 
@@ -206,6 +213,50 @@ class AccountAnalysisAnalyzersTest {
         assertEquals(AnalysisModuleStatus.INSUFFICIENT_SAMPLE, ctx.points.first { it.label == "24h" }.status)
         assertNull(ctx.points.first { it.label == "7d" }.equityDeltaPct)
         assertTrue(ctx.points.first { it.label == "24h" }.note.contains("样本不足"))
+    }
+
+    @Test
+    fun historyUnpricedEndpointDoesNotStateAnEquityChange() {
+        val current = compact(now, 1.0, 50_000.0).copy(unpricedAssetCount = 1, dataQualityStatus = "PARTIAL")
+        val recent = compact(now - 60 * 60_000L, 0.5, 40_000.0)
+        val ctx = AccountHistoryAnalyzer.analyze(current, listOf(recent))
+        val point = ctx.points.first { it.label == "recent" }
+        assertEquals(AnalysisModuleStatus.PARTIAL, point.status)
+        assertNull(point.equityDeltaUsdt)
+        assertNull(point.equityDeltaPct)
+        assertTrue(point.note.contains("未估值"))
+    }
+
+    @Test
+    fun historyAttributesFullExitAndNewPositionWhenBothSnapshotsComplete() {
+        val before = compact(now - 60 * 60_000L, 1.0, 40_000.0).copy(
+            pricedEquityUsdt = 50_000.0,
+            assets = listOf(
+                CompactAssetSnapshot("BTC", 1.0, 40_000.0, 40_000.0, AnalysisValueStatus.KNOWN),
+                CompactAssetSnapshot("SOL", 100.0, 100.0, 10_000.0, AnalysisValueStatus.KNOWN),
+            ),
+        )
+        val current = compact(now, 1.0, 50_000.0).copy(
+            pricedEquityUsdt = 80_000.0,
+            assets = listOf(
+                CompactAssetSnapshot("BTC", 1.0, 50_000.0, 50_000.0, AnalysisValueStatus.KNOWN),
+                CompactAssetSnapshot("ETH", 10.0, 3_000.0, 30_000.0, AnalysisValueStatus.KNOWN),
+            ),
+        )
+        val point = AccountHistoryAnalyzer.analyze(current, listOf(before)).points.first { it.label == "recent" }
+        assertEquals(AnalysisModuleStatus.PASS, point.status)
+        assertEquals(30_000.0, point.equityDeltaUsdt!!, 1e-9)
+        assertEquals(0.6, point.equityDeltaPct!!, 1e-9)
+        val eth = point.topChanges.first { it.symbol == "ETH" }
+        assertEquals(30_000.0, eth.deltaValueUsdt!!, 1e-9)
+        assertEquals(30_000.0, eth.quantityEffectUsdt!!, 1e-9)
+        assertEquals(0.0, eth.valueBeforeUsdt!!, 0.0)
+        assertEquals(AnalysisValueStatus.KNOWN, eth.status)
+        val sol = point.topChanges.first { it.symbol == "SOL" }
+        assertEquals(-10_000.0, sol.deltaValueUsdt!!, 1e-9)
+        assertEquals(-10_000.0, sol.quantityEffectUsdt!!, 1e-9)
+        assertEquals(0.0, sol.valueAfterUsdt!!, 0.0)
+        assertEquals(AnalysisValueStatus.KNOWN, sol.status)
     }
 
     // --------------------------------------------------------- correlation

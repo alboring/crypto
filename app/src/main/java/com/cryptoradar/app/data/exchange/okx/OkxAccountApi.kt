@@ -41,12 +41,13 @@ class OkxAccountApi(
         val response = restClient.get("/api/v5/account/config", credentials, timeOffsetMillis.get())
         return when (response) {
             is OkxPrivateResponse.Failure -> CredentialValidation.Rejected(
-                when (response.kind) {
+                reason = when (response.kind) {
                     AccountErrorKind.AUTH, AccountErrorKind.PERMISSION -> "认证失败：${response.message}"
                     AccountErrorKind.RATE_LIMITED -> "请求过于频繁，请稍后再试"
                     AccountErrorKind.NETWORK -> "网络请求失败，无法验证只读权限"
                     AccountErrorKind.PROTOCOL -> "权限验证失败：${response.message}"
                 },
+                kind = response.kind,
             )
             is OkxPrivateResponse.Success -> {
                 val config = response.data.optJSONObject(0)
@@ -74,6 +75,12 @@ class OkxAccountApi(
         return when (val response = restClient.get("/api/v5/account/balance", credentials, timeOffsetMillis.get())) {
             is OkxPrivateResponse.Failure -> response.toFetchFailure()
             is OkxPrivateResponse.Success -> {
+                if (!OkxAccountParser.hasAccountBalanceDetails(response.data)) {
+                    return AccountFetchResult.Failure(
+                        AccountErrorKind.PROTOCOL,
+                        "账户余额响应缺少明细，未更新余额",
+                    )
+                }
                 val root = org.json.JSONObject().put("data", response.data)
                 val parsed = OkxAccountParser.parseAccountBalance(root)
                 val snapshot = RawAccountSnapshot(

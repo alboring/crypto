@@ -35,6 +35,18 @@ class AccountSpotQuotesTest {
     }
 
     @Test
+    fun tickerWithoutValidTimestampIsNotStampedFresh() {
+        val tickers = listOf(
+            OkxTickerDto(instId = "BTC-USDT", last = "50000", ts = null),
+            OkxTickerDto(instId = "ETH-USDT", last = "3000", ts = "0"),
+            OkxTickerDto(instId = "SOL-USDT", last = "150", ts = "not-a-time"),
+        )
+        val quotes = buildAccountSpotQuotes(setOf("BTC", "ETH", "SOL", "USDT"), tickers, now)
+        // Only the unit-of-account USDT quote survives; malformed tickers stay unpriced.
+        assertEquals(setOf("USDT"), quotes.keys)
+    }
+
+    @Test
     fun usdtQuoteSurvivesTickerOutageWithoutPricingOtherAssets() {
         val quotes = buildAccountSpotQuotes(setOf("USDT", "ETH"), emptyList(), now)
         assertEquals(setOf("USDT"), quotes.keys)

@@ -34,7 +34,7 @@ jobs:
           cache-read-only: false
 
       - name: Release metadata / research bundle / Room schema / secret gate
-        run: python3 scripts/verify_release.py --version 2.3 --code 20
+        run: python3 scripts/verify_release.py --version 2.31 --code 21
 
       - name: Unit tests
         run: bash ./gradlew testDebugUnitTest --stacktrace

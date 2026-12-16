@@ -47,7 +47,16 @@ object AccountRiskBridge {
         val capReasonBySymbol = summary.items.associate { it.symbol.uppercase() to it.capReason }
         val hasUnpriced = snapshot.unpricedAssetCount > 0
         val incompleteBalances = !snapshot.balancesComplete
-        val globalHold = stale || hasUnpriced || incompleteBalances
+        // App 2.31: missing S1+ caps must never be mistaken for a 0% target. If the summary
+        // is empty or any priced non-cash holding has no reference weight (unmonitored coin
+        // or a cap that could not be computed yet), the whole portfolio holds with no direction.
+        val pricedNonCashSymbols = snapshot.assets
+            .filter { it.valuationStatus == ValuationStatus.PRICED && !it.isCashLike }
+            .map { it.symbol.uppercase() }
+            .toSet()
+        val referenceHold = summary.items.isEmpty() ||
+            pricedNonCashSymbols.any { it !in targetBySymbol }
+        val globalHold = stale || hasUnpriced || incompleteBalances || referenceHold
         val presentPricedSymbols = snapshot.assets
             .filter { it.valuationStatus == ValuationStatus.PRICED }
             .map { it.symbol.uppercase() }
@@ -64,6 +73,7 @@ object AccountRiskBridge {
                 stale = stale,
                 hasUnpriced = hasUnpriced,
                 incompleteBalances = incompleteBalances,
+                referenceHold = referenceHold,
                 marketHold = asset.symbol.uppercase() in marketDataHoldSymbols,
                 deadband = deadband,
                 capReason = capReasonBySymbol[asset.symbol.uppercase()] ?: "未在监控/参考列表",
@@ -124,8 +134,8 @@ object AccountRiskBridge {
             null
         }
         val cashWeight = if (equity > 0.0) cashPriced.sumOf { it.valueUsdt ?: 0.0 } / equity else null
-        val targetInvested = summary.totalAllocatedWeight
-        val portfolioDelta = actualInvested?.let { targetInvested - it }
+        val targetInvested: Double? = if (referenceHold) null else summary.totalAllocatedWeight
+        val portfolioDelta = if (actualInvested != null && targetInvested != null) targetInvested - actualInvested else null
         val currentGross = actualInvested
         val anyHold = assetRows.any { it.action == RiskAction.DATA_HOLD && !it.isCashReserve }
         val anyReduce = assetRows.any { it.action == RiskAction.REDUCE_ONLY && !it.isCashReserve }
@@ -144,6 +154,10 @@ object AccountRiskBridge {
             incompleteBalances -> {
                 riskState = AccountRiskState.DATA_HOLD
                 primaryReason = "账户余额未完整同步 · 暂不判断"
+            }
+            referenceHold -> {
+                riskState = AccountRiskState.DATA_HOLD
+                primaryReason = "参考权重不可用或覆盖不全 · 暂停判断"
             }
             anyHold -> {
                 riskState = AccountRiskState.DATA_HOLD
@@ -179,7 +193,7 @@ object AccountRiskBridge {
             targetInvestedWeight = targetInvested,
             cashReserveWeight = cashWeight,
             currentGrossExposure = currentGross,
-            targetGrossExposure = targetInvested,
+            targetGrossExposure = targetInvested ?: summary.totalAllocatedWeight,
             portfolioDelta = portfolioDelta,
             assets = assetRows,
             deadbandWeight = deadband,
@@ -198,6 +212,7 @@ object AccountRiskBridge {
         stale: Boolean,
         hasUnpriced: Boolean,
         incompleteBalances: Boolean,
+        referenceHold: Boolean,
         marketHold: Boolean,
         deadband: Double,
         capReason: String,
@@ -225,9 +240,27 @@ object AccountRiskBridge {
             if (stale) reasons += RiskReason.ACCOUNT_STALE
             if (incompleteBalances) reasons += RiskReason.BALANCE_SNAPSHOT_INCOMPLETE
             if (asset.valuationStatus == ValuationStatus.PRICED && targetWeight == null) {
-                // Priced asset outside the S1+ reference list: show it, never infer an add.
-                val delta = targetWeight ?: 0.0
-                val d = delta - (actualWeight ?: 0.0)
+                // Priced asset outside the S1+ reference list: show it, never infer a direction.
+                if (globalHold) {
+                    val holdReasons = linkedSetOf<RiskReason>()
+                    if (referenceHold) holdReasons += RiskReason.REFERENCE_WEIGHT_UNAVAILABLE
+                    if (stale) holdReasons += RiskReason.ACCOUNT_STALE
+                    if (hasUnpriced) holdReasons += RiskReason.UNPRICED_ASSET
+                    if (incompleteBalances) holdReasons += RiskReason.BALANCE_SNAPSHOT_INCOMPLETE
+                    if (marketHold) holdReasons += RiskReason.DATA_QUALITY_NOT_USABLE
+                    return AccountAssetRisk(
+                        symbol = symbol,
+                        valueUsdt = asset.valueUsdt,
+                        actualWeight = actualWeight,
+                        targetWeight = null,
+                        deltaWeight = null,
+                        deltaValueUsdt = null,
+                        valuationStatus = asset.valuationStatus,
+                        action = RiskAction.DATA_HOLD,
+                        reasonCodes = holdReasons,
+                        isCashReserve = false,
+                    )
+                }
                 return AccountAssetRisk(
                     symbol = symbol,
                     valueUsdt = asset.valueUsdt,
@@ -258,6 +291,7 @@ object AccountRiskBridge {
         val diff = targetWeight - current
         if (globalHold || marketHold) {
             val reasons = linkedSetOf<RiskReason>()
+            if (referenceHold) reasons += RiskReason.REFERENCE_WEIGHT_UNAVAILABLE
             if (stale) reasons += RiskReason.ACCOUNT_STALE
             if (hasUnpriced) reasons += RiskReason.UNPRICED_ASSET
             if (incompleteBalances) reasons += RiskReason.BALANCE_SNAPSHOT_INCOMPLETE
@@ -340,17 +374,18 @@ object AccountRiskBridge {
             } else {
                 null
             }
+            val referenceAvailable = summary.items.isNotEmpty()
             return AccountRiskReport(
                 dataSource = AccountDataSource.LOCAL_INPUT,
                 snapshotAtMillis = nowMillis,
-                riskState = if (fallbackWeight == null) AccountRiskState.DATA_HOLD else AccountRiskState.ATTENTION,
-                primaryReason = "未录入逐资产持仓 · 仅看组合总暴露",
+                riskState = if (fallbackWeight == null || !referenceAvailable) AccountRiskState.DATA_HOLD else AccountRiskState.ATTENTION,
+                primaryReason = if (!referenceAvailable) "参考权重不可用 · 暂停判断" else "未录入逐资产持仓 · 仅看组合总暴露",
                 actualInvestedWeight = fallbackWeight,
-                targetInvestedWeight = summary.totalAllocatedWeight,
+                targetInvestedWeight = if (referenceAvailable) summary.totalAllocatedWeight else null,
                 cashReserveWeight = fallbackWeight?.let { (1.0 - it).coerceAtLeast(0.0) },
                 currentGrossExposure = fallbackWeight,
                 targetGrossExposure = summary.totalAllocatedWeight,
-                portfolioDelta = fallbackWeight?.let { summary.totalAllocatedWeight - it },
+                portfolioDelta = if (fallbackWeight != null && referenceAvailable) summary.totalAllocatedWeight - fallbackWeight else null,
                 assets = summary.items.map { item ->
                     AccountAssetRisk(
                         symbol = item.symbol.uppercase(),
@@ -372,6 +407,10 @@ object AccountRiskBridge {
         val symbols = linkedSetOf<String>().apply {
             addAll(summary.items.map { it.symbol.uppercase() })
             addAll(cleanAssets.keys)
+        }
+        // Same App 2.31 guard as the live path: a missing reference is not a 0% target.
+        val referenceHold = summary.items.isEmpty() || cleanAssets.keys.any {
+            it !in AccountAsset.STABLE_SYMBOLS && it !in targetBySymbol
         }
         val rows = symbols.map { symbol ->
             val value = cleanAssets[symbol]
@@ -415,8 +454,8 @@ object AccountRiskBridge {
                     deltaWeight = null,
                     deltaValueUsdt = null,
                     valuationStatus = ValuationStatus.PRICED,
-                    action = RiskAction.HOLD,
-                    reasonCodes = setOf(RiskReason.WITHIN_FRICTION_DEADBAND),
+                    action = RiskAction.DATA_HOLD,
+                    reasonCodes = setOf(RiskReason.REFERENCE_WEIGHT_UNAVAILABLE),
                     isCashReserve = false,
                 )
             }
@@ -462,19 +501,23 @@ object AccountRiskBridge {
         }
         val cashWeight = cleanAssets.filterKeys { it in AccountAsset.STABLE_SYMBOLS }.values.sum() / budget
         val investedNonCash = cleanAssets.filterKeys { it !in AccountAsset.STABLE_SYMBOLS }.values.sum() / budget
-        val targetInvested = summary.totalAllocatedWeight
-        val pDelta = targetInvested - investedNonCash
+        val targetInvested: Double? = if (referenceHold) null else summary.totalAllocatedWeight
+        val pDelta: Double? = if (targetInvested != null) targetInvested - investedNonCash else null
         val holdPresent = rows.any { it.action == RiskAction.DATA_HOLD && !it.isCashReserve }
         val reducePresent = rows.any { it.action == RiskAction.REDUCE_ONLY && !it.isCashReserve }
         val blockedPresent = rows.any { it.action == RiskAction.ADD_BLOCKED && !it.isCashReserve }
         val state: AccountRiskState
         val reason: String
         when {
+            referenceHold -> {
+                state = AccountRiskState.DATA_HOLD
+                reason = "参考权重不可用或覆盖不全 · 暂停判断"
+            }
             holdPresent -> {
                 state = AccountRiskState.DATA_HOLD
                 reason = "数据不足 · 暂不判断"
             }
-            reducePresent || pDelta < -deadband -> {
+            reducePresent || (pDelta != null && pDelta < -deadband) -> {
                 state = AccountRiskState.REDUCE_ONLY
                 reason = "实际高于参考 · 仅减仓参考"
             }
@@ -482,9 +525,13 @@ object AccountRiskBridge {
                 state = AccountRiskState.ATTENTION
                 reason = "风险刹车 · 暂不增加"
             }
-            abs(pDelta) > deadband -> {
+            pDelta != null && abs(pDelta) > deadband -> {
                 state = AccountRiskState.ATTENTION
                 reason = "实际与参考存在偏离"
+            }
+            pDelta == null -> {
+                state = AccountRiskState.DATA_HOLD
+                reason = "参考权重不可用 · 暂停判断"
             }
             else -> {
                 state = AccountRiskState.NORMAL
@@ -500,7 +547,7 @@ object AccountRiskBridge {
             targetInvestedWeight = targetInvested,
             cashReserveWeight = cashWeight,
             currentGrossExposure = actualInvested,
-            targetGrossExposure = targetInvested,
+            targetGrossExposure = targetInvested ?: summary.totalAllocatedWeight,
             portfolioDelta = pDelta,
             assets = rows,
             deadbandWeight = deadband,

@@ -101,6 +101,7 @@ fun OverviewScreen(
     onConfirmAccountAnalysis: (String) -> Unit = {},
     onCancelAccountAnalysisPreview: () -> Unit = {},
     onOpenSymbol: (String) -> Unit,
+    onClearAccountHistory: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val report = uiState.accountRiskReport
@@ -124,7 +125,13 @@ fun OverviewScreen(
                     color = RadarTextPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                if (connected) TextButton(onClick = onRefreshAccount) { Text("刷新") }
+                if (connected) {
+                    if (uiState.accountConnectionState == AccountConnectionState.AUTH_ERROR) {
+                        TextButton(onClick = onConnectAccountEntry) { Text("重新连接") }
+                    } else {
+                        TextButton(onClick = onRefreshAccount) { Text("刷新") }
+                    }
+                }
             }
         }
 
@@ -187,10 +194,14 @@ fun OverviewScreen(
                     uiState.accountError?.let { error ->
                         Text("同步错误：$error", style = MaterialTheme.typography.labelSmall, color = RadarCrash)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onConnectAccountEntry) { Text("账户连接") }
-                        if (!connected) Button(onClick = onRefreshAccount) { Text("刷新行情") }
+                    if (uiState.accountConnectionState == AccountConnectionState.AUTH_ERROR) {
+                        Text(
+                            "认证或权限已失效，自动同步已停止。请到账户连接页断开并删除凭据，再重新连接仅勾选「读取」的 Key。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RadarAmber,
+                        )
                     }
+                    OutlinedButton(onClick = onConnectAccountEntry) { Text("账户连接") }
                 } else {
                     Text(
                         "连接只读 API Key 后自动同步真实现货资产；未连接时仅使用本地输入，不会伪装为实时账户。",
@@ -201,6 +212,19 @@ fun OverviewScreen(
                         Text("连接 OKX 只读账户")
                     }
                 }
+            }
+        }
+
+        // A2. Local account trajectory: recorded only on this device, honest about unpriced/fees/flows.
+        if (connected || uiState.accountHistory.isNotEmpty()) {
+            item(key = "account_history") {
+                AccountHistoryCard(
+                    snapshots = uiState.accountHistory,
+                    nowMillis = uiState.nowMillis,
+                    connected = connected,
+                    onClearHistory = onClearAccountHistory,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
 
@@ -430,12 +454,21 @@ private fun AccountAnalysisCard(
     var expandedFindingId by remember { mutableStateOf<String?>(null) }
     var showFullDetail by remember { mutableStateOf(false) }
     val result = state.result
+    // A restored result is only "current" when a connected account still has the exact
+    // snapshot it was bound to. Without a snapshot (disconnected/local mode) it is history.
+    val outdated = result != null && (currentSnapshotId == null || result.inputSnapshotId != currentSnapshotId)
     RadarSurface {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RadarIcon(kind = RadarIconKind.Spark, tint = RadarClayAccent, plate = true)
             Spacer(Modifier.width(8.dp))
             RadarCardTitle("账户分析", modifier = Modifier.weight(1f))
-            result?.let { RadarPill(it.overallStatus.label, statusTone(it.overallStatus)) }
+            result?.let {
+                if (outdated) {
+                    RadarPill("旧结论", RadarAmber)
+                } else {
+                    RadarPill(it.overallStatus.label, statusTone(it.overallStatus))
+                }
+            }
         }
         Text(
             "只解释结构、变化、联动、压力与盲区；不修改模型、不控制账户、不执行交易。",
@@ -461,13 +494,25 @@ private fun AccountAnalysisCard(
                 errorText?.let { Text("分析失败：$it", style = MaterialTheme.typography.bodySmall, color = RadarCrash) }
             }
             result != null -> {
-                val outdated = currentSnapshotId != null && result.inputSnapshotId != currentSnapshotId
-                if (outdated) {
-                    Text(
-                        "旧结论：分析绑定快照 ${fmtTime(result.snapshotAtMillis)} 早于当前账户快照，不代表当前状态。",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = RadarAmber,
-                    )
+                when {
+                    !connected -> {
+                        Text(
+                            "历史结论：账户未连接或暂无账户凭据，以下仅为本机保存的旧分析，不代表当前状态。",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RadarAmber,
+                        )
+                    }
+                    outdated -> {
+                        Text(
+                            if (currentSnapshotId == null) {
+                                "旧结论：当前暂无可用账户快照，以下仅为本机保存的旧分析，不代表当前状态。"
+                            } else {
+                                "旧结论：分析绑定快照 ${fmtTime(result.snapshotAtMillis)} 早于当前账户快照，不代表当前状态。"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = RadarAmber,
+                        )
+                    }
                 }
                 Text(
                     result.executiveSummary,
@@ -526,7 +571,11 @@ private fun AccountAnalysisCard(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { showFullDetail = true }, modifier = Modifier.weight(1f)) { Text("查看完整分析") }
-                    OutlinedButton(onClick = onAnalyze, enabled = !stale, modifier = Modifier.weight(1f)) { Text("重新分析") }
+                    OutlinedButton(
+                        onClick = onAnalyze,
+                        enabled = connected && currentSnapshotId != null && !stale,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("重新分析") }
                 }
             }
             else -> {

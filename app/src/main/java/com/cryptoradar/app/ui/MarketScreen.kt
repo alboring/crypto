@@ -1,5 +1,6 @@
 package com.cryptoradar.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -87,6 +88,7 @@ fun MarketScreen(
         }
     }
 
+    BackHandler(enabled = selectedSymbol != null) { selectedSymbol = null }
     val selectedMarket = selectedSymbol?.let { symbol -> uiState.markets.firstOrNull { it.symbol == symbol } }
     if (selectedSymbol != null && selectedMarket != null) {
         val market = selectedMarket
@@ -120,8 +122,8 @@ fun MarketScreen(
                     onScoreModeChange = { scoreMode = it },
                     expanded = true,
                     isStale = market.symbol in uiState.staleSymbols,
-                    onToggle = {},
-                    onLongClick = {},
+                    onToggle = { selectedSymbol = null },
+                    onLongClick = { pendingDelete = market.symbol },
                     onDelete = { pendingDelete = market.symbol },
                     onDeepSeekAudit = onDeepSeekAudit,
                     onApplyAiSuggestedTiers = onApplyAiSuggestedTiers,
@@ -193,6 +195,8 @@ fun MarketScreen(
                 market = market,
                 scoreMode = scoreMode,
                 stale = market.symbol in uiState.staleSymbols,
+                bottomAlertThreshold = uiState.settings.alertScoreThreshold,
+                topAlertThreshold = uiState.settings.topAlertThreshold,
                 onClick = { selectedSymbol = market.symbol },
             )
         }
@@ -233,14 +237,17 @@ private fun MarketRow(
     market: SymbolMarketState,
     scoreMode: AiScoreMode,
     stale: Boolean,
+    bottomAlertThreshold: Int,
+    topAlertThreshold: Int,
     onClick: () -> Unit,
 ) {
     val score = if (scoreMode == AiScoreMode.BOTTOM) market.score?.totalScore else market.topScore?.totalScore
+    // Same zone semantics as the detail card: green entry only at/above the bottom alert
+    // threshold, red exit only at/above the top alert threshold, amber in the watch band.
     val scoreColor = when {
         score == null -> RadarTextSecondary
-        score >= 70 -> RadarAmber
-        score >= 50 -> RadarEmerald
-        else -> RadarTextSecondary
+        scoreMode == AiScoreMode.BOTTOM -> bottomZoneColor(score, bottomAlertThreshold)
+        else -> topZoneColor(score, topAlertThreshold)
     }
     val change = market.change24hPercent
     val qualityProblem = stale || (market.dataQuality?.status != null &&

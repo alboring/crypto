@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CryptoRadar App 2.3 release gate checks (stdlib only).
+"""CryptoRadar App 2.31 release gate checks (stdlib only).
 
 Checks:
   1. versionName / versionCode in app/build.gradle.kts match the release expectation;
@@ -9,7 +9,8 @@ Checks:
   5. no signing keys / keystore.properties / local.properties are tracked by git;
   6. optional APK path: zip contains the identical research bundle and prints SHA-256;
   7. App 2.3 read-only exchange boundary: GET-only allowlist, no write endpoints/methods;
-  8. encrypted credential storage only (no plaintext API key keys in settings DataStore).
+  8. encrypted credential storage only (no plaintext API key keys in settings DataStore);
+  9. App 2.31 local account trajectory: analyzer + card present, honest unpriced/return copy.
 Exit code 0 only when every check passes.
 """
 from __future__ import annotations
@@ -187,6 +188,43 @@ def check_account_ai_v2() -> None:
     print("PASS account AI v2 boundaries (versioned contracts, evidence validator, modular analyzers, no legacy v1 path)")
 
 
+def check_account_history() -> None:
+    """App 2.31: local trajectory stays honest about unpriced assets and flows."""
+    engine = ROOT / "app/src/main/java/com/cryptoradar/app/domain/engine/AccountEquityHistoryAnalyzer.kt"
+    models = ROOT / "app/src/main/java/com/cryptoradar/app/domain/model/AccountHistoryModels.kt"
+    card = ROOT / "app/src/main/java/com/cryptoradar/app/ui/AccountHistoryCard.kt"
+    missing = [p.name for p in (engine, models, card) if not p.is_file()]
+    if missing:
+        fail(f"App 2.31 account history modules missing: {missing}")
+    engine_src = engine.read_text(encoding="utf-8")
+    card_src = card.read_text(encoding="utf-8")
+    for token in ("INCOMPLETE_UNPRICED", "FUTURE_TOLERANCE_MILLIS", "distinctBy"):
+        if token not in engine_src:
+            fail(f"account history analyzer missing required guard {token}")
+    if "不代表投资收益" not in (engine_src + "\n" + card_src) or "未估值" not in card_src:
+        fail("account history card must disclose flow/return and unpriced semantics")
+    if "AccountEquityHistoryAnalyzer.analyze" not in card_src:
+        fail("account history card must use the pure local analyzer")
+    overview = (ROOT / "app/src/main/java/com/cryptoradar/app/ui/OverviewScreen.kt").read_text(encoding="utf-8")
+    if "AccountHistoryCard(" not in overview:
+        fail("overview must render the account history card")
+    vm = (ROOT / "app/src/main/java/com/cryptoradar/app/ui/RadarViewModel.kt").read_text(encoding="utf-8")
+    if "val accountHistory: List<CompactAccountSnapshot>" not in vm:
+        fail("RadarUiState must expose local account history")
+    if "fun clearAccountHistory(" not in vm:
+        fail("ViewModel must expose an explicit local account-history reset")
+    store = (ROOT / "app/src/main/java/com/cryptoradar/app/data/local/AccountAnalysisHistoryStore.kt").read_text(encoding="utf-8")
+    if "suspend fun clear()" not in store:
+        fail("account history store must support clearing local history")
+    policy = (ROOT / "app/src/main/java/com/cryptoradar/app/data/local/AccountAnalysisHistoryCodec.kt").read_text(encoding="utf-8")
+    if "candidate.unpricedAssetCount != 0" not in policy:
+        fail("history policy must reject unpriced/quote-aged snapshots")
+    bridge = (ROOT / "app/src/main/java/com/cryptoradar/app/domain/engine/AccountRiskBridge.kt").read_text(encoding="utf-8")
+    if "referenceHold" not in bridge or "REFERENCE_WEIGHT_UNAVAILABLE" not in bridge:
+        fail("risk bridge must hold on missing/incomplete S1+ reference weights")
+    print("PASS local account trajectory (honest priced-equity semantics, unpriced endpoints, bounded local history, explicit reset, reference-weight hold)")
+
+
 def check_apk(path: Path) -> None:
     if not path.is_file():
         fail(f"APK not found: {path}")
@@ -203,8 +241,8 @@ def check_apk(path: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", default="2.3")
-    ap.add_argument("--code", type=int, default=20)
+    ap.add_argument("--version", default="2.31")
+    ap.add_argument("--code", type=int, default=21)
     ap.add_argument("--apk", default="")
     args = ap.parse_args()
     check_version(args.version, args.code)
@@ -213,6 +251,7 @@ def main() -> None:
     check_secrets()
     check_readonly_exchange_layer()
     check_account_ai_v2()
+    check_account_history()
     if args.apk:
         check_apk(Path(args.apk))
     print("ALL RELEASE GATES PASSED")

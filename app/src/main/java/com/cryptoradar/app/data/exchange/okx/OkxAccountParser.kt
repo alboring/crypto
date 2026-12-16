@@ -2,6 +2,7 @@ package com.cryptoradar.app.data.exchange.okx
 
 import com.cryptoradar.app.domain.model.AccountSection
 import com.cryptoradar.app.domain.model.BalanceEntry
+import org.json.JSONArray
 import org.json.JSONObject
 
 data class OkxPermission(val permRaw: String, val isStrictReadOnly: Boolean, val accountType: String)
@@ -43,10 +44,20 @@ object OkxAccountParser {
         return perm.copy(accountType = acctLv)
     }
 
+    /**
+     * A trading-account balance payload is only usable when `data[0]` exists and
+     * carries a `details` array. Missing fields must fail as protocol errors, never
+     * degrade to "empty account" / zero equity.
+     */
+    fun hasAccountBalanceDetails(data: JSONArray?): Boolean {
+        val first = data?.optJSONObject(0) ?: return false
+        return first.optJSONArray("details") != null
+    }
+
     fun parseAccountBalance(root: JSONObject): ParsedOkxBalances {
         val data = root.optJSONArray("data") ?: return ParsedOkxBalances(emptyList(), false, null, 0L)
         val first = data.optJSONObject(0) ?: return ParsedOkxBalances(emptyList(), false, null, 0L)
-        val details = first.optJSONArray("details") ?: org.json.JSONArray()
+        val details = first.optJSONArray("details") ?: JSONArray()
         val entries = mutableListOf<BalanceEntry>()
         var hasLiability = false
         val updated = first.optLong("uTime", 0L).takeIf { it > 0L } ?: 0L

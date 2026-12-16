@@ -37,6 +37,15 @@ class OkxAccountParserTest {
     }
 
     @Test
+    fun balancePayloadRequiresFirstObjectAndDetailsArray() {
+        val ok = org.json.JSONArray("""[{"totalEq":"0","details":[]}]""")
+        assertTrue(OkxAccountParser.hasAccountBalanceDetails(ok))
+        assertFalse(OkxAccountParser.hasAccountBalanceDetails(org.json.JSONArray("[]")))
+        assertFalse(OkxAccountParser.hasAccountBalanceDetails(org.json.JSONArray("""[{"totalEq":"100"}]""")))
+        assertFalse(OkxAccountParser.hasAccountBalanceDetails(null))
+    }
+
+    @Test
     fun balanceParserKeepsZeroQuantityOutAndMarksLiabilityExcluded() {
         val root = JSONObject(
             """{"code":"0","data":[{"uTime":"1700000000000","totalEq":"100","details":[

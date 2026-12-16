@@ -1023,13 +1023,13 @@ private fun ScoreDimensionRow(
     }
 }
 
-private fun bottomZoneColor(score: Int, alertThreshold: Int): Color = when {
+internal fun bottomZoneColor(score: Int, alertThreshold: Int): Color = when {
     score >= alertThreshold -> RadarEmerald
     score >= 50 -> RadarAmber
     else -> RadarTextSecondary
 }
 
-private fun topZoneColor(score: Int, alertThreshold: Int): Color = when {
+internal fun topZoneColor(score: Int, alertThreshold: Int): Color = when {
     score >= alertThreshold -> RadarCrash
     score >= 50 -> RadarAmber
     else -> RadarTextSecondary

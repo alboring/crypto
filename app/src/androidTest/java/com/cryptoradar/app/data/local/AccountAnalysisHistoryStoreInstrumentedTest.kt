@@ -16,6 +16,7 @@ import com.cryptoradar.app.domain.model.StoredAccountAnalysis
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -83,5 +84,13 @@ class AccountAnalysisHistoryStoreInstrumentedTest {
         assertNotNull(savedAnalysis)
         assertEquals("组合存在集中度风险", savedAnalysis!!.executiveSummary)
         assertEquals(1, savedAnalysis.keyFindings.size)
+
+        // App 2.31: explicit local reset removes both trajectories and analyses.
+        val cleared = store.clear()
+        assertTrue(cleared.snapshots.isEmpty())
+        assertTrue(cleared.analyses.isEmpty())
+        val afterClear = DataStoreAccountAnalysisHistoryStore(context).load()
+        assertTrue(afterClear.snapshots.isEmpty())
+        assertTrue(afterClear.analyses.isEmpty())
     }
 }

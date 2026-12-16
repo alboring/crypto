@@ -5,7 +5,15 @@ import com.cryptoradar.app.domain.model.RawAccountSnapshot
 
 sealed interface CredentialValidation {
     data class Valid(val accountType: String, val perm: String) : CredentialValidation
-    data class Rejected(val reason: String) : CredentialValidation
+    /**
+     * [kind] separates a permanent auth/permission rejection from a transient
+     * network/rate-limit/protocol failure. Only AUTH/PERMISSION may set the
+     * permanent auth-blocked state or discard stored credentials.
+     */
+    data class Rejected(
+        val reason: String,
+        val kind: AccountErrorKind = AccountErrorKind.AUTH,
+    ) : CredentialValidation
 }
 
 sealed interface AccountFetchResult {

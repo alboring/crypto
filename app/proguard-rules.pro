@@ -220,3 +220,18 @@
 -keep class com.cryptoradar.app.domain.engine.AccountSnapshotId { *; }
 -keep class com.cryptoradar.app.data.local.AccountAnalysisHistoryCodec { *; }
 -keep class com.cryptoradar.app.data.local.AccountAnalysisHistoryStore { *; }
+# App 2.31 local account trajectory + AI v2 snapshot/attribution DTO boundaries.
+-keep class com.cryptoradar.app.domain.model.CompactAccountSnapshot { *; }
+-keep class com.cryptoradar.app.domain.model.CompactAssetSnapshot { *; }
+-keep class com.cryptoradar.app.domain.model.AssetChangeAttribution { *; }
+-keep class com.cryptoradar.app.domain.model.PairCorrelation { *; }
+-keep class com.cryptoradar.app.domain.model.MarketAssetRegime { *; }
+-keep class com.cryptoradar.app.domain.model.StressScenarioResult { *; }
+-keep class com.cryptoradar.app.domain.model.StructureAssetRow { *; }
+-keep class com.cryptoradar.app.domain.model.UserDisciplineContext { *; }
+-keep class com.cryptoradar.app.domain.model.ValidatedAccountOpinionV2 { *; }
+-keep class com.cryptoradar.app.domain.model.AccountHistoryRange { *; }
+-keep class com.cryptoradar.app.domain.model.AccountHistoryDeltaStatus { *; }
+-keep class com.cryptoradar.app.domain.model.AccountHistoryPoint { *; }
+-keep class com.cryptoradar.app.domain.model.AccountHistoryView { *; }
+-keep class com.cryptoradar.app.domain.engine.AccountEquityHistoryAnalyzer { *; }

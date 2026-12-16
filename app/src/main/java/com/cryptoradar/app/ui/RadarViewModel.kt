@@ -43,6 +43,7 @@ import com.cryptoradar.app.domain.model.AccountAnalysisState
 import com.cryptoradar.app.domain.model.AccountConnectionState
 import com.cryptoradar.app.domain.model.AccountDataQualityStatus
 import com.cryptoradar.app.domain.model.AccountHistoryData
+import com.cryptoradar.app.domain.model.CompactAccountSnapshot
 import com.cryptoradar.app.domain.model.AccountDataSource
 import com.cryptoradar.app.domain.model.AccountFreshness
 import com.cryptoradar.app.domain.model.AccountRiskReport
@@ -75,6 +76,7 @@ import com.cryptoradar.app.domain.model.SymbolMarketState
 import com.cryptoradar.app.domain.model.WebSocketConnectionState
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -146,6 +148,8 @@ data class RadarUiState(
     /** App 2.3 AI v2: current/restored validated analysis and state. */
     val accountAnalysis: AccountAnalysisState = AccountAnalysisState(),
     val accountSnapshotId: String? = null,
+    /** App 2.31: bounded local account snapshots for the trajectory card (not real-time, no credentials). */
+    val accountHistory: List<CompactAccountSnapshot> = emptyList(),
 )
 
 class RadarViewModel(
@@ -433,6 +437,47 @@ class RadarViewModel(
             accountRepository.disconnectAndDelete()
             accountAnalysisStateFlow.value = AccountAnalysisState()
             pendingAccountAnalysis = null
+        }
+    }
+
+    /**
+     * App 2.31: explicit local reset. Credentials, settings and the live account
+     * connection are untouched; only this device's snapshots + account-AI history go.
+     * If a connected snapshot is available, one fresh point is recorded immediately so
+     * the new trajectory starts from "now" instead of remaining empty until the next poll.
+     */
+    fun clearAccountHistory() {
+        viewModelScope.launch {
+            val cleared = try {
+                accountAnalysisHistoryStore.clear()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@launch
+            }
+            accountHistoryFlow.value = cleared
+            accountAnalysisStateFlow.value = AccountAnalysisState()
+            pendingAccountAnalysis = null
+            lastRecordedSnapshotId = null
+            val state = uiState.value
+            val snapshot = state.accountSnapshot
+            val report = state.accountRiskReport
+            if (!state.accountHasCredentials || snapshot == null) return@launch
+            if (state.accountFreshness != AccountFreshness.LIVE && state.accountFreshness != AccountFreshness.DELAYED) return@launch
+            if (!snapshot.balancesComplete || snapshot.unpricedAssetCount != 0) return@launch
+            val quality = AccountDataQualityAnalyzer.analyze(
+                snapshot = snapshot,
+                nowMillis = System.currentTimeMillis(),
+                historySnapshotCount = 0,
+            )
+            if (quality.status == AccountDataQualityStatus.HOLD) return@launch
+            val compact = PortfolioAiContextV2Builder.compactSnapshotOf(snapshot, report, quality.status)
+                ?: return@launch
+            runCatching { accountAnalysisHistoryStore.recordSnapshot(compact) }
+                .getOrNull()?.let { updated ->
+                    accountHistoryFlow.value = updated
+                    lastRecordedSnapshotId = updated.snapshots.lastOrNull()?.snapshotId
+                }
         }
     }
 
@@ -797,10 +842,21 @@ class RadarViewModel(
         val raw: RawAccountSnapshot?,
         val quotes: Map<String, SpotPriceQuote>,
         val nowMillis: Long,
+        val history: List<CompactAccountSnapshot>,
+    )
+
+    /** Snapshot fields that can change whether a local history point is eligible. */
+    private data class AccountHistoryCandidate(
+        val snapshotId: String?,
+        val snapshot: AccountSnapshot?,
+        val report: AccountRiskReport?,
+        val freshness: AccountFreshness,
+        val hasCredentials: Boolean,
     )
 
     private val accountAnalysisStateFlow = MutableStateFlow(AccountAnalysisState())
     private val accountHistoryFlow = MutableStateFlow(AccountHistoryData())
+    private val accountHistoryLoaded = CompletableDeferred<Unit>()
     private var pendingAccountAnalysis: AccountAnalysisPreview? = null
     private var lastRecordedSnapshotId: String? = null
 
@@ -810,7 +866,10 @@ class RadarViewModel(
         accountRepository.rawSnapshot,
         accountRepository.quotes,
         clockTicker,
-    ) { state, raw, quotes, now -> AccountBundle(state, raw, quotes, now) }
+        accountHistoryFlow,
+    ) { state, raw, quotes, now, history ->
+        AccountBundle(state, raw, quotes, now, history.snapshots)
+    }
 
     @OptIn(FlowPreview::class)
     val uiState: StateFlow<RadarUiState> = combine(
@@ -830,10 +889,17 @@ class RadarViewModel(
             ) {
                 return@mapNotNull null
             }
+            // App 2.31: never invent "now" for a price with no usable timestamp.
+            // REST-only markets have no WS receive time; fall back to the exchange/data-quality
+            // source time and drop the quote when absent, so valuation marks it UNPRICED.
+            val quoteTime = market.lastTickReceivedAtMillis
+                ?: market.lastTickerAtMillis?.takeIf { it > 0L }
+                ?: market.dataQuality?.sourceTimestampMillis?.takeIf { it > 0L }
+                ?: return@mapNotNull null
             market.symbol to SpotPriceQuote(
                 symbol = market.symbol,
                 priceUsdt = price,
-                timestampMillis = market.lastTickReceivedAtMillis ?: market.lastTickerAtMillis ?: now,
+                timestampMillis = quoteTime,
                 source = "OKX 公共现货行情",
             )
         }.toMap()
@@ -914,6 +980,7 @@ class RadarViewModel(
             },
             accountAnalysis = accountAnalysisState,
             accountSnapshotId = if (connected) AccountSnapshotId.of(snapshot) else null,
+            accountHistory = account.history,
         )
     }
         .stateIn(
@@ -924,7 +991,13 @@ class RadarViewModel(
 
     init {
         viewModelScope.launch {
-            val loaded = runCatching { accountAnalysisHistoryStore.load() }.getOrDefault(AccountHistoryData())
+            val loaded = try {
+                accountAnalysisHistoryStore.load()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                AccountHistoryData()
+            }
             accountHistoryFlow.value = loaded
             if (accountAnalysisStateFlow.value.result == null) {
                 loaded.analyses.lastOrNull()?.let { last ->
@@ -933,22 +1006,48 @@ class RadarViewModel(
                     )
                 }
             }
+            // Start recording only after the persisted history has been read, so a
+            // late load can never overwrite a newer snapshot/analysis write.
+            accountHistoryLoaded.complete(Unit)
         }
         viewModelScope.launch {
+            accountHistoryLoaded.await()
             uiState
-                .map { Triple(it.accountSnapshotId, it.accountSnapshot, it.accountRiskReport) }
+                .map {
+                    AccountHistoryCandidate(
+                        snapshotId = it.accountSnapshotId,
+                        snapshot = it.accountSnapshot,
+                        report = it.accountRiskReport,
+                        freshness = it.accountFreshness,
+                        hasCredentials = it.accountHasCredentials,
+                    )
+                }
                 .distinctUntilChanged()
-                .collect { (snapshotId, snapshot, report) ->
-                    if (snapshotId == null || snapshot == null || snapshotId == lastRecordedSnapshotId) {
+                .collect { candidate ->
+                    val snapshot = candidate.snapshot
+                    val snapshotId = candidate.snapshotId
+                    if (!candidate.hasCredentials || snapshotId == null || snapshot == null ||
+                        snapshotId == lastRecordedSnapshotId
+                    ) {
                         return@collect
                     }
-                    lastRecordedSnapshotId = snapshotId
+                    // App 2.31: record only a fresh, fully priced, complete account snapshot.
+                    // Backgrounding/quote aging can turn the derived valuation into a partial
+                    // or zero-equity state; that must never enter the trajectory or AI history.
+                    if (candidate.freshness != AccountFreshness.LIVE &&
+                        candidate.freshness != AccountFreshness.DELAYED
+                    ) {
+                        return@collect
+                    }
+                    if (!snapshot.balancesComplete || snapshot.unpricedAssetCount != 0) return@collect
                     val quality = AccountDataQualityAnalyzer.analyze(
                         snapshot = snapshot,
                         nowMillis = System.currentTimeMillis(),
                         historySnapshotCount = accountHistoryFlow.value.snapshots.size,
                     )
-                    val compact = PortfolioAiContextV2Builder.compactSnapshotOf(snapshot, report, quality.status)
+                    if (quality.status == AccountDataQualityStatus.HOLD) return@collect
+                    lastRecordedSnapshotId = snapshotId
+                    val compact = PortfolioAiContextV2Builder.compactSnapshotOf(snapshot, candidate.report, quality.status)
                         ?: return@collect
                     if (!AccountHistoryPolicy.shouldRecordSnapshot(accountHistoryFlow.value.snapshots, compact)) {
                         return@collect

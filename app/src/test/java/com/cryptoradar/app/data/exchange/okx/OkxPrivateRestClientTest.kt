@@ -97,6 +97,23 @@ class OkxPrivateRestClientTest {
     }
 
     @Test
+    fun missingSuccessCodeOrDataIsAProtocolFailureNotAnEmptyAccount() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"msg":"ok","data":[]}"""))
+        val blankCode = client().get("/api/v5/account/balance", credentials) as OkxPrivateResponse.Failure
+        assertEquals(AccountErrorKind.PROTOCOL, blankCode.kind)
+        assertTrue(blankCode.message.contains("成功码"))
+
+        server.enqueue(MockResponse().setBody("""{"code":"0"}"""))
+        val missingData = client().get("/api/v5/asset/balances", credentials) as OkxPrivateResponse.Failure
+        assertEquals(AccountErrorKind.PROTOCOL, missingData.kind)
+        assertTrue(missingData.message.contains("data"))
+
+        // An explicit empty data array is still a valid funding response (no funding assets).
+        server.enqueue(MockResponse().setBody("""{"code":"0","data":[]}"""))
+        assertTrue(client().get("/api/v5/asset/balances", credentials) is OkxPrivateResponse.Success)
+    }
+
+    @Test
     fun serverTimeUsesAllowlistedPublicEndpointOnly() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"code":"0","data":[{"ts":"1700000000123"}]}"""))
         val ts = client().fetchServerTimeMillis()

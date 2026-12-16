@@ -169,7 +169,8 @@ data class AccountRiskReport(
     val riskState: AccountRiskState,
     val primaryReason: String,
     val actualInvestedWeight: Double?,
-    val targetInvestedWeight: Double,
+    /** Null when S1+ reference weights are unavailable/incomplete; never shown as a 0% target. */
+    val targetInvestedWeight: Double?,
     val cashReserveWeight: Double?,
     val currentGrossExposure: Double?,
     val targetGrossExposure: Double,

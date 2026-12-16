@@ -699,3 +699,44 @@ AI 只读约束全部保持不变。完整交付记录见 `docs/2.3-实施方案
 
 - 版本保持 `2.3/versionCode 20`；`verify_release.py` 新增 AI v2 静态检查（模块齐全、v2 固定提示、无旧 v1 路径、无凭据字段）。
 - 测试：新增 `AccountAnalysisAnalyzersTest`、`PortfolioAiV2ContractTest`（覆盖 15 类无效输出 + 置信度下调 + 历史编解码/策略 + 提示隔离）。
+
+### 6.11 App 2.31 账户轨迹与数据可信度加固（versionCode 21）
+
+本节为 App 2.31 增量，SSOT。四维权重/阈值、S1+ 公式、目标权重/风险预算/刹车阈值、12 小时独立告警冷却、通知逻辑与只读/无写操作红线保持不变。完整交付记录见 `docs/2.31-账户轨迹.md`。
+
+**新增：本地账户轨迹（总览）**
+
+- 新增 `AccountEquityHistoryAnalyzer` 与 `AccountHistoryModels`：从本机已保存的 `CompactAccountSnapshot` 生成只读 `AccountHistoryView`。总览在账户头部之后展示 `AccountHistoryCard`（位于组合风险之前）。
+- 轨迹只展示本机记录的「已估值合计」（priced assets only），**不称为完整净值或投资收益**；同时披露变化含充值、提现与交易。
+- 区间：`24小时 / 7天 / 30天 / 全部`，默认 24 小时；不跨区间借用旧点。点按 `receivedAtMillis` 升序，重复 snapshotId 去重；时间 ≤0、权益非有限/负、未来超过 60s 容差的记录忽略并披露数量。允许 60s 未来容差以避免刚写入的快照被时钟 tick 误判。
+- 变化口径：至少 2 个点；首尾端点均须 `unpricedAssetCount == 0` 才给出金额/百分比变化，否则 `INCOMPLETE_UNPRICED` 且 delta 为 null（不写 0）。区间内其他含未估值点以琥珀色标记，并说明已估值合计可能跳变；高/低基于已估值点。起始权益 ≤0 时只给绝对金额变化，不给百分比。
+- 空态：区间无记录、或仅 1 个点；保留区间切换；若本机有更早记录则提示切换到更长区间。未连接时隐藏空轨迹，已有历史时显示并明确标记「历史记录」「不代表当前账户」。
+- 图表使用原生 Compose `Canvas`（线 + 渐变填充 + 网格 + 未估值点标记 + 末点），无第三方图表库。
+- 可显式「清除本机轨迹」：二次确认后删除本机账户快照轨迹与账户 AI 分析历史；不影响 OKX 连接、凭据、设置、评分或持仓；更换 OKX 账户后建议清除，避免不同账户记录混合。清除后若已连接且有有效快照，立即记录一个起点；下一次同步继续记录。
+- 记录资格（`RadarViewModel` + `AccountHistoryPolicy`）：仅当已连接、账户新鲜度为 LIVE/DELAYED、`balancesComplete`、`unpricedAssetCount == 0`、数据质量不是 HOLD，才允许写入；`shouldRecordSnapshot` 额外拒绝 unpriced/非有限权益、零到零重复、以及未满 60s 的微小变化。记录仍受 15 分钟 / 权益变化 ≥0.5% 节流与 720 点上限约束。历史加载完成前不启动记录，避免晚到的 load 覆盖新写入。
+- `RadarUiState.accountHistory` 暴露本机快照列表（不含凭据/UID/别名/订单号）；`AccountAnalysisHistoryStore` 新增 `clear()`。
+
+**数据可信度修复**
+
+- **缺失 S1+ 参考权重不再当作 0% 目标**：`AccountRiskBridge.buildFromAccount` 在参考列表为空、或任一已估值非现金持仓无对应参考权重时，令组合 `DATA_HOLD`、`targetInvestedWeight=null`、`portfolioDelta=null`，所有资产不输出 ADD/REDUCE；新增 `RiskReason.REFERENCE_WEIGHT_UNAVAILABLE`。`buildFromLocal` 同样处理；`AccountRiskReport.targetInvestedWeight` 改为可空。覆盖不全/冷启动时不再误报「仅减仓参考」。
+- **OKX 响应 fail-closed**：`OkxPrivateRestClient` 要求 `code == "0"` 且存在 `data` 数组；空 code/缺 data 返回 `PROTOCOL` 失败，绝不默认成空数组。`OkxAccountApi.fetchAccountBalances` 要求 `data[0].details` 数组存在，否则返回协议失败，不更新余额。`data: []` 仍可用于资金账户无资产。
+- **私有 REST 客户端加固**：新客户端仅复用共享 `connectionPool`/`dispatcher`，不继承任何应用拦截器；关闭 HTTP/HTTPS 重定向，凭据只能到静态白名单 host。
+- **瞬时验证失败不锁死认证**：`CredentialValidation.Rejected` 携带 `AccountErrorKind`；只有 AUTH/PERMISSION 进入永久 `AUTH_ERROR`、停止自动重试并清理失败的新凭据。NETWORK/RATE_LIMITED/PROTOCOL 保留已存凭据与上次快照，置 `DISCONNECTED`/`RATE_LIMITED`/`STALE`，`refresh()`、前台恢复、轮询与重连会重新验证（`refreshOrRevalidate`），离线启动后可恢复。
+- **断连防复活**：`AccountRepository` 引入连接代际 `sessionGeneration` 与每代仅一个在途刷新；`disconnectAndDelete()` 递增代际，旧刷新即使随后返回也不得写回 snapshot/quotes/state 或 `hasCredentials`。
+- **历史变化口径**：`AccountHistoryAnalyzer` 仅在首尾快照均完整（unpriced=0 且质量非 HOLD）时给出权益金额/百分比变化；否则置 null 并标 PARTIAL，证据注册表对应 `equity_delta_pct` 为 `INSUFFICIENT_SAMPLE`。完整快照下清仓/新建仓按 0 处理，计入 `topChanges` 并按数量效应归因，不再被 `take(6)` 丢弃。
+- **uTime 语义**：OKX `uTime` 是余额最后变更时间，不是快照生成时间。`AccountDataQualityAnalyzer` 不再因 uTime 超过 300s 判 HOLD；仅未来 uTime 为 HOLD，缺失 uTime 为 PARTIAL，旧 uTime 仅作参考并说明快照新鲜度以接收时间/价格时间为准。
+- **报价时间不再伪造**：`buildAccountSpotQuotes` 对缺少/非法 exchange `ts` 的 ticker 跳过（资产保持 UNPRICED），不再盖 `now`；`RadarViewModel` 组装账户估值行情时无 WS 接收时间、无有效 ticker ts、无数据质量源时间则不生成该报价。
+- **AI 结论旧态与授权错误**：恢复的账户 AI 结论在当前无快照（未连接/本地模式/同步中）或快照 ID 不匹配时均标「旧结论」/「历史结论」，禁止重新分析直到有匹配的当前快照；未连接时显示历史说明。AUTH_ERROR 时账户入口副标题优先显示认证错误，同步按钮禁用并提示先断开再重新连接只读 Key；账户头不再拼出重复的「OKX 账户 · OKX 账户」。
+- **启动误报修复**：研究快照仅在 `researchLoadResult` 非空（加载完成）后做完整性校验；冷启动不再闪现「校验失败」或写入虚假 INVALID 风险审计事件。
+- **UI 修复**：总览/市场内容补 `statusBarsPadding()`，避免被状态栏遮挡；市场详情支持系统返回键与「收起」返回列表，长按卡片可触发移出确认；市场列表分数配色复用详情卡分区函数并跟随底部/顶部告警阈值（底部≥阈值绿、顶部≥阈值红、≥50 琥珀）；研究页补系统返回、返回按钮不再覆盖首张准入横幅；移除总览已连接分支的不可达「刷新行情」死按钮。
+
+**测试（App 2.31 新增/更新）**
+
+- 新增 `AccountEquityHistoryAnalyzerTest`（12 项）：区间过滤、空/单点、未知变化、未估值端点/内部点、未来容差、非法记录、重复 ID、零/平坦序列、缺失时钟回退等。
+- 更新 `AccountRiskBridgeTest`：缺失/覆盖不全参考权重在真实与本地模式均 `DATA_HOLD`，不产生 ADD/REDUCE；无参考资产行 `DATA_HOLD`。
+- 更新 `AccountAnalysisAnalyzersTest`：未估值端点不报权益变化；完整快照清仓/新建仓归因；uTime 旧值不 HOLD、未来值 HOLD。
+- 更新 `AccountRepositoryTest`：瞬时验证失败（离线启动/限流）不锁认证且可重试；在途刷新于断连后不得复活；`OkxPrivateRestClientTest` 缺 code/data 协议失败；`OkxAccountParserTest` 要求 details 数组；`AccountSpotQuotesTest` 无有效 ts 的 ticker 不被盖 now；`PortfolioAiV2ContractTest` 历史策略拒绝 unpriced/零到零重复。
+- 更新 `AccountAnalysisHistoryStoreInstrumentedTest`：`clear()` 清空快照与分析（设备测试，本机未运行）。
+- 结果：JVM 单测 328 项，0 失败，1 skipped（真实 DeepSeek 冒烟需外部 Key）；`lintRelease` 0 error；`assembleRelease`/`assembleDebugAndroidTest` 成功；`verify_release.py --version 2.31 --code 21` 全 PASS；Release APK 签名与归档见 CHANGELOG。
+
+**发版**：`versionName = 2.31`、`versionCode = 21`；签名沿用 `cryptoradar-release.jks`（v2+v3，证书 `902dc47d…eaebc4dd`），可覆盖 2.3。`scripts/verify_release.py` 新增账户轨迹/清除/参考权重 hold 检查；CI/Release workflows 版本参数更新为 2.31/21；归档 `CryptoRadar_2.31/`。NOT_VERIFIED：真机/模拟器 UI 与 Keystore、`connectedDebugAndroidTest`、真实 OKX 只读联网与 DeepSeek 返回、GitHub Actions 实际运行。

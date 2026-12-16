@@ -20,6 +20,8 @@ interface AccountAnalysisHistoryStore {
     /** Returns updated history after bounded persistence (or current history when skipped). */
     suspend fun recordSnapshot(snapshot: CompactAccountSnapshot): AccountHistoryData
     suspend fun recordAnalysis(analysis: StoredAccountAnalysis): AccountHistoryData
+    /** Removes this device's account trajectory and analysis history. Never touches credentials/settings. */
+    suspend fun clear(): AccountHistoryData
 }
 
 /** Local-only bounded account snapshot & analysis history (excluded from backup with datastore/). */
@@ -60,6 +62,11 @@ class DataStoreAccountAnalysisHistoryStore(
             updated = next
         }
         return updated
+    }
+
+    override suspend fun clear(): AccountHistoryData {
+        dataStore.edit { prefs -> prefs.remove(KEY) }
+        return AccountHistoryData()
     }
 
     companion object {

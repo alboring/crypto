@@ -494,7 +494,9 @@ internal fun buildAccountSpotQuotes(
             if (symbol !in wanted || symbol == "USDT") return@forEach
             val price = ticker.last?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
                 ?: return@forEach
-            val ts = ticker.ts?.trim()?.toLongOrNull()?.takeIf { it > 0L } ?: nowMillis
+            // App 2.31: a ticker without a valid exchange timestamp is not a fresh quote.
+            // Skipping it leaves the asset UNPRICED instead of stamping it with "now".
+            val ts = ticker.ts?.trim()?.toLongOrNull()?.takeIf { it > 0L } ?: return@forEach
             put(
                 symbol,
                 SpotPriceQuote(

@@ -581,6 +581,40 @@ class PortfolioAiV2ContractTest {
         assertTrue(AccountHistoryPolicy.shouldRecordSnapshot(listOf(earlier), significant))
         val afterFifteen = earlier.copy(snapshotId = "snap-d", receivedAtMillis = earlier.receivedAtMillis + 15 * 60_000L)
         assertTrue(AccountHistoryPolicy.shouldRecordSnapshot(listOf(earlier), afterFifteen))
+        // App 2.31: quote-aged / unpriced / zero snapshots never enter the trajectory.
+        val unpriced = earlier.copy(
+            snapshotId = "snap-u",
+            receivedAtMillis = earlier.receivedAtMillis + 60_000L,
+            unpricedAssetCount = 1,
+            pricedEquityUsdt = 0.0,
+        )
+        assertFalse(AccountHistoryPolicy.shouldRecordSnapshot(emptyList(), unpriced))
+        assertFalse(AccountHistoryPolicy.shouldRecordSnapshot(listOf(earlier), unpriced))
+        // A legacy unpriced last point must not block the series forever: allow a
+        // complete snapshot to resume at normal cadence.
+        val recovered = earlier.copy(snapshotId = "snap-r", receivedAtMillis = unpriced.receivedAtMillis + 120_000L)
+        assertTrue(AccountHistoryPolicy.shouldRecordSnapshot(listOf(earlier, unpriced), recovered))
+        assertFalse(
+            AccountHistoryPolicy.shouldRecordSnapshot(
+                listOf(earlier, unpriced),
+                recovered.copy(snapshotId = "snap-r2", receivedAtMillis = unpriced.receivedAtMillis + 30_000L),
+            ),
+        )
+        val zeroDrop = earlier.copy(
+            snapshotId = "snap-zero",
+            receivedAtMillis = earlier.receivedAtMillis + 120_000L,
+            pricedEquityUsdt = 0.0,
+            unpricedAssetCount = 0,
+        )
+        // A fully priced zero (e.g. real full exit) is allowed; only unpriced collapses are rejected.
+        assertTrue(AccountHistoryPolicy.shouldRecordSnapshot(listOf(earlier), zeroDrop))
+        val allZero = earlier.copy(snapshotId = "snap-z0", pricedEquityUsdt = 0.0)
+        assertFalse(
+            AccountHistoryPolicy.shouldRecordSnapshot(
+                listOf(allZero),
+                allZero.copy(snapshotId = "snap-z1", receivedAtMillis = allZero.receivedAtMillis + 15 * 60_000L),
+            ),
+        )
         val merged = (0 until 800).fold(emptyList<com.cryptoradar.app.domain.model.CompactAccountSnapshot>()) { acc, i ->
             AccountHistoryPolicy.appendSnapshot(
                 acc,

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -85,12 +86,17 @@ fun CryptoRadarApp(
         value = withContext(Dispatchers.IO) { ResearchBundleLoader.load(context) }
     }
     val researchBundle = (researchLoadResult as? ResearchBundleLoadResult.Loaded)?.bundle
+    // Only assess after the asset has actually loaded: an initial null is "loading",
+    // not a corrupt bundle. Otherwise every cold start flashes an INVALID alert and
+    // writes a false research-invalid audit event before the valid load completes.
     val researchIntegrity = remember(researchLoadResult) {
-        ResearchBundleIntegrityChecker.assess(researchLoadResult)
+        researchLoadResult?.let { ResearchBundleIntegrityChecker.assess(it) }
     }
     val researchLoadError = researchLoadResult?.let(::describeResearchLoadFailure)
     LaunchedEffect(researchBundle) { viewModel.setResearchBundle(researchBundle) }
-    LaunchedEffect(researchIntegrity) { viewModel.setResearchIntegrity(researchIntegrity) }
+    LaunchedEffect(researchIntegrity) {
+        researchIntegrity?.let { viewModel.setResearchIntegrity(it) }
+    }
     val driftAssessments by viewModel.driftAssessments.collectAsStateWithLifecycle()
     val driftReviewText by viewModel.driftReviewText.collectAsStateWithLifecycle()
     val admissionFacts = remember(researchBundle) { buildAdmissionFacts(researchBundle) }
@@ -295,7 +301,8 @@ fun CryptoRadarApp(
                         }
                         destination = RadarDestination.MARKET
                     },
-                    modifier = Modifier.padding(innerPadding),
+                    onClearAccountHistory = viewModel::clearAccountHistory,
+                    modifier = Modifier.padding(innerPadding).statusBarsPadding(),
                 )
                 RadarDestination.MARKET -> MarketScreen(
                     uiState = uiState,
@@ -311,7 +318,7 @@ fun CryptoRadarApp(
                         if (requestedSymbol != null) onRequestedSymbolHandled()
                         pendingMarketSymbol = null
                     },
-                    modifier = Modifier.padding(innerPadding),
+                    modifier = Modifier.padding(innerPadding).statusBarsPadding(),
                 )
                 RadarDestination.SETTINGS -> SettingsScreen23(
                     uiState = uiState,
@@ -346,6 +353,7 @@ fun CryptoRadarApp(
                     modifier = Modifier.padding(innerPadding).statusBarsPadding(),
                 )
                 RadarDestination.RESEARCH -> {
+                    BackHandler { destination = RadarDestination.SETTINGS }
                     ResearchScreen(
                         bundle = researchBundle,
                         liveBottomScores = liveBottomScores,
@@ -362,7 +370,12 @@ fun CryptoRadarApp(
                             viewModel.requestResearchAudit(snapshot, facts, target)
                         },
                         integrityReport = researchIntegrity,
-                        modifier = Modifier.padding(innerPadding).statusBarsPadding(),
+                        // Reserve room for the floating back button in the parent Box so it
+                        // never covers the admission banner on the first research card.
+                        modifier = Modifier
+                            .padding(innerPadding)
+                            .statusBarsPadding()
+                            .padding(top = 44.dp),
                     )
                     TextButton(
                         onClick = { destination = RadarDestination.SETTINGS },

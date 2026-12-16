@@ -30,16 +30,23 @@ object AccountHistoryPolicy {
         candidate: CompactAccountSnapshot,
     ): Boolean {
         if (candidate.receivedAtMillis <= 0L) return false
+        // App 2.31: the trajectory must never absorb quote-aged/partial valuations.
+        // Only a fully priced snapshot (unpriced count known to be 0, finite equity) is eligible.
+        if (candidate.unpricedAssetCount != 0) return false
+        val after = candidate.pricedEquityUsdt?.takeIf { it.isFinite() && it >= 0.0 } ?: return false
         val last = existing.maxByOrNull { it.receivedAtMillis } ?: return true
         if (candidate.snapshotId == last.snapshotId) return false
         if (candidate.receivedAtMillis < last.receivedAtMillis) return false
         val elapsed = candidate.receivedAtMillis - last.receivedAtMillis
+        // Legacy unpriced last point: allow a complete snapshot to resume the series at
+        // normal cadence instead of being blocked forever by the old partial endpoint.
+        if (last.unpricedAssetCount != 0) return elapsed >= MIN_CHANGE_FORCE_INTERVAL_MILLIS
+        val before = last.pricedEquityUsdt?.takeIf { it.isFinite() && it >= 0.0 }
+            ?: return elapsed >= MIN_SNAPSHOT_INTERVAL_MILLIS
+        // Zero -> zero is not a new event; it must not keep writing every interval.
+        if (before <= 0.0) return after > 0.0
         if (elapsed >= MIN_SNAPSHOT_INTERVAL_MILLIS) return true
         if (elapsed < MIN_CHANGE_FORCE_INTERVAL_MILLIS) return false
-        val before = last.pricedEquityUsdt
-        val after = candidate.pricedEquityUsdt
-        if (before == null || after == null) return false
-        if (before <= 0.0) return true
         return abs(after - before) / before >= SIGNIFICANT_CHANGE_RATIO
     }
 

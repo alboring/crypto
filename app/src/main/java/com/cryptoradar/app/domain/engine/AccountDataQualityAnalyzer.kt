@@ -74,23 +74,31 @@ object AccountDataQualityAnalyzer {
             else "余额快照不完整，缺失持仓不能视为零",
             asOfMillis = received.takeIf { it > 0L },
         )
-        val sourceDiff = snapshot.sourceTimeMillis?.takeIf { it > 0L }?.let { abs(received - it) }
-        val sourceAligned = sourceDiff == null || sourceDiff <= SOURCE_TIME_ALIGN_TOLERANCE_MILLIS
-        val sourceFuture = snapshot.sourceTimeMillis?.let { it > nowMillis + FUTURE_TOLERANCE_MILLIS } == true
+        // App 2.31: OKX `uTime` is when the balance last CHANGED, not when the REST
+        // snapshot was produced. An idle account can legitimately have an old uTime;
+        // it must not put the whole snapshot on HOLD. Freshness is governed by
+        // receivedAtMillis and asset price times above. Only a future uTime is invalid.
+        val sourceTime = snapshot.sourceTimeMillis?.takeIf { it > 0L }
+        val sourceDiff = sourceTime?.let { abs(received - it) }
+        val sourceFuture = sourceTime?.let { it > nowMillis + FUTURE_TOLERANCE_MILLIS } == true
+        val timeReferenceStatus = when {
+            sourceFuture -> AccountDataQualityStatus.HOLD
+            sourceTime == null -> AccountDataQualityStatus.PARTIAL
+            else -> AccountDataQualityStatus.PASS
+        }
         checks += AccountQualityCheck(
             code = "TIME_ALIGNMENT",
-            label = "数据源时间对齐",
-            passed = sourceAligned && !sourceFuture,
-            status = if (sourceAligned && !sourceFuture) AccountDataQualityStatus.PASS
-            else AccountDataQualityStatus.HOLD,
+            label = "余额最后变更时间",
+            passed = timeReferenceStatus == AccountDataQualityStatus.PASS,
+            status = timeReferenceStatus,
             detail = when {
-                sourceFuture -> "余额源时间位于未来"
+                sourceFuture -> "余额最后变更时间位于未来"
+                sourceTime == null -> "未提供余额最后变更时间（不参与快照新鲜度判断）"
                 sourceDiff != null && sourceDiff > SOURCE_TIME_ALIGN_TOLERANCE_MILLIS ->
-                    "余额源时间与接收时间相差 ${sourceDiff / 1000}s（超过 300s）"
-                sourceDiff == null -> "缺少交易所余额源时间"
-                else -> "余额源时间与接收时间一致"
+                    "余额最后变更于 ${sourceDiff / 1000}s 前（仅作参考；快照新鲜度以接收时间为准）"
+                else -> "余额最后变更时间与接收时间相近"
             },
-            asOfMillis = snapshot.sourceTimeMillis,
+            asOfMillis = sourceTime,
         )
         val invalidQuantities = snapshot.assets.filter { !it.quantity.isFinite() || it.quantity < 0.0 }
         checks += AccountQualityCheck(

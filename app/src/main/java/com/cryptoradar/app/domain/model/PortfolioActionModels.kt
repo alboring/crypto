@@ -28,6 +28,7 @@ enum class RiskReason(val label: String) {
     CASH_RESERVE("现金/稳定币储备"),
     MISSING_HOLDING("缺失持仓，无法判定差额"),
     EXCLUDED_ACCOUNT_PARTS("账户含未纳入模型的衍生品或借贷部分"),
+    REFERENCE_WEIGHT_UNAVAILABLE("S1+ 参考权重不可用或覆盖不全"),
 }
 
 data class AssetRiskAction(
