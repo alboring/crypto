@@ -8,6 +8,7 @@ import com.cryptoradar.app.data.remote.OkxApiProvider
 import com.cryptoradar.app.data.remote.api.FearGreedApiService
 import com.cryptoradar.app.data.remote.api.OkxApiService
 import com.cryptoradar.app.data.remote.dto.OkxCandleParser
+import com.cryptoradar.app.data.remote.dto.OkxTickerDto
 import com.cryptoradar.app.domain.engine.BottomScoreCalculator
 import com.cryptoradar.app.domain.engine.PitMarketNormalizer
 import com.cryptoradar.app.domain.engine.TopScoreCalculator
@@ -155,40 +156,29 @@ class CryptoRadarRepository(
 
     /**
      * App 2.3: public spot quotes used only to value read-only account balances.
-     * Stablecoins are valued from their own market pair, never assumed to be $1.
+     * Every non-USDT coin (including other stablecoins) must come from its own
+     * real `{SYMBOL}-USDT` ticker, never assumed to be $1.
+     *
+     * USDT itself is the account reporting/quote currency: `1 USDT = 1 USDT` is a
+     * unit identity, and OKX has no `USDT-USDT` ticker. Without this quote every
+     * account holding USDT cash would be marked UNPRICED, forcing the whole
+     * snapshot and portfolio risk bridge into DATA_HOLD.
      */
     suspend fun fetchSpotQuotesForAssets(rawAssets: Collection<String>): Map<String, SpotPriceQuote> {
         val wanted = rawAssets.map { it.trim().uppercase(Locale.US) }.filter { it.isNotBlank() }.toSet()
         if (wanted.isEmpty()) return emptyMap()
+        val now = clockMillis()
         return try {
             val settings = settingsRepository.currentSettings()
             val response = okxApiProvider.getService(settings.restBaseUrl).getTickers(instType = "SPOT")
-            if (response.code != OKX_SUCCESS_CODE) return emptyMap()
-            val now = clockMillis()
-            buildMap {
-                response.data.forEach { ticker ->
-                    val instId = ticker.instId.trim().uppercase(Locale.US)
-                    if (!instId.endsWith("-USDT")) return@forEach
-                    val symbol = instId.removeSuffix("-USDT")
-                    if (symbol !in wanted) return@forEach
-                    val price = ticker.last?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
-                        ?: return@forEach
-                    val ts = ticker.ts?.trim()?.toLongOrNull()?.takeIf { it > 0L } ?: now
-                    put(
-                        symbol,
-                        SpotPriceQuote(
-                            symbol = symbol,
-                            priceUsdt = price,
-                            timestampMillis = ts,
-                            source = "OKX 公共现货行情",
-                        ),
-                    )
-                }
-            }
+            if (response.code != OKX_SUCCESS_CODE) return buildAccountSpotQuotes(wanted, emptyList(), now)
+            buildAccountSpotQuotes(wanted, response.data, now)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            emptyMap()
+            // Network failure must not drop the USDT unit-of-account quote; other
+            // assets stay UNPRICED and are disclosed instead of zero-filled.
+            buildAccountSpotQuotes(wanted, emptyList(), now)
         }
     }
 
@@ -469,5 +459,51 @@ class CryptoRadarRepository(
         private const val WEEKLY_CANDLE_LIMIT = 50
         private const val HISTORY_LOOKUP_WINDOW_MILLIS = 36L * 60L * 60L * 1_000L
         private const val MAX_CONCURRENT_SYMBOL_SCANS = 4
+    }
+}
+
+/**
+ * Resolves account valuation quotes from public spot tickers.
+ *
+ * `1 USDT = 1 USDT` is the reporting unit identity (not a stablecoin-$1 peg
+ * assumption); every other symbol, including USDC/DAI, only gets a quote from
+ * its own real `{SYMBOL}-USDT` ticker.
+ */
+internal fun buildAccountSpotQuotes(
+    wanted: Set<String>,
+    tickers: List<OkxTickerDto>,
+    nowMillis: Long,
+): Map<String, SpotPriceQuote> {
+    if (wanted.isEmpty()) return emptyMap()
+    return buildMap {
+        if ("USDT" in wanted) {
+            put(
+                "USDT",
+                SpotPriceQuote(
+                    symbol = "USDT",
+                    priceUsdt = 1.0,
+                    timestampMillis = nowMillis,
+                    source = "计价单位：1 USDT = 1 USDT",
+                ),
+            )
+        }
+        tickers.forEach { ticker ->
+            val instId = ticker.instId.trim().uppercase(Locale.US)
+            if (!instId.endsWith("-USDT")) return@forEach
+            val symbol = instId.removeSuffix("-USDT")
+            if (symbol !in wanted || symbol == "USDT") return@forEach
+            val price = ticker.last?.trim()?.toDoubleOrNull()?.takeIf { it.isFinite() && it > 0.0 }
+                ?: return@forEach
+            val ts = ticker.ts?.trim()?.toLongOrNull()?.takeIf { it > 0L } ?: nowMillis
+            put(
+                symbol,
+                SpotPriceQuote(
+                    symbol = symbol,
+                    priceUsdt = price,
+                    timestampMillis = ts,
+                    source = "OKX 公共现货行情",
+                ),
+            )
+        }
     }
 }

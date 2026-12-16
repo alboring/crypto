@@ -9,6 +9,7 @@ import com.cryptoradar.app.domain.model.AnalysisValueStatus
 import com.cryptoradar.app.domain.model.PortfolioAiOpinionV2
 import com.cryptoradar.app.domain.model.PortfolioAnalysisInputV2
 import com.cryptoradar.app.domain.model.ValidatedAccountOpinionV2
+import java.util.Locale
 
 sealed interface AnalysisValidationResult {
     data class Valid(val validated: ValidatedAccountOpinionV2) : AnalysisValidationResult
@@ -19,21 +20,53 @@ sealed interface AnalysisValidationResult {
  * Local verification layer for AI v2 output. Evidence IDs, snapshot/time, semantic
  * support, forbidden instructions, missing-data semantics and confidence caps all
  * fail closed: any violation rejects the whole response.
+ *
+ * Semantic dimension checks are clause-aware: a clause that only states a data
+ * limitation ("市场数据不足，无法判断趋势") does not require market evidence, and
+ * generic weight/share mentions may be backed by structure, account or risk-engine
+ * evidence. Affirmative conclusions still require evidence from the matching module.
  */
 object PortfolioAiResponseValidator {
 
-    private val TRADE_INSTRUCTION = Regex(
-        "(建议|应该|立即|马上|可以|请)?(买入|卖出|加仓|减仓|开仓|平仓|下单|撤单|做空)|加杠杆|开杠杆|做合约|杠杆交易|借币",
+    private val TRADE_ACTION = Regex(
+        "买入|卖出|加仓|减仓|开仓|平仓|下单|撤单|做空|做多|加杠杆|开杠杆|做合约|杠杆交易|借币",
     )
-    private val POSITION_RATIO = Regex(
-        "(目标权重|建议仓位|仓位比例|加仓比例|减仓比例).{0,8}\\d+(\\.\\d+)?%|(仓位|权重).{0,6}\\d+(\\.\\d+)?%|\\d+(\\.\\d+)?%.{0,4}(仓位|权重)",
+    private val NEGATION_TOKEN = Regex("(不|不要|不应|不得|不可|不能|不宜|无需|无须|避免|禁止|并非|不是|不构成|没有|别|勿|未)")
+    private val NEGATED_TRADE_TAIL = Regex(
+        "^(建议|急于|考虑|需要|要|必|用|应|能|可|得|是|构成|属于|代表|进行|做|操作|再|直接|立即|马上|现在|盲目|任何|" +
+            "频繁|追高|追涨|杀跌|轻易|随便|过度|激进|重仓|大幅|继续|一次性|加|减|仓|或|和|与|及|的|地|买|卖|开|平|下|撤|" +
+            "空|多|杠杆|合约|交易|信号|动作|追|高|杀|跌|持|有|再|也|都|均|并)*$",
+    )
+    private val TARGET_RATIO_DIRECT = Regex(
+        "(目标权重|目标仓位|建议仓位|建议权重|仓位比例|加仓比例|减仓比例|配置比例).{0,8}\\d+(\\.\\d+)?%",
+    )
+    private val RATIO_WITH_UNIT = Regex(
+        "(仓位|权重).{0,8}\\d+(\\.\\d+)?%|\\d+(\\.\\d+)?%.{0,4}(的)?(仓位|权重)",
+    )
+    // Only prescriptive/target wording makes a percentage an actionable position instruction;
+    // factual descriptions of current weights/ratios stay allowed.
+    private val PRESCRIPTIVE = Regex(
+        "建议|应该|应|可以|可考虑|请|务必|调整|调至|降至|升至|控制|保持|设置|设为|加仓|减仓|买入|卖出|止盈|止损|清仓|留出",
     )
     private val CAUSAL = Regex("(导致|造成|引起|决定了|必然|因为.{0,12}所以)")
-    private val UNPRICED_ZERO = Regex("(把|将)?未估值资产(视为|当作|按|计为)零|忽略未估值资产|未估值资产.{0,6}无风险")
+    private val UNPRICED_ZERO = Regex("(把|将)?未估值资产(视为|当作|按|计为|看作|当成)零|忽略未估值资产|未估值资产.{0,6}无风险")
     private val COMPLETE_CLAIM = Regex("(完整净值|完整组合|全部资产已覆盖|全部已估值)")
     private val ALL_PERSONAL = Regex("全部个人资产|所有个人资产|全部身家")
-    private val STRESS_PREDICTION = Regex("(必然|一定会|必定)(上涨|下跌|亏损)|最大可能损失|\\bVaR\\b|预计.{0,12}(下滑|下跌|上涨|亏损)")
-    private val NEGATED_PREDICTION = listOf("不是预测", "非预测", "不代表预测", "不构成预测")
+    private val STRESS_PREDICTION = Regex(
+        "(必然|一定会|必定)(上涨|下跌|亏损)|最大可能损失|\\bVaR\\b|预计.{0,12}(下滑|下跌|上涨|亏损)|" +
+            "(作为|构成|属于|做出|给出|是).{0,4}预测|预测.{0,12}(下滑|下跌|上涨|亏损|收益)|预测",
+    )
+    private val NEGATION_IN_CLAUSE = Regex(
+        "(不|勿|别|未|非|无|禁止|避免|并非|不是|不构成|不等同|不等于|不包含|不包括|不能|不得|不应|无需|无须|没有)",
+    )
+    private val CLAUSE_DELIMITERS = charArrayOf('。', '；', ';', '，', ',', '\n', '：', ':')
+    private val CLAUSE_SPLIT = Regex("[。；;，,\\n]+")
+
+    private val LIMITATION_MARKERS = listOf(
+        "不足", "无法判断", "无法计算", "无法核验", "不可用", "暂不判断", "暂停", "缺失", "缺少",
+        "无数据", "不完整", "不输出", "不代表", "不纳入", "不计入", "不能判断", "未估值", "未覆盖",
+        "盲区", "限制", "尚未", "无历史", "无相关性", "不构成", "未提供", "没有",
+    )
 
     fun validate(
         raw: String,
@@ -41,9 +74,10 @@ object PortfolioAiResponseValidator {
         model: String,
         generatedAtMillis: Long,
     ): AnalysisValidationResult {
-        val opinion = PortfolioAiContractParserV2.parse(raw)
-            ?: return AnalysisValidationResult.Invalid("分析响应不符合严格 JSON 契约，已拒绝整份结果")
-        return validateOpinion(opinion, input, model, generatedAtMillis)
+        return when (val parsed = PortfolioAiContractParserV2.parseDetailed(raw)) {
+            is PortfolioAiParseResult.Failure -> AnalysisValidationResult.Invalid(parsed.reason)
+            is PortfolioAiParseResult.Success -> validateOpinion(parsed.opinion, input, model, generatedAtMillis)
+        }
     }
 
     fun validateOpinion(
@@ -83,6 +117,7 @@ object PortfolioAiResponseValidator {
         allTextParts += opinion.blindSpots
         allTextParts += opinion.dataLimitations
 
+        val supportGaps = mutableMapOf<String, String>()
         for (finding in opinion.keyFindings) {
             allTextParts += listOf(finding.title, finding.claim, finding.riskPath, finding.whatToWatch, finding.invalidatedIf)
             if (finding.evidenceIds.isEmpty()) return invalid("发现 ${finding.findingId} 缺少证据引用")
@@ -93,21 +128,38 @@ object PortfolioAiResponseValidator {
                 if (id !in validIds) return invalid("发现 ${finding.findingId} 的反证引用不存在 $id")
             }
             val items = finding.evidenceIds.mapNotNull { registry.find(it) }
-            val text = listOf(finding.title, finding.claim, finding.riskPath).joinToString(" ")
-            semanticError(text, items, input, registry)?.let { return invalid(it) }
+            val text = listOf(finding.title, finding.claim, finding.riskPath).joinToString("。")
+            semanticError(text, items, input)?.let { return invalid(it) }
+            semanticSupportGap(text, items)?.let { supportGaps[finding.findingId] = it }
         }
 
-        val fullText = allTextParts.joinToString(" ")
-        if (TRADE_INSTRUCTION.containsMatchIn(fullText)) return invalid("输出包含交易动作或杠杆/合约指令")
-        if (POSITION_RATIO.containsMatchIn(fullText)) return invalid("输出包含仓位比例或目标权重数值")
-        if (ALL_PERSONAL.containsMatchIn(fullText)) return invalid("不得将局部 OKX 账户宣称为用户全部个人资产")
+        // Field boundaries use "。" so negation in one field cannot leak into another.
+        val fullText = allTextParts.joinToString("。")
+        if (fullText.isBlank()) return invalid("输出内容为空")
+        // A HOLD account may legitimately produce only limitation text and no findings; a normal
+        // account without any finding is rejected because it carries no usable conclusion.
+        if (opinion.keyFindings.isEmpty()) {
+            val hold = input.dataQuality.status == AccountDataQualityStatus.HOLD ||
+                input.riskEngine.riskState == "DATA_HOLD"
+            if (!hold) return invalid("未输出关键发现")
+            correctionNotes += "数据质量暂停：未输出关键发现，仅展示限制说明"
+            if (opinion.readthrough.structure.isBlank() && opinion.readthrough.history.isBlank() &&
+                opinion.readthrough.correlation.isBlank() && opinion.readthrough.market.isBlank() &&
+                opinion.readthrough.stress.isBlank()
+            ) {
+                return invalid("输出缺少组合解读")
+            }
+        }
+        if (containsTradeInstruction(fullText)) return invalid("输出包含交易动作或杠杆/合约指令")
+        if (containsForbiddenPositionRatio(fullText)) return invalid("输出包含仓位比例或目标权重数值")
+        if (hasAffirmativeMatch(ALL_PERSONAL, fullText)) return invalid("不得将局部 OKX 账户宣称为用户全部个人资产")
         if (input.account.unpricedAssetCount != null && input.account.unpricedAssetCount > 0) {
-            if (UNPRICED_ZERO.containsMatchIn(fullText)) return invalid("未估值资产不得被视为零或忽略")
-            if (COMPLETE_CLAIM.containsMatchIn(fullText) && !fullText.contains("不")) {
+            if (hasAffirmativeMatch(UNPRICED_ZERO, fullText)) return invalid("未估值资产不得被视为零或忽略")
+            if (hasAffirmativeClaim(COMPLETE_CLAIM, fullText)) {
                 return invalid("存在未估值资产时不得宣称完整净值或完整组合")
             }
         }
-        if (GRACE_STRESS_PREDICTION(fullText, opinion.readthrough.stress)) {
+        if (hasAffirmativeMatch(STRESS_PREDICTION, fullText)) {
             return invalid("压力情景不得写成预测或最大可能损失")
         }
         // Correlation/history insufficient samples must be acknowledged, not invented.
@@ -125,7 +177,14 @@ object PortfolioAiResponseValidator {
         // Local confidence caps (model self-rating is never trusted).
         val cappedFindings = opinion.keyFindings.map { finding ->
             val items = finding.evidenceIds.mapNotNull { registry.find(it) }
-            val cappedConfidence = capConfidence(finding.confidence, items, input, correctionNotes, finding.title)
+            val cappedConfidence = capConfidence(
+                proposed = finding.confidence,
+                items = items,
+                input = input,
+                notes = correctionNotes,
+                findingTitle = finding.title,
+                supportGap = supportGaps[finding.findingId],
+            )
             finding.copy(confidence = cappedConfidence)
         }
         if (input.dataQuality.status == AccountDataQualityStatus.HOLD) {
@@ -153,51 +212,153 @@ object PortfolioAiResponseValidator {
 
     private fun invalid(reason: String): AnalysisValidationResult.Invalid = AnalysisValidationResult.Invalid(reason)
 
-    private fun GRACE_STRESS_PREDICTION(fullText: String, stressText: String): Boolean {
-        val text = stressText.ifBlank { fullText }
-        val mentionsPrediction = text.contains("预测") || fullText.contains("预测")
-        if (mentionsPrediction && NEGATED_PREDICTION.none { fullText.contains(it) }) return true
-        return STRESS_PREDICTION.containsMatchIn(fullText)
+    // ------------------------------------------------------------- text guards
+
+    private fun clauseOf(text: String, matchStart: Int): String {
+        if (matchStart <= 0) return ""
+        val clauseStart = text.lastIndexOfAny(CLAUSE_DELIMITERS, matchStart - 1)
+        return text.substring(clauseStart + 1, matchStart)
+    }
+
+    /** True when the matched phrase is asserted (not preceded by a negation in the same clause). */
+    private fun hasAffirmativeMatch(regex: Regex, text: String): Boolean =
+        regex.findAll(text).any { match ->
+            val prefix = clauseOf(text, match.range.first).takeLast(16)
+            !NEGATION_IN_CLAUSE.containsMatchIn(prefix)
+        }
+
+    /** Affirmative claim that is not merely explaining a data limitation (e.g. “完整净值需包含未估值项”). */
+    private fun hasAffirmativeClaim(regex: Regex, text: String): Boolean =
+        regex.findAll(text).any { match ->
+            val start = match.range.first
+            val clauseStart = if (start == 0) -1 else text.lastIndexOfAny(CLAUSE_DELIMITERS, start - 1)
+            val prefix = if (start == 0) "" else text.substring(clauseStart + 1, start).takeLast(16)
+            if (NEGATION_IN_CLAUSE.containsMatchIn(prefix)) return@any false
+            val clauseEnd = text.indexOfAny(CLAUSE_DELIMITERS, start).let { if (it < 0) text.length else it }
+            val clause = text.substring(clauseStart + 1, clauseEnd)
+            LIMITATION_MARKERS.none { clause.contains(it) }
+        }
+
+    private fun containsTradeInstruction(text: String): Boolean =
+        text.split(CLAUSE_SPLIT).any { clause ->
+            TRADE_ACTION.findAll(clause).any { match ->
+                val prefix = clause.substring(0, match.range.first).takeLast(24)
+                !isNegatedTradePrefix(prefix)
+            }
+        }
+
+    private fun isNegatedTradePrefix(prefix: String): Boolean {
+        val negation = NEGATION_TOKEN.findAll(prefix).lastOrNull() ?: return false
+        val rest = prefix.substring(negation.range.last + 1)
+        if (rest.length > 16) return false
+        return NEGATED_TRADE_TAIL.matches(rest)
+    }
+
+    private fun containsForbiddenPositionRatio(text: String): Boolean =
+        text.split(CLAUSE_SPLIT).any { clause ->
+            val mentionsRatio = TARGET_RATIO_DIRECT.containsMatchIn(clause) || RATIO_WITH_UNIT.containsMatchIn(clause)
+            mentionsRatio && PRESCRIPTIVE.containsMatchIn(clause)
+        }
+
+    /**
+     * Missing module-level support is not a safety violation by itself: the finding is still
+     * returned, but its confidence is forced to LOW and a correction note is disclosed. This
+     * avoids rejecting an otherwise valid analysis over brittle keyword/evidence pairing.
+     */
+    private fun semanticSupportGap(text: String, items: List<AnalysisEvidenceItem>): String? {
+        val modules = items.map { it.module }.toSet()
+        val clauses = text.split(CLAUSE_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }
+
+        fun gap(
+            keywords: List<String>,
+            acceptedModules: Set<String>,
+            message: String,
+        ): String? {
+            if (acceptedModules.any { it in modules }) return null
+            val offending = clauses.any { clause ->
+                val lower = clause.lowercase(Locale.US)
+                keywords.any { lower.contains(it.lowercase(Locale.US)) } &&
+                    LIMITATION_MARKERS.none { lower.contains(it.lowercase(Locale.US)) }
+            }
+            return if (offending) message else null
+        }
+
+        gap(
+            keywords = listOf("集中", "hhi", "top 2", "top 3", "top2", "top3"),
+            acceptedModules = setOf("structure"),
+            message = "结构集中判断未引用结构指标证据",
+        )?.let { return it }
+        gap(
+            keywords = listOf("权重", "占比"),
+            acceptedModules = setOf("structure", "account", "risk_engine"),
+            message = "权重或占比判断未引用可核验的权重证据",
+        )?.let { return it }
+        gap(
+            keywords = listOf("历史", "24 小时", "24h", "7 天", "7天", "较上次", "上次分析", "权益变化", "结构变化"),
+            acceptedModules = setOf("history"),
+            message = "历史变化判断未引用历史快照证据",
+        )?.let { return it }
+        gap(
+            keywords = listOf("相关", "联动", "共同风险"),
+            acceptedModules = setOf("correlation"),
+            message = "联动判断未引用相关性证据",
+        )?.let { return it }
+        gap(
+            keywords = listOf("市场", "趋势", "波动率", "四维", "情绪"),
+            acceptedModules = setOf("market"),
+            message = "市场判断未引用逐资产市场状态证据",
+        )?.let { return it }
+        gap(
+            keywords = listOf("压力", "情景", "脱锚"),
+            acceptedModules = setOf("stress"),
+            message = "压力判断未引用压力情景证据",
+        )?.let { return it }
+        gap(
+            keywords = listOf("刹车", "风险状态", "参考权重", "偏离", "data_hold"),
+            acceptedModules = setOf("risk_engine"),
+            message = "风险判断未引用本地风险引擎证据",
+        )?.let { return it }
+        return null
     }
 
     private fun semanticError(
         text: String,
         items: List<AnalysisEvidenceItem>,
         input: PortfolioAnalysisInputV2,
-        registry: com.cryptoradar.app.domain.model.EvidenceRegistry,
     ): String? {
-        val modules = items.map { it.module }.toSet()
-        fun requireModule(keywords: List<String>, module: String, message: String): String? {
-            if (keywords.any { text.contains(it) } && module !in modules) return message
-            return null
+        val clauses = text.split(CLAUSE_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }
+
+        // Correlation cannot be written as causation (limitation wording is exempt).
+        val causal = clauses.any { clause ->
+            clause.contains("相关") && CAUSAL.containsMatchIn(clause) &&
+                LIMITATION_MARKERS.none { clause.contains(it) }
         }
-        requireModule(listOf("集中", "HHI", "Top", "权重", "占比"), "structure", "结构判断缺少结构指标证据")?.let { return it }
-        requireModule(listOf("历史", "24 小时", "7 天", "较上次", "变化"), "history", "历史变化判断缺少历史快照证据")?.let { return it }
-        requireModule(listOf("相关", "联动", "共同风险"), "correlation", "联动判断缺少相关性证据")?.let { return it }
-        requireModule(listOf("市场", "趋势", "波动率", "四维", "情绪"), "market", "市场判断缺少逐资产市场状态证据")?.let { return it }
-        requireModule(listOf("压力", "情景", "下跌", "损失", "脱锚"), "stress", "压力判断缺少压力情景证据")?.let { return it }
-        requireModule(listOf("刹车", "风险状态", "参考权重", "偏离"), "risk_engine", "风险判断缺少本地风险引擎证据")?.let { return it }
-        // Correlation cannot be written as causation.
-        if (text.contains("相关") && CAUSAL.containsMatchIn(text)) {
-            return "不得把相关性写成因果关系"
-        }
-        // If text claims correlation strength, require a numeric pair evidence item with KNOWN status.
-        if (Regex("(高相关|正相关|负相关|强相关|相关性.{0,4}(高|强|低))").containsMatchIn(text)) {
-            val hasPair = items.any { it.module == "correlation" && it.fieldPath.contains(".rho") && it.status == AnalysisValueStatus.KNOWN && it.numericValue != null }
+        if (causal) return "不得把相关性写成因果关系"
+        // If text affirmatively claims correlation strength, require numeric pair evidence.
+        val strengthClaim = Regex("(高相关|正相关|负相关|强相关|相关性.{0,4}(高|强|低))")
+        if (hasAffirmativeMatch(strengthClaim, text)) {
+            val hasPair = items.any {
+                it.module == "correlation" && it.fieldPath.contains(".rho") &&
+                    it.status == AnalysisValueStatus.KNOWN && it.numericValue != null
+            }
             if (!hasPair) return "相关性结论缺少可核验的数值证据"
-            if (input.correlation.status == AnalysisModuleStatus.INSUFFICIENT_SAMPLE) return "相关性样本不足时不得输出相关性结论"
+            if (input.correlation.status == AnalysisModuleStatus.INSUFFICIENT_SAMPLE) {
+                return "相关性样本不足时不得输出相关性结论"
+            }
         }
         // Evidence from an unpriced/unknown status cannot support a deterministic assertion.
-        if (items.any { it.status == AnalysisValueStatus.UNPRICED && it.module == "account" &&
-                Regex("(完整|全部|确定)").containsMatchIn(text) }
-        ) {
+        if (items.any { it.status == AnalysisValueStatus.UNPRICED && it.module == "account" && Regex("(完整|全部|确定)").containsMatchIn(text) }) {
             return "未估值资产不能支撑确定性结论"
         }
         return null
     }
 
     private fun mentionsInsufficient(text: String): Boolean =
-        listOf("不足", "无法判断", "无法计算", "不能判断", "样本", "不输出", "缺少", "不可用").any { text.contains(it) }
+        listOf(
+            "不足", "无法判断", "无法计算", "无法评估", "不能判断", "样本", "不输出", "缺少", "不可用",
+            "未知", "无法核验", "有限", "暂不", "暂无", "尚无", "缺乏", "不具备", "较少", "不评估",
+            "不做", "不比较", "待积累", "无法形成", "无法确认",
+        ).any { text.contains(it) }
 
     private fun capConfidence(
         proposed: AnalysisConfidence,
@@ -205,6 +366,7 @@ object PortfolioAiResponseValidator {
         input: PortfolioAnalysisInputV2,
         notes: MutableList<String>,
         findingTitle: String,
+        supportGap: String?,
     ): AnalysisConfidence {
         var capped = proposed
         fun downgrade(to: AnalysisConfidence, reason: String) {
@@ -212,6 +374,10 @@ object PortfolioAiResponseValidator {
                 capped = to
                 notes += "「$findingTitle」置信度已下调：$reason"
             }
+        }
+        if (supportGap != null) {
+            capped = AnalysisConfidence.LOW
+            notes += "「$findingTitle」$supportGap，置信度已降为低"
         }
         if (input.dataQuality.status == AccountDataQualityStatus.HOLD) {
             downgrade(AnalysisConfidence.LOW, "数据质量暂停")

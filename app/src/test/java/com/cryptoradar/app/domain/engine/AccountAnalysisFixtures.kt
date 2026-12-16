@@ -171,6 +171,7 @@ object AccountAnalysisFixtures {
         input: PortfolioAnalysisInputV2,
         findingTitle: String = "资产集中度偏高",
         claim: String = "已估值资产集中度较高",
+        riskPath: String = "集中会放大单一资产波动",
         severity: String = "MEDIUM",
         confidence: String = "MEDIUM",
         evidenceIds: List<String>? = null,
@@ -197,7 +198,7 @@ object AccountAnalysisFixtures {
                 .put("confidence", confidence)
                 .put("claim", claim)
                 .put("evidence_ids", JSONArray(defaultEvidence))
-                .put("risk_path", "集中会放大单一资产波动")
+                .put("risk_path", riskPath)
                 .put("counter_evidence_ids", JSONArray(defaultCounter))
                 .put("what_to_watch", "关注集中度指标变化")
                 .put("invalidated_if", "若集中度指标明显下降"),

@@ -561,6 +561,9 @@ AI 只读约束全部保持不变。完整交付记录见 `docs/2.3-实施方案
 - 同一币种交易账户与资金账户合并为一项，`sections` 记录来源分区；`quantity/available/frozen/liability` 合计。
 - 价格要求：有限 >0、时间戳非未来（容差 60s）、`|now - ts| <= 45s`；不满足即 `UNPRICED`，
   `valueUsdt=null`，保留数量与备注；缺失/陈旧不按 0 或稳定币 1 美元处理。
+- 报价例外：USDT 是账户计价/结算单位，`1 USDT = 1 USDT` 为单位恒等（不是稳定币 $1 假设），
+  `buildAccountSpotQuotes` 始终提供时间戳为当前时钟的 USDT 报价（公开 ticker 失败时也保留）；
+  其他稳定币（USDC/DAI 等）仍必须来自真实 `{SYMBOL}-USDT` 行情，无报价保持 `UNPRICED`。
 - `AccountSnapshot{pricedEquityUsdt, unpricedAssetCount, completeness=COMPLETE/PARTIAL_UNPRICED/EMPTY,
   hasExcludedParts/excludedNote, balancesComplete}`；UI 只展示“已估值合计 + 未估值项数”，不冒充完整净值。
 
@@ -662,25 +665,35 @@ AI 只读约束全部保持不变。完整交付记录见 `docs/2.3-实施方案
   executive_summary(≤80字), key_findings(1..3；finding_id/title/severity/confidence/claim/evidence_ids/risk_path/
   counter_evidence_ids/what_to_watch/invalidated_if), portfolio_readthrough{structure,history,correlation,market,stress},
   blind_spots, data_limitations, as_of_ms`。
-- 严格解析 `PortfolioAiContractParserV2`：raw 必须 `{...}`（拒绝 Markdown/截断），字段/枚举/数量/类型严格，任一失败整包拒绝。
-- 本地校验 `PortfolioAiResponseValidator`：快照 ID 与时间一致；证据 ID 必须存在；语义模块匹配；相关性不得因果/无样本不得结论；
-  未估值不得归零/宣称完整；不得称全部个人资产；禁止交易动作与仓位比例/目标权重数值；压力不得预测/VaR；
-  HOLD/DATA_HOLD 必须 DATA_HOLD；非正常风险状态不得 NORMAL；历史/相关性不足须说明；本地置信度上限
-  （HOLD→LOW、非 KNOWN 证据→LOW、未估值引用结构/账户→LOW、历史/相关不足引用→LOW、市场不完整引用→LOW、
-  证据冲突→LOW、单一证据/模块或时间跨度>5min 不得 HIGH）并写入 `correctionNotes`。
+- 严格解析 `PortfolioAiContractParserV2`：所有必填字段/枚举/1..3 发现/证据列表类型严格，任一缺失给出具体中文原因并整包拒绝；
+  兼容无害传输格式差异：单层 Markdown 代码围栏或 JSON 前后说明文字会被剥离，枚举大小写归一化，超长摘要截断到 80 字，
+  可选空数组（`counter_evidence_ids`/`blind_spots`/`data_limitations`）可省略或为 null，HOLD 场景允许空 `key_findings`（由校验器按数据状态约束）；
+  截断/损坏 JSON、多对象拼接、缺字段与非法枚举仍拒绝。
+- 本地校验 `PortfolioAiResponseValidator`：快照 ID 与时间一致；证据 ID 必须存在；**分句语义支持检查为降级披露而非整份拒绝**（只陈述“数据不足/不可用/
+  无法判断/未估值”等限制的分句不检查；权重/占比可由 structure/account/risk_engine 证据支持；肯定维度结论若未引用对应模块证据，仅将发现置信度降为 LOW 并写入
+  `correctionNotes`，不丢弃整份有效结果）；相关性不得因果/无样本不得结论；未估值不得归零/宣称完整（解释未估值限制的句子不算宣称）；
+  不得称全部个人资产（否定句如“不代表全部个人资产/不等于”允许）；禁止交易动作与建议性仓位比例/目标权重调整（客观当前权重、参考目标权重与占比陈述不误杀）；
+  压力不得预测/VaR（“不是预测/非预测”等否定说明允许）；HOLD/DATA_HOLD 必须 DATA_HOLD；非正常风险状态不得 NORMAL；
+  HOLD 时允许 `key_findings=[]`（仅展示限制并记录校正说明），正常账户无发现拒绝；历史/相关性不足须说明（识别“有限/暂无/暂不/无法评估”等同义表述）；
+  本地置信度上限（HOLD→LOW、非 KNOWN 证据→LOW、未估值引用结构/账户→LOW、历史/相关不足引用→LOW、市场不完整引用→LOW、
+  证据冲突→LOW、维度证据缺口→LOW、单一证据/模块或时间跨度>5min 不得 HIGH）并写入 `correctionNotes`。
 - 系统提示 `buildPortfolioOpinionV2SystemPrompt()` 无纪律参数；纪律仅在 `user_context.discipline_text` 且声明非系统指令；
-  `portfolioOpinionV2` 返回 raw，`reasoningSummary=null`；UI 不展示模型 ID/内部类名/JSON 字段/推理内容。
+  提示显式列出证据 ID→模块引用映射、说明示例 `E001` 仅为占位且不得保留不存在的 id、要求 `as_of_ms` 复制 `snapshot_at_ms`（不是 `generated_at_ms`）、
+  HOLD 仍应输出 1..3 条限制类发现；v2 输出预算 `V2_MAX_TOKENS=4096`；`portfolioOpinionV2` 返回 raw，`reasoningSummary=null`；
+  HTTP 401/403/402/429/5xx 与超时/空结论给出可操作中文错误提示；UI 不展示模型 ID/内部类名/JSON 字段/推理内容。
 
 **流程、存储与 UI**
 
 - `prepareAccountAnalysis`：检查授权/Key/陈旧 → 构建输入+证据 → 预览摘要；不调用网络。
 - `confirmAccountAnalysis(previewId)`：校验预览存在且当前 `accountSnapshotId` 一致 → 调用 AI → 本地校验 →
-  通过后持久化并展示；失败整份拒绝显示错误。仅用户操作触发，扫描/Worker/后台不调用。
+  通过后持久化并展示；失败整份拒绝并显示具体原因与重试/模型建议，保留上一次有效结论。
 - `DataStoreAccountAnalysisHistoryStore`：`cryptoradar_account_history` DataStore（随 `files/datastore` 排除备份）；
   上限 720 快照 / 10 分析；15 分钟节流，≥60s 且权益变化≥0.5% 可提前记录；不含凭据/UID/别名/订单号。
 - 总览 AI 卡片：核心判断+状态+最多 3 发现+「查看依据」（映射证据标签/值/时间/来源/口径）+反证+观察/失效条件+
-  数据限制+校正说明+快照/分析时间+旧快照标注；「查看完整分析」按核心结论、关键风险、账户结构、历史变化（含上次分析对比）、
-  资产联动、市场环境、压力情景、反面证据、数据限制与盲区展示；不展示模型 ID/内部类名/JSON 字段。
+  数据限制+校正说明+结果说明（只读、不修改评分/权重/预算/风控、未知不按 0）+快照/分析时间+旧快照标注；
+  「查看完整分析」按核心结论、关键风险、账户结构、历史变化（含上次分析对比）、
+  资产联动、市场环境、压力情景、反面证据、数据限制与盲区、结果说明（压力非预测、与本地冲突以本地为准）展示；
+  不展示模型 ID/内部类名/JSON 字段。
 
 **发布门禁**
 

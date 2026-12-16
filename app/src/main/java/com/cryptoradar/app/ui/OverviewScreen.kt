@@ -501,6 +501,11 @@ private fun AccountAnalysisCard(
                 result.correctionNotes.firstOrNull()?.let { note ->
                     Text("置信度校正：$note", style = MaterialTheme.typography.labelSmall, color = RadarAmber)
                 }
+                Text(
+                    "说明：仅基于本次快照的本地指标与证据解读，不修改评分、权重、风险预算或风控状态；样本不足或未估值维度按未知处理，不输出确定性结论。",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = RadarTextSecondary,
+                )
                 val limitationsLine = result.dataLimitations.take(2)
                 if (limitationsLine.isNotEmpty()) {
                     Text(
@@ -651,6 +656,12 @@ private fun AccountAnalysisDetailDialog(result: AccountAnalysisResult, onDismiss
                 DetailSectionTitle("数据限制与盲区")
                 result.blindSpots.forEach { Text("· 盲区：$it", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary) }
                 result.dataLimitations.forEach { Text("· 限制：$it", style = MaterialTheme.typography.labelSmall, color = RadarTextSecondary) }
+                DetailSectionTitle("结果说明")
+                Text(
+                    "本结果由只读账户分析基于本次快照的本地指标与证据生成：未知、未估值或样本不足的维度不按 0 计算，也不输出趋势或相关性结论；压力情景为静态假设，不是预测、最大损失或 VaR；AI 不修改四维评分、目标权重、风险预算或刹车状态，也不执行任何交易。若与本地数据质量或风险引擎不一致，均以本地计算结果为准。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RadarTextSecondary,
+                )
                 Text(
                     "分析时间 ${fmtTime(result.generatedAtMillis)}；本结果只读，不修改评分、权重、预算或刹车状态。",
                     style = MaterialTheme.typography.labelSmall,

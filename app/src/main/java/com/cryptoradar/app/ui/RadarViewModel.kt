@@ -624,7 +624,7 @@ class RadarViewModel(
                             is AnalysisValidationResult.Invalid -> {
                                 accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
                                     isAnalyzing = false,
-                                    error = "分析结果未通过本地校验：${validation.reason}",
+                                    error = "分析结果未通过本地校验：${validation.reason}。可点击重试；若持续失败请在设置中改选 deepseek-chat",
                                     pendingPreview = null,
                                 )
                             }
@@ -643,7 +643,7 @@ class RadarViewModel(
             } catch (_: Exception) {
                 accountAnalysisStateFlow.value = accountAnalysisStateFlow.value.copy(
                     isAnalyzing = false,
-                    error = "账户分析失败，请重试",
+                    error = "账户分析失败，请检查网络与模型设置后重试",
                     pendingPreview = null,
                 )
             }

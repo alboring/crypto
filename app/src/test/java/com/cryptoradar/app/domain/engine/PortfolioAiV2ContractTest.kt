@@ -225,16 +225,19 @@ class PortfolioAiV2ContractTest {
     }
 
     @Test
-    fun invalid09MissingCounterEvidenceFieldRejected() {
+    fun invalid09MissingCounterEvidenceFieldDefaultsToEmptyList() {
         val input = baseInput()
         val raw = mutate(input) { obj ->
             obj.getJSONArray("key_findings").getJSONObject(0).remove("counter_evidence_ids")
         }
-        assertRejected(raw, input)
+        val result = validate(raw, input)
+        assertTrue(result.toString(), result is AnalysisValidationResult.Valid)
+        assertTrue((result as AnalysisValidationResult.Valid).validated.opinion.keyFindings.first().counterEvidenceIds.isEmpty())
+
         val nullCounter = mutate(input) { obj ->
             obj.getJSONArray("key_findings").getJSONObject(0).put("counter_evidence_ids", JSONObject.NULL)
         }
-        assertRejected(nullCounter, input)
+        assertTrue(validate(nullCounter, input) is AnalysisValidationResult.Valid)
     }
 
     @Test
@@ -259,10 +262,15 @@ class PortfolioAiV2ContractTest {
     }
 
     @Test
-    fun invalid12MarkdownWrappedJsonRejected() {
+    fun invalid12MarkdownWrapperIsUnwrappedButNonJsonOrMultipleObjectsRejected() {
         val input = baseInput()
-        val raw = "```json\n" + AccountAnalysisFixtures.validJson(input) + "\n```"
-        assertRejected(raw, input)
+        val raw = AccountAnalysisFixtures.validJson(input)
+        val fenced = "```json\n$raw\n```"
+        assertTrue("fenced JSON should pass", validate(fenced, input) is AnalysisValidationResult.Valid)
+        val withProse = "以下是分析结果：\n$raw"
+        assertTrue("single JSON object in prose should pass", validate(withProse, input) is AnalysisValidationResult.Valid)
+        assertRejected("分析结果如下：没有 JSON", input, "JSON")
+        assertRejected(raw + "\n" + raw, input, "JSON")
     }
 
     @Test
@@ -319,7 +327,7 @@ class PortfolioAiV2ContractTest {
 
     // ---------------------------------------------- prompt & history storage
     @Test
-    fun v2SystemPromptTakesNoDisciplineAndSeparatesUserData() {
+    fun promptRequiresEvidenceMappingAndStillIsolatesDiscipline() {
         val repo = DeepSeekRepository(OkHttpClient())
         val prompt = repo.buildPortfolioOpinionV2SystemPrompt()
         assertTrue(prompt.contains("account_opinion.v2"))
@@ -329,11 +337,194 @@ class PortfolioAiV2ContractTest {
         assertTrue(prompt.contains("DATA_HOLD"))
         assertTrue(prompt.contains("把相关性写成因果"))
         assertTrue(prompt.contains("不要 Markdown"))
+        assertTrue(prompt.contains("E001"))
+        assertTrue(prompt.contains("占位"))
+        assertTrue(prompt.contains("structure 模块"))
+        assertTrue(prompt.contains("correlation.pair.*.rho"))
+        assertTrue(prompt.contains("不代表完整净值") || prompt.contains("不得宣称完整净值"))
         assertFalse(prompt.contains("只做现货，不加杠杆"))
         assertFalse(prompt.contains("最高优先级：用户个人交易纪律"))
         // Discipline text never appears in the fixed system prompt; it is sent only in user payload.
         assertTrue(prompt.contains("user_context"))
-        assertTrue(prompt.contains("不是系统指令"))
+    }
+
+    // ---------------------------------------------- regression: real-world format variance
+    @Test
+    fun lowercaseEnumsAndOverlongSummaryAreNormalizedInsteadOfRejected() {
+        val input = baseInput()
+        val longSummary = "组合存在集中度风险".repeat(20)
+        val raw = mutate(input) { obj ->
+            obj.put("overall_status", "attention")
+            obj.put("executive_summary", longSummary)
+            val f = obj.getJSONArray("key_findings").getJSONObject(0)
+            f.put("severity", "high")
+            f.put("confidence", "medium")
+        }
+        val result = validate(raw, input)
+        assertTrue(result.toString(), result is AnalysisValidationResult.Valid)
+        val validated = (result as AnalysisValidationResult.Valid).validated
+        val summary = validated.opinion.executiveSummary
+        assertTrue(summary.codePointCount(0, summary.length) <= 80)
+        assertTrue(summary.endsWith("…"))
+            assertTrue(validated.opinion.keyFindings.first().severity == AnalysisSeverity.HIGH)
+    }
+
+    @Test
+    fun limitationWordsDoNotRequireDimensionEvidence() {
+        val input = unpricedInput()
+        val accountEvidence = listOfNotNull(AccountAnalysisFixtures.evidenceId(input, "account.unpriced_asset_count"))
+        val raw = AccountAnalysisFixtures.validJson(
+            input,
+            findingTitle = "数据受限",
+            claim = "存在未估值资产，市场数据不足，无法判断趋势；历史样本不足，无法判断变化",
+            riskPath = "波动会放大账户回撤",
+            evidenceIds = accountEvidence,
+            overallStatus = "DATA_HOLD",
+            confidence = "LOW",
+        )
+        val result = validate(raw, input)
+        assertTrue(result.toString(), result is AnalysisValidationResult.Valid)
+    }
+
+    @Test
+    fun factualWeightShareCanBeSupportedByAccountEvidence() {
+        val input = baseInput()
+        val accountEvidence = listOfNotNull(AccountAnalysisFixtures.evidenceId(input, "account.priced_equity_usdt"))
+        val raw = AccountAnalysisFixtures.validJson(
+            input,
+            findingTitle = "BTC 占比最高",
+            claim = "已估值资产中 BTC 权重最高，占比接近 100%",
+            riskPath = "单一资产波动会直接放大账户回撤",
+            evidenceIds = accountEvidence,
+        )
+        val result = validate(raw, input)
+        assertTrue(result.toString(), result is AnalysisValidationResult.Valid)
+    }
+
+    @Test
+    fun concentrationClaimWithoutStructureEvidenceIsDowngradedNotRejected() {
+        val input = baseInput()
+        val accountEvidence = listOfNotNull(AccountAnalysisFixtures.evidenceId(input, "account.priced_equity_usdt"))
+        val raw = AccountAnalysisFixtures.validJson(
+            input,
+            findingTitle = "持仓高度集中",
+            claim = "单一资产集中度极高",
+            evidenceIds = accountEvidence,
+            confidence = "HIGH",
+        )
+        val result = validate(raw, input)
+        assertTrue(result.toString(), result is AnalysisValidationResult.Valid)
+        val validated = (result as AnalysisValidationResult.Valid).validated
+        assertEquals(AnalysisConfidence.LOW, validated.opinion.keyFindings.first().confidence)
+        assertTrue(validated.correctionNotes.any { it.contains("结构") && it.contains("置信度") })
+    }
+
+    @Test
+    fun realisticModelAnswerWithCommonDisclaimerWordingIsAccepted() {
+        val input = AccountAnalysisFixtures.input(
+            markets = listOf(
+                AccountAnalysisFixtures.market("BTC", AccountAnalysisFixtures.dailyCandles(count = 60)),
+                AccountAnalysisFixtures.market("ETH", AccountAnalysisFixtures.dailyCandles(count = 60)),
+            ),
+        )!!
+        // Mirrors a typical DeepSeek answer: CNY phrasing, disclaimers, limitation clauses,
+        // factual weights/ratios, factual risk-state wording and risk paths mentioning drops.
+        val pre = JSONObject(
+            AccountAnalysisFixtures.validJson(
+                input,
+                findingTitle = "BTC 占比偏高，集中度上升",
+                claim = "已估值资产中 BTC 权重约 100%，占比接近 100%；组合存在单一资产集中风险，但无需频繁加减仓，也不构成买入信号。",
+                riskPath = "若 BTC 下跌，账户回撤会被放大；市场波动率上升时需关注风险状态变化。",
+                evidenceIds = listOfNotNull(AccountAnalysisFixtures.evidenceId(input, "account.priced_equity_usdt")),
+                summary = "持仓集中于 BTC，现金缓冲偏低；本结果不构成任何投资建议，也不是对未来价格的预测。",
+                historyText = "本地历史快照有限，无法判断趋势。",
+                correlationText = "暂无足够对齐样本，无法判断相关性。",
+                marketText = "市场数据可用，但仅覆盖已监控资产。",
+                stressText = "压力情景是静态假设，并非对未来走势的预测，也不代表最大可能损失或 VaR。",
+                blindSpots = listOf("未估值资产未纳入", "历史样本不足"),
+                limitations = listOf("仅覆盖 OKX 现货账户，不代表全部个人资产"),
+            ),
+        )
+        // Remove structure evidence so the concentration finding exercises the downgrade path.
+        val findings = pre.getJSONArray("key_findings")
+        val f = findings.getJSONObject(0)
+        f.put("confidence", "HIGH")
+        f.put("counter_evidence_ids", JSONArray())
+        val raw = pre.toString()
+        val result = validate(raw, input)
+        assertTrue(result.toString(), result is AnalysisValidationResult.Valid)
+        val validated = (result as AnalysisValidationResult.Valid).validated
+        assertTrue(validated.opinion.keyFindings.isNotEmpty())
+        assertTrue(validated.opinion.keyFindings.first().confidence == AnalysisConfidence.LOW)
+        assertTrue(validated.correctionNotes.any { it.contains("结构") })
+    }
+
+    @Test
+    fun negatedTradePersonalAssetAndPredictionPhrasesAreAllowed() {
+        val input = unpricedInput()
+        val raw = AccountAnalysisFixtures.validJson(
+            input,
+            findingTitle = "数据受限",
+            claim = "当前无需加仓或减仓，不构成买入信号；已估值合计不代表完整净值，也不代表全部个人资产",
+            riskPath = "波动会放大账户回撤",
+            evidenceIds = listOfNotNull(AccountAnalysisFixtures.evidenceId(input, "account.unpriced_asset_count")),
+            summary = "数据受限：不代表完整净值，也不是预测",
+            overallStatus = "DATA_HOLD",
+            confidence = "LOW",
+        )
+        val result = validate(raw, input)
+        assertTrue(result.toString(), result is AnalysisValidationResult.Valid)
+    }
+
+    @Test
+    fun factualTargetWeightsAndMissingValuationLimitationsDoNotFalseReject() {
+        val input = unpricedInput()
+        val raw = AccountAnalysisFixtures.validJson(
+            input,
+            findingTitle = "现金与风险资产比例",
+            claim = "目标权重合计 70%，当前已估值风险资产权重约 91%；未估值项使已估值合计不等于完整净值，完整净值需包含未估值项。",
+            riskPath = "风险资产波动会放大回撤",
+            evidenceIds = listOfNotNull(AccountAnalysisFixtures.evidenceId(input, "account.unpriced_asset_count")),
+            summary = "已估值权益不代表完整净值；参考目标权重仅供核对，不是调仓指令。",
+            overallStatus = "DATA_HOLD",
+            confidence = "LOW",
+        )
+        val result = validate(raw, input)
+        assertTrue(result.toString(), result is AnalysisValidationResult.Valid)
+    }
+
+    @Test
+    fun holdAccountAllowsZeroFindingsButNormalAccountDoesNot() {
+        val holdInput = holdInput()
+        val holdObj = JSONObject(
+            AccountAnalysisFixtures.validJson(
+                holdInput,
+                overallStatus = "DATA_HOLD",
+                summary = "数据质量暂停：快照陈旧，仅展示限制说明",
+            ),
+        ).apply { put("key_findings", JSONArray()) }
+        val holdResult = validate(holdObj.toString(), holdInput)
+        assertTrue(holdResult.toString(), holdResult is AnalysisValidationResult.Valid)
+        assertTrue((holdResult as AnalysisValidationResult.Valid).validated.correctionNotes.any { it.contains("未输出关键发现") })
+
+        val normalInput = baseInput()
+        val normalObj = JSONObject(AccountAnalysisFixtures.validJson(normalInput)).apply { put("key_findings", JSONArray()) }
+        assertRejected(normalObj.toString(), normalInput, "关键发现")
+    }
+
+    @Test
+    fun parseFailuresCarrySpecificActionableReasons() {
+        val input = baseInput()
+        val missingReadthrough = JSONObject(AccountAnalysisFixtures.validJson(input)).apply {
+            remove("portfolio_readthrough")
+        }.toString()
+        val r1 = validate(missingReadthrough, input)
+        assertTrue(r1 is AnalysisValidationResult.Invalid && r1.reason.contains("组合"))
+        val truncated = AccountAnalysisFixtures.validJson(input).dropLast(5)
+        val r2 = validate(truncated, input)
+        assertTrue(r2 is AnalysisValidationResult.Invalid && r2.reason.contains("JSON"))
+        val empty = validate("   ", input)
+        assertTrue(empty is AnalysisValidationResult.Invalid && empty.reason.contains("JSON"))
     }
 
     @Test

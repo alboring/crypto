@@ -27,3 +27,15 @@
 - 历史与 UI：`cryptoradar_account_history` DataStore（排除备份、720 快照/10 分析上限、15 分钟节流与 0.5% 显著变化提前记录、无凭据/UID/别名/订单号）；总览卡片展示核心判断/状态/最多 3 发现/按需依据/反证/限制/校正/旧快照标注；完整分析按序展示并含与上次分析的新增/缓解/等级变化对比。
 - 验证：292 单测全绿；lintRelease 0 error；assembleRelease/assembleDebugAndroidTest 成功；`verify_release.py` 新增 AI v2 边界检查全部 PASS；APK 2,546,660 字节 SHA-256 `13be32ee298abf68b1506b99d6fd99a0013dba20b62457a2f1aca035362108fd`（versionCode 20，v2+v3 签名）。
 - NOT_VERIFIED：真实 DeepSeek 返回与人工评估集、真机/模拟器 `connectedDebugAndroidTest`（含新增 `AccountAnalysisHistoryStoreInstrumentedTest`）、真机 UI/ViewModel 交互、GitHub Actions 实际运行。
+
+## AI 账户分析稳定性修复（版本号不变：仍为 versionName 2.3 / versionCode 20）
+
+- 根因 1（账户输入失真）：`fetchSpotQuotesForAssets` 只接受 `{SYMBOL}-USDT` 公共 ticker，而 OKX 没有 `USDT-USDT`，导致账户里的 USDT 现金永远 `UNPRICED`，估值覆盖率下降并让风险桥强制 `DATA_HOLD`，AI 只能输出受限/无结论内容。新增 `buildAccountSpotQuotes`：USDT 作为计价单位始终给 `1 USDT = 1 USDT` 报价（网络失败时也保留），其他稳定币/资产仍只按真实 ticker，不假设 $1。
+- 根因 2（提示未给证据映射 + 占位 ID）：系统提示未说明各类判断应引用哪个模块证据，示例还写死 `"E001"`；本地校验却按关键词要求 structure/history/correlation/market/stress/risk_engine 证据，导致正常分析被“结构判断缺少结构指标证据”整份拒绝。提示现已给出证据 ID→模块完整映射、要求替换占位 ID、HOLD 也输出 1–3 条限制发现；`V2_MAX_TOKENS` 1400→3000 防截断。
+- 根因 3（校验误杀）：语义检查改为分句+限制语境判断（“数据不足/无法判断/样本不足”等限制句不要求对应维度证据；权重/占比可由 structure/account/risk_engine 证据支持）；`不代表完整净值`、`不代表全部个人资产`、`不是预测`、`无需加仓/减仓`、`不构成买入信号` 等否定句不再误判为违规；客观占比陈述不再误判为仓位指令，建议性比例仍拒绝。
+- 根因 4（格式过严且错误不透明）：解析器兼容单层代码围栏/前后说明文字、枚举大小写、超长摘要截断 80 字、可选空数组缺失；新增逐字段中文失败原因并透传到 UI；HTTP 401/403/402/429/5xx、超时、仅返回思考内容给出可操作提示；UI 卡片与完整分析新增“说明/结果说明”（只读、不改评分/权重/预算/风控、未知不按 0、压力非预测、冲突以本地为准）。
+- 二次加固（确保“能返回有效结果”）：提示中的证据示例改为真实存在的 `E001` 占位并注明仅在确实引用该证据时保留；维度证据缺口从整份拒绝改为置信度降为 LOW + 校正说明披露；HOLD 允许 0 条关键发现（正常账户仍必须 1–3 条）；客观目标/参考权重与当前占比不再误判为调仓指令，只有建议/调整措辞的仓位比例拒绝；`完整净值需包含未估值项` 等限制解释不算“宣称完整”；扩展“无需频繁加减仓/不建议追高加仓”等否定句豁免；`V2_MAX_TOKENS` 3000→4096 防长中文输出截断；`as_of_ms` 明确复制 `snapshot_at_ms` 而非 `generated_at_ms`。
+- 二轮验证：`testDebugUnitTest` 305 项全绿（新增 HOLD 空发现、事实目标权重/未估值限制说明、典型模型措辞回归）；`lintRelease`/`assembleRelease`/`verify_release.py` 见下方最终产物记录。
+- 测试：新增/更新 `AccountSpotQuotesTest`（USDT 单位报价/断网保底/其他稳定币不假设 $1/估值不再误报未估值）与 `PortfolioAiV2ContractTest`（围栏/前后说明、大小写枚举、超长摘要、限制句、客观占比、否定句、具体错误原因、提示映射）；`testDebugUnitTest` 302 项全绿。
+- 验证与产物：`lintRelease` 通过（27 warnings 0 error）；`assembleRelease` 成功（R8+资源压缩）；`scripts/verify_release.py --version 2.3 --code 20` 全部 PASS；二轮重建 APK `CryptoRadar-v2.3-release.apk` 2,546,660 字节，SHA-256 `9d0f2f47c88032716f85abd459311a8e8cdc4d06c2085c3864641e866ad11dfc`（versionCode 20，v2+v3 签名），已更新 `CryptoRadar_2.3/RELEASE/apk/app-release.apk` 与 `SHA256SUMS.txt`。
+- NOT_VERIFIED：真实 DeepSeek 线上返回与人工评估集、真机/模拟器 UI 点击与 `connectedDebugAndroidTest`、真实 OKX 只读账户联网验证（本机无设备、未调用真实 Key/AI）。
